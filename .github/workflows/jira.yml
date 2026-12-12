@@ -1,0 +1,48 @@
+name: Jira traceability
+
+on:
+  pull_request_target:
+    types: [opened, edited, reopened, synchronize, ready_for_review]
+  pull_request:
+    types: [opened, reopened, synchronize, ready_for_review]
+
+permissions: {}
+
+jobs:
+  tests:
+    name: jira / tests
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: node --test infra/tests/validate-jira.test.mjs
+
+  # Only trusted main code may publish the "jira / validate" status on the PR head.
+  publish:
+    name: Publish Jira status
+    if: github.event_name == 'pull_request_target' && github.repository == 'ibrahima-isi/meetstudent'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: jira-validation
+    concurrency:
+      group: jira-status-${{ github.event.number }}
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      pull-requests: read
+      statuses: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/heads/main
+          persist-credentials: false
+      - name: Validate metadata and verify the issue
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          JIRA_EMAIL: ${{ github.event.pull_request.head.repo.full_name == github.repository && secrets.JIRA_EMAIL || '' }}
+          JIRA_API_TOKEN: ${{ github.event.pull_request.head.repo.full_name == github.repository && secrets.JIRA_API_TOKEN || '' }}
+        run: node scripts/validate-jira.mjs

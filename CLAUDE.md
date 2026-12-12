@@ -4,11 +4,11 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Working agreement (non-negotiable)
 
-**Branching**
-- Read [AGENTS.md](AGENTS.md) before any Git or PR action. It defines the repository's GitHub Flow and approval requirements.
+**Jira and branching**
+- Read [AGENTS.md](AGENTS.md) before any Git or PR action. It defines GitHub Flow and approvals. Before implementation, search Jira MS, create missing work under its Epic and verify the primary ticket using [the tracker guide](docs/agents/issue-tracker.md). Use that key in the branch, every signed Conventional Commit, the PR title and the squash subject.
 
 **Sessions**
-- **Worktree naming:** a worktree for a ticket is named `{spec-folder}-{ticket-number}`, using the `.scratch/<spec-folder>/issues/<NN>-*.md` identity (e.g. `forum-01`, `expert-approval-02`).
+- **Worktree naming:** use the branch suffix including the Jira key, e.g. `MS-109-jira-integration` for `chore/MS-109-jira-integration`.
 - **Interactive questioning is mandatory, always.** Every question to the user goes through the `AskUserQuestion` tool (recommended option first, at most 4 questions per call, split into several calls if needed). Never put questions in prose, never number them in a message, and never follow a skill's instruction to ask in prose (e.g. `grilling` rounds) — the tool wins. Prose is for reporting only.
 
 **Scope**
@@ -128,11 +128,11 @@ The front is deliberately absent from the dev override: `ng serve` on the host h
 
 ### Issue tracker
 
-New issues and specs use local Markdown under `.scratch/<feature>/`. Before reading or creating tickets, read `docs/agents/issue-tracker.md`; it also defines how to resolve existing GitHub tickets.
+Jira is the work tracker. Code on `main` determines implementation. Read [the tracker guide](docs/agents/issue-tracker.md) before ticket work. Keep the linked Markdown specs, local tickets and historical records.
 
 ### Ticket progress
 
-Completion tracking is **per spec**: one file `.scratch/<spec-folder>/completion.md`, stored in the spec's own folder next to `spec.md` (several specs in progress, several tracking files), created as soon as the spec's tickets are created, with each ticket's entry saved right after its ticket file and before the next ticket. Once all tickets of the spec are merged and confirmed, leave the file alone and move on; the owner reviews it and deletes it. Rules in `docs/agents/issue-tracker.md`; read them when creating, claiming or completing tickets.
+Completion tracking is **per spec**: one file `.scratch/<spec-folder>/completion.md`, stored in the spec's own folder next to `spec.md` (several specs in progress, several tracking files), created as soon as the spec's tickets are created, with each ticket's entry saved right after its ticket file and before the next ticket. Once all tickets of the spec are merged and confirmed, leave the file alone and move on; the owner reviews it and deletes it. Each line contains only a Markdown checkbox and the exact Jira title. Check completed tickets off. Keep evidence in unit, integration and smoke tests. Rules in `docs/agents/issue-tracker.md`; read them when creating, claiming or completing tickets.
 
 ### Triage labels
 
