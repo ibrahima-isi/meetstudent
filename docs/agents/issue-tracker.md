@@ -28,14 +28,16 @@ This index links each original spec and its adjacent checklist without rewriting
 
 ## Native Jira automation
 
-Use GitHub for Atlassian and Jira Automation alone for transitions. In Jira's app settings confirm the GitHub installation includes `ibrahima-isi/meetstudent`, sync is healthy and the Development panel shows the correct repository. Check both global and MS project automation, including disabled and multi-project rules and workflow triggers. Edit existing equivalents in place. Stop if the inventory is incomplete.
+Use GitHub for Atlassian and Jira Automation alone for transitions. In Jira's app settings confirm the GitHub installation includes `ibrahima-isi/meetstudent`, sync is healthy and the Development panel shows the correct repository. Check both global and MS project automation, including disabled and multi-project rules and workflow triggers. Edit existing equivalents in place. Stop if the inventory is incomplete. Inspect the [audit log](https://support.atlassian.com/cloud-automation/docs/view-execution-data-for-a-rule/) by issue key and event time. Check each execution's trigger and transition, including rules reacting to a status change. Never transition on commit creation or reopen Done on merge, branch or PR events. A commit followed by Done, or Done followed immediately by Open, requires checking every matching execution before re-enabling transitions.
 
 An authorized administrator can also [list and inspect rules](https://developer.atlassian.com/cloud/automation/rest/api-group-rule-management/) using `GET https://api.atlassian.com/automation/public/jira/d46d31a0-1ca6-42b7-9859-32122243405c/rest/v1/rule/summary`. Follow every `links.next` and inspect `GET .../rule/{ruleUuid}` for matching triggers and scopes including project `10006`. Keep administrative authentication separate from CI.
+
+Before the pilot verify that active tickets have an empty Resolution. If a legacy rule reopened a resolved ticket, reconcile its actual status with the owner and [clear the resolution on authorized reopening](https://support.atlassian.com/jira-cloud-administration/docs/configure-advanced-issue-workflows/). The guard below deliberately excludes resolved issues.
 
 In MS → Project settings → Automation, prepare disabled single-project rules. Use an actor with Browse Projects, View Development Tools and Transition Issues plus workflow permissions. Test with the actor. Leave rule chaining off. For each rule add the trigger, these conditions, then **Transition issue** to the destination below.
 
 1. Use [development smart values](https://support.atlassian.com/cloud-automation/docs/jira-smart-values-development/). For branch creation compare `{{branch.repository.url}}` to `https://github.com/ibrahima-isi/meetstudent` and regex-match `{{branch.name}}` against `^(feature|fix|refactor|chore|docs)/{{issue.key}}-[a-z0-9]+(-[a-z0-9]+)*$`. Compare decoded canonical URLs if the integration encodes them.
-2. For every PR trigger require `{{pullRequest.url}}` to match `^https://github[.]com/ibrahima-isi/meetstudent/pull/[1-9][0-9]*$`, `{{pullRequest.destinationBranch.name}}` equal to `main`, and `{{pullRequest.sourceBranch.url}}` to start with `https://github.com/ibrahima-isi/meetstudent/tree/`. Apply the same branch regex to `{{pullRequest.sourceBranch.name}}`. Match `{{pullRequest.title}}` to `^{{issue.key}} .+$`. Check the actual smart values in the audit log before enabling. Missing or ambiguous values must stop the rule.
+2. For every PR trigger require `{{pullRequest.url}}` to match `^https://github[.]com/ibrahima-isi/meetstudent/pull/[1-9][0-9]*$`, `{{pullRequest.destinationBranch}}` equal to `main`, and `{{pullRequest.sourceBranch.url}}` to start with `https://github.com/ibrahima-isi/meetstudent/tree/`. Apply the same branch regex to `{{pullRequest.sourceBranch}}`. Match `{{pullRequest.title}}` to `^(?!.*\bMS-[0-9]+\b.*\bMS-[0-9]+\b)(?:(?:feat|fix|refactor|docs|test|chore|ci)(?:\([^()\r\n]+\))?!?: )?{{issue.key}} +\S.*$`. Check the actual smart values in the audit log before enabling. Missing or ambiguous values must stop the rule.
 3. Re-fetch issue data, apply the following JQL condition plus the source and event guards below immediately before transitioning. Check all duplicate links, including tickets with other link types. If local duplicate link names differ, adjust and test the filter first.
 
 ```jql
@@ -46,7 +48,7 @@ AND (issueLinkType NOT IN ("duplicates", "is duplicated by") OR issueLinkType IS
 | Trigger | Allowed current status | Extra condition | Destination |
 | --- | --- | --- | --- |
 | Branch created | Backlog, Selected for Development | Branch matches above | In Progress |
-| Pull request created | Backlog, Selected for Development, In Progress | `development[pullrequests].open > 0` | Pending (review) |
+| Pull request created | Open, Backlog, Selected for Development, In Progress | `development[pullrequests].open > 0` | Pending (review) |
 | Pull request merged | In Progress, Pending | Final marker below and `development[pullrequests].open = 0` | Done |
 | Pull request declined | Pending | `development[pullrequests].open = 0` | In Progress |
 

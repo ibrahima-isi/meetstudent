@@ -36,13 +36,13 @@ test('refuses other bases and empty history', () => {
 });
 
 function fixture() {
-  const pr = { state: 'open', title, commits: 1, base: { ref: 'main', sha: 'b'.repeat(40) },
+  const pr = { number: 42, state: 'open', title, commits: 1, base: { ref: 'main', sha: 'b'.repeat(40) },
     head: { ref: branch, sha, repo: { full_name: repo } } };
   const commits = [{ sha, commit: { message, verification: { verified: true } } }];
   const states = [];
   const jira = [];
   const env = { GITHUB_TOKEN: 'github-test', JIRA_EMAIL: 'ci@example.org', JIRA_API_TOKEN: 'jira-test' };
-  const mock = { pr, commits, jira, states, env, issue: { key: 'MS-109' }, status: 200 };
+  const mock = { pr, open: [pr], commits, jira, states, env, issue: { key: 'MS-109' }, status: 200 };
   const request = async (url, options) => {
     assert.equal(options.redirect, 'error');
     if (url.startsWith('https://api.github.com/repos/' + repo + '/')) {
@@ -55,7 +55,13 @@ function fixture() {
         states.push(status.state);
         return Response.json({}, { status: 201 });
       }
-      if (pathname.endsWith('/pulls/42')) return Response.json(pr);
+      if (pathname.endsWith('/pulls')) {
+        assert.equal(searchParams.get('state'), 'open');
+        assert.equal(searchParams.get('per_page'), '100');
+        const start = (Number(searchParams.get('page')) - 1) * 100;
+        return Response.json(mock.open.slice(start, start + 100));
+      }
+      if (pathname.endsWith('/pulls/' + pr.number)) return Response.json(pr, { status: mock.githubStatus ?? 200 });
       if (pathname.endsWith('/pulls/42/commits')) {
         const start = (Number(searchParams.get('page')) - 1) * 100;
         return Response.json(commits.slice(start, start + 100));
@@ -69,7 +75,7 @@ function fixture() {
     mock.onIssue?.();
     return Response.json(mock.issue, { status: mock.status });
   };
-  mock.run = () => checkPull({ number: 42, sha, env, request });
+  mock.run = (number = 42) => checkPull({ number, sha, env, request });
   return mock;
 }
 
@@ -149,7 +155,128 @@ test('workflow keeps privileged validation separate from proposed code', () => {
   assert.doesNotMatch(yaml, /branches:|paths:|ref: .*pull_request|run: .*[$][{][{]/);
   assert.match(yaml, /ref: refs\/heads\/main/);
   assert.match(yaml, /environment: jira-validation/);
+  assert.match(yaml, /group: jira-status-\$\{\{ github\.event\.pull_request\.head\.sha \}\}/);
   assert.match(yaml, /statuses: write/);
   assert.match(yaml, /persist-credentials: false/);
   assert.match(yaml, /head\.repo\.full_name == github.repository && secrets.JIRA_API_TOKEN/);
+});
+
+test('the complete subject including the scope must have only the branch key', () => {
+  for (const invalid of ['fix(MS-5): MS-109 test', 'fix(MS-109): MS-109 test']) {
+    assert.throws(() => validate({ ...good, messages: [invalid] }));
+  }
+});
+
+test('the native Jira title filter and CI agree, including GitHub suggested titles', () => {
+  const guide = readFileSync(new URL('../../docs/agents/issue-tracker.md', import.meta.url), 'utf8');
+  const pattern = guide.match(/Match .*? to .(\^.*?\$)/)[1].replace('{{issue.key}}', 'MS-109');
+  const jiraTitle = new RegExp(pattern);
+  for (const [candidate, expected] of [
+    [title, true], [message, true], ['fix!: MS-109 urgent', true],
+    ['ci(jira): MS-109 enforce Jira traceability on pull requests', true],
+    ['MS-109 — MS-5', false], ['MS-109 MS-109', false], ['MS-109    ', false],
+    ['ci(MS-5): MS-109 test', false], ['ci: MS-5 mismatch', false],
+    ['MS-1090 prefix', false], ['arbitrary: MS-109 test', false],
+  ]) {
+    assert.equal(jiraTitle.test(candidate), expected, candidate);
+    const run = () => validate({ ...good, title: candidate });
+    if (expected) assert.equal(run(), 'MS-109');
+    else assert.throws(run);
+  }
+  assert.ok(guide.includes('{{pullRequest.sourceBranch}}'));
+  assert.ok(guide.includes('{{pullRequest.destinationBranch}}'));
+  assert.doesNotMatch(guide, /pullRequest\.(source|destination)Branch\.name/);
+});
+
+function withSync() {
+  const f = fixture();
+  const first = 'c'.repeat(40);
+  f.commits[0].sha = first;
+  f.pr.commits = 2;
+  f.commits.push({
+    sha, parents: [{ sha: first }, { sha: f.pr.base.sha }],
+    commit: { message: "Merge branch 'main' into " + branch, verification: { verified: true } },
+  });
+  return f;
+}
+
+test('PR 299: accepts a verified sync from main after a keyed implementation', async () => {
+  const f = withSync();
+  f.pr.title = message;
+  await f.run();
+  assert.deepEqual(f.states, ['pending', 'success']);
+});
+
+for (const [name, change] of Object.entries({
+  'ordinary commit with copied sync subject': f => { f.commits[1].parents.pop(); },
+  'unsigned sync': f => { f.commits[1].commit.verification.verified = false; },
+  'sync from another PR commit': f => { f.commits[1].parents[1].sha = f.commits[0].sha; },
+  'missing implementation parent': f => { f.commits[1].parents[0].sha = f.pr.base.sha; },
+  'wrong target': f => { f.commits[1].commit.message += '-other'; },
+  'bad underlying subject': f => { f.commits[0].commit.message = 'no key'; },
+})) {
+  test('refuses ' + name, async () => {
+    const f = withSync();
+    change(f);
+    await assert.rejects(f.run());
+    assert.deepEqual(f.jira, []);
+    assert.deepEqual(f.states, ['pending', 'failure']);
+  });
+}
+
+test('stale or closed events leave the old head untouched', async () => {
+  for (const moved of [false, true]) {
+    const f = fixture();
+    if (moved) f.pr.head.sha = 'e'.repeat(40);
+    else f.pr.state = 'closed';
+    await assert.rejects(f.run());
+    assert.deepEqual(f.states, []);
+  }
+});
+
+test('a second open PR on page two prevents success until it moves away', async () => {
+  const f = fixture();
+  f.open.push(...Array.from({ length: 99 }, (_, n) =>
+    ({ number: 100 + n, head: { sha: 'd'.repeat(40) } })));
+  const other = { number: 43, head: { sha } };
+  f.open.push(other);
+  await assert.rejects(f.run(), /shared/);
+  assert.deepEqual(f.states, ['pending', 'failure']);
+  assert.deepEqual(f.jira, []);
+  other.head.sha = 'e'.repeat(40);
+  await f.run();
+  assert.equal(f.states.at(-1), 'success');
+});
+
+test('a competing PR opened during the Jira call prevents success', async () => {
+  const f = fixture();
+  f.onIssue = () => f.open.push({ number: 43, head: { sha } });
+  await assert.rejects(f.run(), /shared/);
+  assert.deepEqual(f.states, ['pending', 'failure']);
+});
+
+test('missing PR in the live list cannot produce success', async () => {
+  const f = fixture();
+  f.open = [];
+  await assert.rejects(f.run());
+  assert.deepEqual(f.states, ['pending', 'failure']);
+});
+
+test('a failed metadata refresh invalidates a previous success on the same head', async () => {
+  const f = fixture();
+  await f.run();
+  f.githubStatus = 503;
+  await assert.rejects(f.run(), /GitHub request failed/);
+  assert.deepEqual(f.states, ['pending', 'success', 'failure']);
+});
+
+test('both events for different PRs on one SHA refuse the shared result', async () => {
+  const f = fixture();
+  const other = { number: 43, head: { sha } };
+  f.open.push(other);
+  await assert.rejects(f.run(), /shared/);
+  f.pr.number = 43;
+  other.number = 42;
+  await assert.rejects(f.run(43), /shared/);
+  assert.deepEqual(f.states, ['pending', 'failure', 'pending', 'failure']);
 });

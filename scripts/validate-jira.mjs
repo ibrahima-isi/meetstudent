@@ -11,13 +11,16 @@ export function validate({ branch, base, title, messages }) {
   if (base !== 'main') throw new Error('Target main.');
   const key = branchPattern.exec(branch)?.[1];
   if (!key) throw new Error('Expected type/MS-<positive integer>-short-description.');
-  const matches = text => text?.startsWith(key + ' ') && text.slice(key.length).trim()
-    && text.match(/\bMS-\d+\b/g)?.length === 1;
-  if (!matches(title)) throw new Error('Start the PR title with the branch Jira key and a description.');
+  function matches(line, allowPlainTitle = false) {
+    const text = subjectPattern.exec(line)?.[1] ?? (allowPlainTitle ? line : '');
+    return text.startsWith(key + ' ') && text.slice(key.length).trim().length > 0
+      && line.match(/\bMS-\d+\b/g)?.length === 1;
+  }
+  if (!matches(title, true)) throw new Error('Expected the branch Jira key and description in the PR title.');
   if (!messages.length) throw new Error('No commits.');
   for (const [index, message] of messages.entries()) {
     const subject = message.split(/\r?\n/, 1)[0];
-    if (!matches(subjectPattern.exec(subject)?.[1])) {
+    if (!matches(subject)) {
       throw new Error('Commit ' + (index + 1) + ' needs a Conventional Commit subject with the branch Jira key.');
     }
   }
@@ -66,12 +69,37 @@ async function readMessages(get, pr) {
   if (commits.length !== pr.commits || ids.size !== pr.commits || !ids.has(pr.head.sha)) {
     throw new Error('Incomplete or changing commit history.');
   }
-  return commits.map(({ commit }, index) => {
+  const messages = [];
+  for (const [index, { commit, parents }] of commits.entries()) {
     if (commit.verification?.verified !== true) {
       throw new Error('Unverified signature on commit ' + (index + 1) + '.');
     }
-    return commit.message;
-  });
+    // GitHub's Update branch merge is a sync, not an implementation commit.
+    // In the complete PR history, a parent outside the set is reachable from main.
+    if (commit.message === "Merge branch 'main' into " + pr.head.ref
+        && parents?.length === 2 && ids.has(parents[0].sha)
+        && /^[0-9a-f]{40}$/.test(parents[1].sha) && !ids.has(parents[1].sha)) {
+      continue;
+    }
+    messages.push(commit.message);
+  }
+  return messages;
+}
+
+// GitHub stores a status per (SHA, context), even for different PR numbers.
+async function requireUniqueHead(api, number, sha) {
+  let found = false;
+  for (let page = 1; ; page++) {
+    const pulls = await api('/pulls?state=open&per_page=100&page=' + page);
+    if (!Array.isArray(pulls)) throw new Error('Invalid list of open PRs.');
+    for (const pull of pulls) {
+      if (pull.head.sha !== sha) continue;
+      if (pull.number !== number) throw new Error('Head shared by multiple PRs. Separate them and rerun.');
+      found = true;
+    }
+    if (pulls.length < 100) break;
+  }
+  if (!found) throw new Error('Unable to confirm the open PR head.');
 }
 
 export async function checkPull({ number, sha, env = process.env, request = fetch }) {
@@ -79,24 +107,30 @@ export async function checkPull({ number, sha, env = process.env, request = fetc
     throw new Error('Missing GitHub credentials or invalid event.');
   }
   const auth = 'Bearer ' + env.GITHUB_TOKEN;
-  const get = (path = '') => json(request, github + '/pulls/' + number + path, auth);
+  const api = path => json(request, github + path, auth);
+  const get = (path = '') => api('/pulls/' + number + path);
   // pull_request_target jobs run on main. Publish the required context on the PR head.
   const publish = state => json(request, github + '/statuses/' + sha, auth, {
     context: 'jira / validate', state,
     target_url: 'https://github.com/' + repo + '/actions/runs/' + env.GITHUB_RUN_ID,
   });
 
-  await publish('pending');
+  // A delayed event must not overwrite another PR's status on an old head.
+  let stale = false;
   try {
     const pr = await get();
-    if (pr.state !== 'open' || pr.head.sha !== sha || pr.head.repo?.full_name !== repo) {
-      throw new Error('Expected an open, current, same-repository PR.');
-    }
+    stale = pr.state === 'closed' || (pr.head?.sha && pr.head.sha !== sha);
+    if (stale) throw new Error('Stale or closed PR.');
+    if (pr.state !== 'open' || !pr.head?.sha) throw new Error('Incomplete PR metadata.');
+    await publish('pending');
+    if (pr.head.repo?.full_name !== repo) throw new Error('Expected a same-repository PR.');
+    await requireUniqueHead(api, number, sha);
     const key = validate({
       branch: pr.head.ref, base: pr.base.ref, title: pr.title,
       messages: await readMessages(get, pr),
     });
     await verifyTicket(key, env, request);
+    await requireUniqueHead(api, number, sha);
     const latest = await get();
     if (latest.state !== 'open' || latest.head.sha !== sha || latest.head.ref !== pr.head.ref
         || latest.base.ref !== pr.base.ref || latest.base.sha !== pr.base.sha
@@ -105,7 +139,7 @@ export async function checkPull({ number, sha, env = process.env, request = fetc
     }
     await publish('success');
   } catch (error) {
-    await publish('failure');
+    if (!stale) await publish('failure');
     throw error;
   }
 }
