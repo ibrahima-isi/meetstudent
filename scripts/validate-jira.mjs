@@ -7,6 +7,9 @@ const jira = 'https://api.atlassian.com/ex/jira/d46d31a0-1ca6-42b7-9859-32122243
 const branchPattern = /^(?:feature|fix|refactor|chore|docs)\/(MS-[1-9]\d*)-[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const subjectPattern = /^(?:feat|fix|refactor|docs|test|chore|ci)(?:\([^()\r\n]+\))?!?: (.+)$/;
 
+const isSha = value => typeof value === 'string' && /^[0-9a-f]{40}$/.test(value);
+const isPrNumber = value => Number.isSafeInteger(value) && value > 0;
+
 export function validate({ branch, base, title, messages }) {
   if (base !== 'main') throw new Error('Target main.');
   const key = branchPattern.exec(branch)?.[1];
@@ -84,7 +87,8 @@ async function readMessages(get, pr, verifySync) {
     commits.push(...await get('/commits?per_page=100&page=' + page));
   }
   const ids = new Set(commits.map(c => c.sha));
-  if (commits.length !== pr.commits || ids.size !== pr.commits || !ids.has(pr.head.sha)) {
+  if (commits.length !== pr.commits || ids.size !== pr.commits || !ids.has(pr.head.sha)
+      || commits.some(c => !isSha(c.sha))) {
     throw new Error('Incomplete or changing commit history.');
   }
   const messages = [];
@@ -95,9 +99,8 @@ async function readMessages(get, pr, verifySync) {
     // GitHub's Update branch merge is a sync, not an implementation commit.
     // In the complete PR history, a parent outside the set is reachable from main.
     if (commit.message === "Merge branch 'main' into " + pr.head.ref
-        && /^[0-9a-f]{40}$/.test(sha)
         && parents?.length === 2 && ids.has(parents[0].sha)
-        && /^[0-9a-f]{40}$/.test(parents[1].sha) && !ids.has(parents[1].sha)) {
+        && isSha(parents[1].sha) && !ids.has(parents[1].sha)) {
       await verifySync(sha);
       continue;
     }
@@ -107,23 +110,42 @@ async function readMessages(get, pr, verifySync) {
 }
 
 // GitHub stores a status per (SHA, context), even for different PR numbers.
-async function requireUniqueHead(api, number, sha) {
-  let found = false;
+async function* openPulls(api) {
   for (let page = 1; ; page++) {
     const pulls = await api('/pulls?state=open&per_page=100&page=' + page);
     if (!Array.isArray(pulls)) throw new Error('Invalid list of open PRs.');
-    for (const pull of pulls) {
-      if (pull.head.sha !== sha) continue;
-      if (pull.number !== number) throw new Error('Head shared by multiple PRs. Separate them and rerun.');
-      found = true;
-    }
+    yield* pulls;
     if (pulls.length < 100) break;
+  }
+}
+
+async function requireUniqueHead(api, number, sha) {
+  let found = false;
+  for await (const pull of openPulls(api)) {
+    if (!isPrNumber(pull?.number) || !isSha(pull.head?.sha)) throw new Error('Incomplete open PR metadata.');
+    if (pull.head.sha !== sha) continue;
+    if (pull.number !== number) throw new Error('Head shared by multiple PRs. Separate them and rerun.');
+    found = true;
   }
   if (!found) throw new Error('Unable to confirm the open PR head.');
 }
 
+// If the PR endpoint is unavailable, require positive evidence from the
+// independent list endpoint before changing a status shared by commit SHA.
+async function stillCurrent(get, api, number, sha) {
+  try {
+    const pr = await get();
+    return pr.number === number && pr.state === 'open' && pr.head?.sha === sha;
+  } catch {
+    for await (const pull of openPulls(api)) {
+      if (pull?.number === number) return pull.head?.sha === sha;
+    }
+    return false;
+  }
+}
+
 export async function checkPull({ number, sha, env = process.env, request = fetch }) {
-  if (!env.GITHUB_TOKEN || !Number.isSafeInteger(number) || number < 1 || !/^[0-9a-f]{40}$/.test(sha)) {
+  if (!env.GITHUB_TOKEN || !isPrNumber(number) || !isSha(sha)) {
     throw new Error('Missing GitHub credentials or invalid event.');
   }
   const auth = 'Bearer ' + env.GITHUB_TOKEN;
@@ -139,10 +161,12 @@ export async function checkPull({ number, sha, env = process.env, request = fetc
   let stale = false;
   try {
     const pr = await get();
-    stale = pr.state === 'closed' || (pr.head?.sha && pr.head.sha !== sha);
+    stale = pr.state === 'closed' || (isSha(pr.head?.sha) && pr.head.sha !== sha);
     if (stale) throw new Error('Stale or closed PR.');
-    if (pr.state !== 'open' || !pr.head?.sha) throw new Error('Incomplete PR metadata.');
-    await publish('pending');
+    if (pr.number !== number || pr.state !== 'open' || !isSha(pr.head?.sha)) {
+      throw new Error('Incomplete PR metadata.');
+    }
+    if (env.JIRA_PENDING_SHA !== sha) await publish('pending');
     if (pr.head.repo?.full_name !== repo) throw new Error('Expected a same-repository PR.');
     await requireUniqueHead(api, number, sha);
     const key = validate({
@@ -152,14 +176,14 @@ export async function checkPull({ number, sha, env = process.env, request = fetc
     await verifyTicket(key, env, request);
     await requireUniqueHead(api, number, sha);
     const latest = await get();
-    if (latest.state !== 'open' || latest.head.sha !== sha || latest.head.ref !== pr.head.ref
+    if (latest.number !== number || latest.state !== 'open' || latest.head.sha !== sha || latest.head.ref !== pr.head.ref
         || latest.base.ref !== pr.base.ref || latest.base.sha !== pr.base.sha
         || latest.title !== pr.title || latest.commits !== pr.commits) {
       throw new Error('PR changed during validation. Run again.');
     }
     await publish('success');
   } catch (error) {
-    if (!stale) await publish('failure');
+    if (!stale && await stillCurrent(get, api, number, sha)) await publish('failure');
     throw error;
   }
 }

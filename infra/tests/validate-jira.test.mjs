@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
+import { spawnSync } from 'node:child_process';
 import { validate, checkPull } from '../../scripts/validate-jira.mjs';
 
 const repo = 'ibrahima-isi/meetstudent';
@@ -73,7 +74,7 @@ function fixture() {
         assert.equal(searchParams.get('state'), 'open');
         return page(mock.open);
       }
-      if (pathname.endsWith('/pulls/' + pr.number)) return Response.json(pr, { status: mock.githubStatus ?? 200 });
+      if (pathname.endsWith('/pulls/' + pr.number)) return Response.json(mock.detail ?? pr, { status: mock.githubStatus ?? 200 });
       if (pathname.endsWith('/pulls/' + pr.number + '/commits')) return page(commits);
       assert.fail('unknown GitHub request');
     }
@@ -179,7 +180,7 @@ test('the complete subject including the scope must have only the branch key', (
 
 test('the native Jira title filter and CI agree, including GitHub suggested titles', () => {
   const guide = readFileSync(new URL('../../docs/agents/issue-tracker.md', import.meta.url), 'utf8');
-  const pattern = guide.match(/Match .*? to .(\^.*?\$)/)[1].replace('{{issue.key}}', 'MS-109');
+  const pattern = guide.match(/match .*? to .(\^.*?\$)/i)[1].replace('{{issue.key}}', 'MS-109');
   const jiraTitle = new RegExp(pattern);
   for (const [candidate, expected] of [
     [title, true], [message, true], ['fix!: MS-109 urgent', true],
@@ -201,9 +202,8 @@ test('the native Jira title filter and CI agree, including GitHub suggested titl
 function withSync() {
   const f = fixture();
   const first = 'c'.repeat(40);
-  f.graphql = { data: { repository: { object: {
-    oid: sha, signature: { isValid: true, wasSignedByGitHub: true },
-  } } } };
+  f.sync = { oid: sha, signature: { isValid: true, wasSignedByGitHub: true } };
+  f.graphql = { data: { repository: { object: f.sync } } };
   f.commits[0].sha = first;
   f.pr.commits = 2;
   f.commits.push({
@@ -296,10 +296,10 @@ test('both events for different PRs on one SHA refuse the shared result', async 
 });
 
 for (const [name, change] of Object.entries({
-  'personal signature on a manual merge': f => { f.graphql.data.repository.object.signature.wasSignedByGitHub = false; },
-  'invalid GitHub signature': f => { f.graphql.data.repository.object.signature.isValid = false; },
-  'missing signature': f => { f.graphql.data.repository.object.signature = null; },
-  'different commit': f => { f.graphql.data.repository.object.oid = f.pr.base.sha; },
+  'personal signature on a manual merge': f => { f.sync.signature.wasSignedByGitHub = false; },
+  'invalid GitHub signature': f => { f.sync.signature.isValid = false; },
+  'missing signature': f => { f.sync.signature = null; },
+  'different commit': f => { f.sync.oid = f.pr.base.sha; },
   'partial GraphQL response': f => { f.graphql.errors = [{ message: 'private details' }]; },
   'GitHub API unavailable': f => { f.graphqlStatus = 503; },
 })) {
@@ -316,7 +316,7 @@ test('checks the sync SHA even when a later implementation commit is the head', 
   const f = withSync();
   const sync = 'd'.repeat(40);
   f.commits[1].sha = sync;
-  f.graphql.data.repository.object.oid = sync;
+  f.sync.oid = sync;
   f.commits.push({ sha, commit: { message, verification: { verified: true } } });
   f.pr.commits++;
   await f.run();
@@ -344,4 +344,111 @@ test('an edit between two stale runs on the same head must not lose its validati
   f.pr.title = title;
   await f.run();
   assert.equal(f.states.at(-1), 'success');
+});
+
+for (const missing of [{ number: 43, head: {} }, { number: 43, head: { sha: 'abc' } },
+  { head: { sha: 'c'.repeat(40) } }]) {
+  test('an incomplete sibling prevents a green status: ' + JSON.stringify(missing), async () => {
+    const f = fixture();
+    f.open.push(missing);
+    await assert.rejects(f.run(), /Incomplete open PR/);
+    assert.deepEqual(f.states, ['pending', 'failure']);
+    assert.deepEqual(f.jira, []);
+  });
+}
+
+test('a failed lookup on a stale PR cannot overwrite another PR at the same SHA', async () => {
+  const f = fixture();
+  f.githubStatus = 503;
+  f.open = [{ number: 43, head: { sha } }];
+  await assert.rejects(f.run(), /GitHub request failed/);
+  assert.deepEqual(f.states, []);
+});
+
+test('a moved head during the Jira lookup must not receive a late failure', async () => {
+  const f = fixture();
+  f.onIssue = () => { f.pr.head.sha = 'd'.repeat(40); };
+  await assert.rejects(f.run());
+  assert.deepEqual(f.states, ['pending']);
+});
+
+test('the workflow posts pending exactly once before validation', async () => {
+  const f = fixture();
+  f.env.JIRA_PENDING_SHA = sha;
+  f.states.push('pending');
+  await f.run();
+  assert.deepEqual(f.states, ['pending', 'success']);
+});
+
+test('a checkout failure replaces a previous success only on the current PR head', () => {
+  const workflow = readFileSync(new URL('../../.github/workflows/jira.yml', import.meta.url), 'utf8');
+  const job = workflow.split('\n  publish:\n')[1];
+  const before = job.indexOf('STATE: pending');
+  const checkout = job.indexOf('uses: actions/checkout');
+  const cleanup = job.indexOf('STATE: failure');
+  assert.ok(before >= 0 && before < checkout && checkout < cleanup);
+  assert.match(job, /if: failure\(\) && steps\.checkout\.outcome != 'success'/);
+  assert.match(job, /run: \*mark_status/);
+  const script = job.match(/run: &mark_status \|\n((?:          .*\n)+)/)[1];
+  // Execute the workflow body with a local gh function. No credentials or network.
+  const stub = String.raw`
+    gh() {
+      case "$*" in
+        *pulls/42) [[ "$LOOKUP" == online ]] || return 1; echo "$DETAIL";;
+        *pulls\?state=open*) [[ "$LOOKUP" != offline ]] || return 1; echo "$PAGES";;
+        *statuses/*) echo "$*";;
+        *) exit 2;;
+      esac
+    }
+  `;
+  function mark(state, owner, lookup = 'online', listedOwner = owner) {
+    const pages = [[], [{ number: listedOwner, head: { sha } }]];
+    return spawnSync('bash', ['-eo', 'pipefail', '-c', stub + script], {
+      encoding: 'utf8', env: { PATH: process.env.PATH, STATE: state, HEAD_SHA: sha, PR_NUMBER: '42',
+        LOOKUP: lookup, DETAIL: JSON.stringify({ state: 'open', number: 42, head: { sha: owner === 42 ? sha : 'f'.repeat(40) } }),
+        PAGES: JSON.stringify(pages), GITHUB_REPOSITORY: repo, GITHUB_RUN_ID: '123' }
+    });
+  }
+  for (const state of ['pending', 'failure']) {
+    const current = mark(state, 42);
+    assert.equal(current.status, 0, current.stderr);
+    assert.ok(current.stdout.includes('/statuses/' + sha));
+    assert.ok(current.stdout.includes('state=' + state));
+    assert.ok(current.stdout.includes('context=jira / validate'));
+    const stale = mark(state, 43);
+    // A definitive stale result must take precedence over a lagging list.
+    assert.equal(mark(state, 43, 'online', 42).stdout, '');
+    assert.equal(stale.stdout, '');
+    assert.notEqual(stale.status, 0);
+    assert.equal(mark(state, 42, 'error').status, 0);
+    assert.equal(mark(state, 43, 'error').stdout, '');
+    assert.equal(mark(state, 42, 'offline').stdout, '');
+    assert.notEqual(mark(state, 42, 'offline').status, 0);
+  }
+});
+
+test('decline guard uses the verified source branch even after a title edit', () => {
+  const guide = readFileSync(new URL('../../docs/agents/issue-tracker.md', import.meta.url), 'utf8');
+  assert.match(guide, /For created and merged PRs only/);
+  const source = guide.match(/against .(\^.*?\$)/)[1];
+  const keyMatch = new RegExp(source.replace('{{issue.key}}', 'MS-109'));
+  assert.ok(keyMatch.test(branch));
+  assert.ok(!keyMatch.test('chore/MS-1090-jira-integration'));
+  assert.ok(!keyMatch.test('chore/MS-5-other'));
+  assert.match(guide, /Pull request declined \| Pending \| .*development\[pullrequests\]\.open = 0.*In Progress/);
+});
+
+test('a mismatched PR number cannot publish approval even with the right SHA', async () => {
+  const f = fixture();
+  f.detail = { ...f.pr, number: 43 };
+  await assert.rejects(f.run(), /Incomplete/);
+  assert.deepEqual(f.jira, []);
+});
+
+test('a commit with an invalid SHA fails even when the tip is present', async () => {
+  const f = fixture();
+  f.pr.commits = 2;
+  f.commits.unshift({ ...f.commits[0], sha: 'bad' });
+  await assert.rejects(f.run(), /Incomplete/);
+  assert.deepEqual(f.states, ['pending', 'failure']);
 });
