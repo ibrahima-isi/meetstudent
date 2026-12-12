@@ -3,6 +3,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable, map, of, tap } from 'rxjs';
 import { environment } from '../../environments/environment';
 import { Program, Page } from '@models/entities';
+import { programCover } from './catalogue-covers';
 import { MediaService } from './media.service';
 
 @Injectable({
@@ -44,7 +45,7 @@ export class ProgramService {
       // Nothing is invented: no rate, review count, level or description unless the API sent one.
       rating: program.averageRate ?? program.rating ?? undefined,
       accreditations: program.accreditations || [],
-      photoImageUrl: this.mediaService.resolveUrl(program.photo) ?? program.photoImageUrl
+      photoImageUrl: programCover(program, this.mediaService)
     };
   }
 

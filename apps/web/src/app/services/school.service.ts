@@ -3,6 +3,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable, map, of } from 'rxjs';
 import { environment } from '../../environments/environment';
 import { School, Page } from '@models/entities';
+import { programCover, schoolCover } from './catalogue-covers';
 import { MediaService } from './media.service';
 
 @Injectable({
@@ -40,9 +41,12 @@ export class SchoolService {
       // the template shows a fallback in the active language.
       accreditations: school.accreditations || [],
       // Resolve media FKs to absolute URLs so templates bind one plain field.
-      // `??` preserves any URL already set by seeded/mock data.
       logoImageUrl: this.mediaService.resolveUrl(school.logo) ?? school.logoImageUrl,
-      coverImageUrl: this.mediaService.resolveUrl(school.cover) ?? school.coverImageUrl
+      coverImageUrl: schoolCover(school, this.mediaService),
+      programs: school.programs?.map(program => ({
+        ...program,
+        photoImageUrl: programCover(program, this.mediaService)
+      }))
     };
   }
 

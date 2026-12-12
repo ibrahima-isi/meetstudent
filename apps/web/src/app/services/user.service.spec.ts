@@ -24,6 +24,13 @@ describe('UserService', () => {
     httpMock = TestBed.inject(HttpTestingController);
   });
 
+  it('keeps catalogue covers in both wishlists', () => {
+    service.getProgramWishlist(5).subscribe(list => expect(list[0].photoImageUrl).toBe('/covers/law.webp'));
+    httpMock.expectOne(r => r.url.endsWith('/wishlist/programs')).flush([{ name: 'Droit privé' }]);
+    service.addToWishlist(5, 4).subscribe(u => expect(u.wishlist?.[0].coverImageUrl).toBe('/covers/campus.webp'));
+    httpMock.expectOne(r => r.url.endsWith('/wishlist/4')).flush({ wishlist: [{ name: 'Institut' }] });
+  });
+
   afterEach(() => {
     httpMock.verify();
   });

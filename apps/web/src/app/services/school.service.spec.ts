@@ -23,6 +23,27 @@ describe('SchoolService', () => {
     httpMock = TestBed.inject(HttpTestingController);
   });
 
+  it('uses the verified campus and subject covers and preserves uploaded images', () => {
+    service.getSchool(1).subscribe(school => {
+      expect(school.coverImageUrl).toBe('/covers/ucad.webp');
+      expect(school.programs?.map(p => p.photoImageUrl)).toEqual([
+        '/covers/code.webp', '/covers/logistics.webp', '/uploads/public/custom.webp'
+      ]);
+    });
+    httpMock.expectOne(r => r.url.endsWith('/schools/1')).flush({
+      name: 'Université Cheikh Anta Diop de Dakar',
+      programs: [
+        { name: 'Licence en informatique' },
+        { name: 'Transport et logistique' },
+        { name: 'Médecine', photo: { publicUrl: '/uploads/public/custom.webp' } }
+      ]
+    });
+    service.getSchool(2).subscribe(s => expect(s.coverImageUrl).toBe('/uploads/public/own.jpg'));
+    httpMock.expectOne(r => r.url.endsWith('/schools/2')).flush({
+      name: 'Université Gaston Berger de Saint-Louis', cover: { publicUrl: '/uploads/public/own.jpg' }
+    });
+  });
+
   afterEach(() => {
     httpMock.verify();
   });
