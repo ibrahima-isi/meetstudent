@@ -43,8 +43,17 @@ function fixture() {
   const jira = [];
   const env = { GITHUB_TOKEN: 'github-test', JIRA_EMAIL: 'ci@example.org', JIRA_API_TOKEN: 'jira-test' };
   const mock = { pr, open: [pr], commits, jira, states, env, issue: { key: 'MS-109' }, status: 200 };
+  mock.signatures = [];
   const request = async (url, options) => {
     assert.equal(options.redirect, 'error');
+    if (url === 'https://api.github.com/graphql') {
+      assert.equal(options.headers.Authorization, 'Bearer github-test');
+      assert.equal(options.method, 'POST');
+      const { query, variables } = JSON.parse(options.body);
+      assert.match(query, /signature\s*\{\s*isValid\s+wasSignedByGitHub/);
+      mock.signatures.push(variables.oid);
+      return Response.json(mock.graphql, { status: mock.graphqlStatus ?? 200 });
+    }
     if (url.startsWith('https://api.github.com/repos/' + repo + '/')) {
       assert.equal(options.headers.Authorization, 'Bearer github-test');
       const { pathname, searchParams } = new URL(url);
@@ -55,17 +64,17 @@ function fixture() {
         states.push(status.state);
         return Response.json({}, { status: 201 });
       }
-      if (pathname.endsWith('/pulls')) {
-        assert.equal(searchParams.get('state'), 'open');
+      function page(items) {
         assert.equal(searchParams.get('per_page'), '100');
         const start = (Number(searchParams.get('page')) - 1) * 100;
-        return Response.json(mock.open.slice(start, start + 100));
+        return Response.json(items.slice(start, start + 100));
+      }
+      if (pathname.endsWith('/pulls')) {
+        assert.equal(searchParams.get('state'), 'open');
+        return page(mock.open);
       }
       if (pathname.endsWith('/pulls/' + pr.number)) return Response.json(pr, { status: mock.githubStatus ?? 200 });
-      if (pathname.endsWith('/pulls/42/commits')) {
-        const start = (Number(searchParams.get('page')) - 1) * 100;
-        return Response.json(commits.slice(start, start + 100));
-      }
+      if (pathname.endsWith('/pulls/' + pr.number + '/commits')) return page(commits);
       assert.fail('unknown GitHub request');
     }
     assert.ok(url.startsWith('https://api.atlassian.com/ex/jira/d46d31a0-1ca6-42b7-9859-32122243405c/rest/api/3/'));
@@ -84,6 +93,7 @@ test('validates authenticated issue and publishes on PR head, treating metadata 
   f.pr.title += ' $(false) <script>';
   await f.run();
   assert.deepEqual(f.jira, ['myself', 'issue/MS-109']);
+  assert.deepEqual(f.signatures, []);
   assert.deepEqual(f.states, ['pending', 'success']);
 });
 
@@ -191,6 +201,9 @@ test('the native Jira title filter and CI agree, including GitHub suggested titl
 function withSync() {
   const f = fixture();
   const first = 'c'.repeat(40);
+  f.graphql = { data: { repository: { object: {
+    oid: sha, signature: { isValid: true, wasSignedByGitHub: true },
+  } } } };
   f.commits[0].sha = first;
   f.pr.commits = 2;
   f.commits.push({
@@ -204,6 +217,7 @@ test('PR 299: accepts a verified sync from main after a keyed implementation', a
   const f = withSync();
   f.pr.title = message;
   await f.run();
+  assert.deepEqual(f.signatures, [sha]);
   assert.deepEqual(f.states, ['pending', 'success']);
 });
 
@@ -279,4 +293,55 @@ test('both events for different PRs on one SHA refuse the shared result', async 
   other.number = 42;
   await assert.rejects(f.run(43), /shared/);
   assert.deepEqual(f.states, ['pending', 'failure', 'pending', 'failure']);
+});
+
+for (const [name, change] of Object.entries({
+  'personal signature on a manual merge': f => { f.graphql.data.repository.object.signature.wasSignedByGitHub = false; },
+  'invalid GitHub signature': f => { f.graphql.data.repository.object.signature.isValid = false; },
+  'missing signature': f => { f.graphql.data.repository.object.signature = null; },
+  'different commit': f => { f.graphql.data.repository.object.oid = f.pr.base.sha; },
+  'partial GraphQL response': f => { f.graphql.errors = [{ message: 'private details' }]; },
+  'GitHub API unavailable': f => { f.graphqlStatus = 503; },
+})) {
+  test('no sync exception for ' + name, async () => {
+    const f = withSync();
+    change(f);
+    await assert.rejects(f.run(), /GitHub/);
+    assert.deepEqual(f.states, ['pending', 'failure']);
+    assert.deepEqual(f.jira, []);
+  });
+}
+
+test('checks the sync SHA even when a later implementation commit is the head', async () => {
+  const f = withSync();
+  const sync = 'd'.repeat(40);
+  f.commits[1].sha = sync;
+  f.graphql.data.repository.object.oid = sync;
+  f.commits.push({ sha, commit: { message, verification: { verified: true } } });
+  f.pr.commits++;
+  await f.run();
+  assert.deepEqual(f.signatures, [sync]);
+  assert.equal(f.states.at(-1), 'success');
+});
+
+test('an edit between two stale runs on the same head must not lose its validation', async () => {
+  const yaml = readFileSync(new URL('../../.github/workflows/jira.yml', import.meta.url), 'utf8');
+  const group = yaml.match(/    concurrency:\n((?:      .+\n)+)/)?.[1];
+  assert.match(group, /^      queue: max$/m);
+  assert.match(group, /^      cancel-in-progress: false$/m);
+
+  const f = fixture();
+  await f.run();
+  f.pr.title = 'invalid edit';
+  const closed = fixture();
+  closed.pr.number = 43;
+  closed.pr.state = 'closed';
+  await assert.rejects(closed.run(43), /Stale/);
+  await assert.rejects(f.run(), /title/);
+  await assert.rejects(closed.run(43), /Stale/);
+  assert.deepEqual(closed.states, []);
+  assert.deepEqual(f.states, ['pending', 'success', 'pending', 'failure']);
+  f.pr.title = title;
+  await f.run();
+  assert.equal(f.states.at(-1), 'success');
 });

@@ -30,6 +30,8 @@ jobs:
     environment: jira-validation
     concurrency:
       group: jira-status-${{ github.event.pull_request.head.sha }}
+      # A stale rerun must not replace a pending title edit on this SHA.
+      queue: max
       cancel-in-progress: false
     permissions:
       contents: read

@@ -56,7 +56,25 @@ async function verifyTicket(key, env, request) {
   if (issue.key !== key) throw new Error('Jira did not return the exact issue.');
 }
 
-async function readMessages(get, pr) {
+// REST verification alone also accepts personal signing keys. Only GitHub's
+// own verified signature can qualify a main sync for the subject exception.
+async function verifySyncSignature(oid, request, auth) {
+  const result = await json(request, 'https://api.github.com/graphql', auth, {
+    query: `query SyncSignature($oid: GitObjectID!) {
+      repository(owner: "ibrahima-isi", name: "meetstudent") {
+        object(oid: $oid) { ... on Commit { oid signature { isValid wasSignedByGitHub } } }
+      }
+    }`,
+    variables: { oid },
+  });
+  const commit = result?.data?.repository?.object;
+  if (result?.errors?.length || commit?.oid !== oid || commit?.signature?.isValid !== true
+      || commit.signature.wasSignedByGitHub !== true) {
+    throw new Error('GitHub could not confirm its signature on the sync commit.');
+  }
+}
+
+async function readMessages(get, pr, verifySync) {
   // GitHub caps List commits on a pull request at 250, even with pagination.
   if (!Number.isInteger(pr.commits) || pr.commits < 1 || pr.commits > 250) {
     throw new Error('Expected 1–250 commits. Split larger PRs.');
@@ -70,15 +88,17 @@ async function readMessages(get, pr) {
     throw new Error('Incomplete or changing commit history.');
   }
   const messages = [];
-  for (const [index, { commit, parents }] of commits.entries()) {
+  for (const [index, { sha, commit, parents }] of commits.entries()) {
     if (commit.verification?.verified !== true) {
       throw new Error('Unverified signature on commit ' + (index + 1) + '.');
     }
     // GitHub's Update branch merge is a sync, not an implementation commit.
     // In the complete PR history, a parent outside the set is reachable from main.
     if (commit.message === "Merge branch 'main' into " + pr.head.ref
+        && /^[0-9a-f]{40}$/.test(sha)
         && parents?.length === 2 && ids.has(parents[0].sha)
         && /^[0-9a-f]{40}$/.test(parents[1].sha) && !ids.has(parents[1].sha)) {
+      await verifySync(sha);
       continue;
     }
     messages.push(commit.message);
@@ -127,7 +147,7 @@ export async function checkPull({ number, sha, env = process.env, request = fetc
     await requireUniqueHead(api, number, sha);
     const key = validate({
       branch: pr.head.ref, base: pr.base.ref, title: pr.title,
-      messages: await readMessages(get, pr),
+      messages: await readMessages(get, pr, oid => verifySyncSignature(oid, request, auth)),
     });
     await verifyTicket(key, env, request);
     await requireUniqueHead(api, number, sha);
