@@ -16,7 +16,7 @@ export function validate({ branch, base, title, messages }) {
   if (!key) throw new Error('Expected type/MS-<positive integer>-short-description.');
   function matches(line, allowPlainTitle = false) {
     const text = subjectPattern.exec(line)?.[1] ?? (allowPlainTitle ? line : '');
-    return text.startsWith(key + ' ') && text.slice(key.length).trim().length > 0
+    return text.startsWith(key) && /^ +\S/.test(text.slice(key.length))
       && line.match(/\bMS-\d+\b/g)?.length === 1;
   }
   if (!matches(title, true)) throw new Error('Expected the branch Jira key and description in the PR title.');
@@ -110,24 +110,29 @@ async function readMessages(get, pr, verifySync) {
 }
 
 // GitHub stores a status per (SHA, context), even for different PR numbers.
-async function* openPulls(api) {
+async function openPulls(api) {
+  // Validate the complete snapshot before using it, including on a failed PR lookup.
+  const heads = new Map();
   for (let page = 1; ; page++) {
     const pulls = await api('/pulls?state=open&per_page=100&page=' + page);
     if (!Array.isArray(pulls)) throw new Error('Invalid list of open PRs.');
-    yield* pulls;
-    if (pulls.length < 100) break;
+    for (const pull of pulls) {
+      if (!isPrNumber(pull?.number) || !isSha(pull.head?.sha)) throw new Error('Incomplete open PR metadata.');
+      if (heads.has(pull.number)) throw new Error('Repeated PR in open list. Run again.');
+      heads.set(pull.number, pull.head.sha);
+    }
+    if (pulls.length < 100) return heads;
   }
 }
 
 async function requireUniqueHead(api, number, sha) {
-  let found = false;
-  for await (const pull of openPulls(api)) {
-    if (!isPrNumber(pull?.number) || !isSha(pull.head?.sha)) throw new Error('Incomplete open PR metadata.');
-    if (pull.head.sha !== sha) continue;
-    if (pull.number !== number) throw new Error('Head shared by multiple PRs. Separate them and rerun.');
-    found = true;
+  const heads = await openPulls(api);
+  if (heads.get(number) !== sha) throw new Error('Unable to confirm the open PR head.');
+  for (const [otherNumber, otherSha] of heads) {
+    if (otherNumber !== number && otherSha === sha) {
+      throw new Error('Head shared by multiple PRs. Separate them and rerun.');
+    }
   }
-  if (!found) throw new Error('Unable to confirm the open PR head.');
 }
 
 // If the PR endpoint is unavailable, require positive evidence from the
@@ -137,10 +142,8 @@ async function stillCurrent(get, api, number, sha) {
     const pr = await get();
     return pr.number === number && pr.state === 'open' && pr.head?.sha === sha;
   } catch {
-    for await (const pull of openPulls(api)) {
-      if (pull?.number === number) return pull.head?.sha === sha;
-    }
-    return false;
+    const heads = await openPulls(api);
+    return heads.get(number) === sha;
   }
 }
 

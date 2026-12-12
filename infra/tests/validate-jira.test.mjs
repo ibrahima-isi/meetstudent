@@ -184,6 +184,9 @@ test('the native Jira title filter and CI agree, including GitHub suggested titl
   const jiraTitle = new RegExp(pattern);
   for (const [candidate, expected] of [
     [title, true], [message, true], ['fix!: MS-109 urgent', true],
+    ['MS-109   description', true], ['MS-109 \tfix Jira', false],
+    ['MS-109\tfix Jira', false], ['MS-109 \u00a0correctif', false],
+    ['fix: MS-109 \tfix Jira', false], ['MS-109 \u202fcorrectif', false],
     ['ci(jira): MS-109 enforce Jira traceability on pull requests', true],
     ['MS-109 — MS-5', false], ['MS-109 MS-109', false], ['MS-109    ', false],
     ['ci(MS-5): MS-109 test', false], ['ci: MS-5 mismatch', false],
@@ -392,17 +395,25 @@ test('a checkout failure replaces a previous success only on the current PR head
   const script = job.match(/run: &mark_status \|\n((?:          .*\n)+)/)[1];
   // Execute the workflow body with a local gh function. No credentials or network.
   const stub = String.raw`
+    attempts=0
+    sleep() { (( ++attempts )); echo "retry" >&2; }
     gh() {
       case "$*" in
-        *pulls/42) [[ "$LOOKUP" == online ]] || return 1; echo "$DETAIL";;
-        *pulls\?state=open*) [[ "$LOOKUP" != offline ]] || return 1; echo "$PAGES";;
-        *statuses/*) echo "$*";;
+        *pulls/42)
+          [[ "$LOOKUP" != offline && "$LOOKUP" != error && "$LOOKUP" != duplicate ]] || return 1
+          [[ "$LOOKUP" != recover || "$attempts" -gt 0 ]] || return 1
+          if [[ "$LOOKUP" == moved && "$attempts" -gt 0 ]]; then echo '{}'; else echo "$DETAIL"; fi;;
+        *pulls\?state=open*) [[ "$LOOKUP" != offline && "$LOOKUP" != recover ]] || return 1; echo "$PAGES";;
+        *statuses/*)
+          [[ "$LOOKUP" != moved && "$LOOKUP" != retry_post || "$attempts" -gt 0 ]] || return 1
+          echo "$*";;
         *) exit 2;;
       esac
     }
   `;
   function mark(state, owner, lookup = 'online', listedOwner = owner) {
     const pages = [[], [{ number: listedOwner, head: { sha } }]];
+    if (lookup === 'duplicate') pages[0].push({ number: listedOwner, head: { sha: 'b'.repeat(40) } });
     return spawnSync('bash', ['-eo', 'pipefail', '-c', stub + script], {
       encoding: 'utf8', env: { PATH: process.env.PATH, STATE: state, HEAD_SHA: sha, PR_NUMBER: '42',
         LOOKUP: lookup, DETAIL: JSON.stringify({ state: 'open', number: 42, head: { sha: owner === 42 ? sha : 'f'.repeat(40) } }),
@@ -422,14 +433,28 @@ test('a checkout failure replaces a previous success only on the current PR head
     assert.notEqual(stale.status, 0);
     assert.equal(mark(state, 42, 'error').status, 0);
     assert.equal(mark(state, 43, 'error').stdout, '');
-    assert.equal(mark(state, 42, 'offline').stdout, '');
-    assert.notEqual(mark(state, 42, 'offline').status, 0);
+    const duplicate = mark(state, 42, 'duplicate');
+    assert.equal(duplicate.stdout, '');
+    assert.notEqual(duplicate.status, 0);
+    const offline = mark(state, 42, 'offline');
+    assert.equal(offline.stdout, '');
+    assert.notEqual(offline.status, 0);
+    assert.equal(offline.stderr.match(/retry/g)?.length, 2);
+    assert.match(offline.stderr, /Cannot publish jira/);
+    for (const scenario of ['recover', 'retry_post']) {
+      const retry = mark(state, 42, scenario);
+      assert.equal(retry.status, 0, retry.stderr);
+      assert.ok(retry.stdout.includes('state=' + state));
+    }
+    const moved = mark(state, 42, 'moved');
+    assert.notEqual(moved.status, 0);
+    assert.equal(moved.stdout, '');
   }
 });
 
 test('decline guard uses the verified source branch even after a title edit', () => {
   const guide = readFileSync(new URL('../../docs/agents/issue-tracker.md', import.meta.url), 'utf8');
-  assert.match(guide, /For created and merged PRs only/);
+  assert.match(guide, /For merged PRs only/);
   const source = guide.match(/against .(\^.*?\$)/)[1];
   const keyMatch = new RegExp(source.replace('{{issue.key}}', 'MS-109'));
   assert.ok(keyMatch.test(branch));
@@ -451,4 +476,35 @@ test('a commit with an invalid SHA fails even when the tip is present', async ()
   f.commits.unshift({ ...f.commits[0], sha: 'bad' });
   await assert.rejects(f.run(), /Incomplete/);
   assert.deepEqual(f.states, ['pending', 'failure']);
+});
+
+for (const timing of ['before Jira', 'after Jira']) {
+  test('detects a repeated PR number at the page boundary ' + timing, async () => {
+    const f = fixture();
+    f.open.push(...Array.from({ length: 99 }, (_, i) =>
+      ({ number: 100 + i, head: { sha: i.toString(16).padStart(40, '0') } })));
+    const repeat = () => f.open.push({ number: 198, head: { sha: 'b'.repeat(40) } });
+    if (timing === 'before Jira') repeat();
+    else f.onIssue = repeat;
+    await assert.rejects(f.run(), /Repeated PR/);
+    assert.deepEqual(f.states, ['pending', 'failure']);
+    if (timing === 'before Jira') assert.deepEqual(f.jira, []);
+  });
+}
+
+test('a conflicting page cannot authorize a failure when the detail endpoint is unavailable', async () => {
+  const f = fixture();
+  f.githubStatus = 503;
+  f.open.push({ number: 42, head: { sha: 'd'.repeat(40) } });
+  await assert.rejects(f.run());
+  assert.deepEqual(f.states, []);
+});
+
+test('review starts from a verified branch regardless of a later title correction', () => {
+  const guide = readFileSync(new URL('../../docs/agents/issue-tracker.md', import.meta.url), 'utf8');
+  assert.match(guide, /For created and declined PRs, remove only the title condition/);
+  assert.match(guide, /Pull request created .*development\[pullrequests\]\.open > 0.*Pending/);
+  assert.match(guide, /For merged PRs only, match .*pullRequest\.title/);
+  assert.throws(() => validate({ ...good, title: 'Missing key' }), /title/);
+  assert.equal(validate(good), 'MS-109');
 });

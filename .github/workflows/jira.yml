@@ -51,17 +51,29 @@ jobs:
         run: &mark_status |
           set -eo pipefail
           [[ "$PR_NUMBER" =~ ^[1-9][0-9]*$ && "$HEAD_SHA" =~ ^[0-9a-f]{40}$ ]]
-          if detail=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER"); then
-            jq -e --argjson number "$PR_NUMBER" --arg sha "$HEAD_SHA" \
-              '.state == "open" and .number == $number and .head.sha == $sha' <<<"$detail" >/dev/null
-          else
-            gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/pulls?state=open&per_page=100" |
-              jq -e --argjson number "$PR_NUMBER" --arg sha "$HEAD_SHA" \
-                'any(.[][]; .number == $number and .head.sha == $sha)' >/dev/null
-          fi
-          gh api --silent --method POST "repos/$GITHUB_REPOSITORY/statuses/$HEAD_SHA" \
-            -f "state=$STATE" -f 'context=jira / validate' \
-            -f "target_url=https://github.com/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          # Recheck ownership before each write, including after a failed POST.
+          for delay in 0 2 5; do
+            if (( delay )); then sleep "$delay"; fi
+            if detail=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER"); then
+              jq -es --argjson number "$PR_NUMBER" --arg sha "$HEAD_SHA" \
+                'length == 1 and (.[0] | .state == "open" and .number == $number and .head.sha == $sha)' \
+                <<<"$detail" >/dev/null
+            elif pages=$(gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/pulls?state=open&per_page=100"); then
+              jq -es --argjson number "$PR_NUMBER" --arg sha "$HEAD_SHA" \
+                'length == 1 and (.[0] | [.[][]] as $prs |
+                  ($prs | length) == ($prs | unique_by(.number) | length) and
+                  any($prs[]; .number == $number and .head.sha == $sha))' <<<"$pages" >/dev/null
+            else
+              continue
+            fi
+            if gh api --silent --method POST "repos/$GITHUB_REPOSITORY/statuses/$HEAD_SHA" \
+                -f "state=$STATE" -f 'context=jira / validate' \
+                -f "target_url=https://github.com/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"; then
+              exit 0
+            fi
+          done
+          echo "::error::Cannot publish jira / validate. Stop merging and rerun after GitHub recovers." >&2
+          exit 1
       - id: checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
