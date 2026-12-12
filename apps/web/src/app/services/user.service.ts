@@ -3,6 +3,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable, catchError, map, of, tap } from 'rxjs';
 import { environment } from '../../environments/environment';
 import { Program, User } from '@models/entities';
+import { programCover, schoolCover } from './catalogue-covers';
 import { MediaService } from './media.service';
 import { TokenService } from './token.service';
 
@@ -61,7 +62,7 @@ export class UserService {
       wishlist: (user.wishlist || []).map(school => ({
         ...school,
         rating: (school as any).averageRate || school.rating || 0,
-        coverImageUrl: this.mediaService.resolveUrl(school.cover) ?? school.coverImageUrl
+        coverImageUrl: schoolCover(school, this.mediaService)
       }))
     };
   }
@@ -146,6 +147,6 @@ export class UserService {
   }
 
   private mapProgram(program: Program): Program {
-    return { ...program, photoImageUrl: this.mediaService.resolveUrl(program.photo) ?? program.photoImageUrl };
+    return { ...program, photoImageUrl: programCover(program, this.mediaService) };
   }
 }

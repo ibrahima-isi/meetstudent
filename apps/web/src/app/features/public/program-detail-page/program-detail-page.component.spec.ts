@@ -79,6 +79,11 @@ describe('ProgramDetailPageComponent', () => {
     }
   }
 
+  it('shows a subject cover when the programme has no photo', async () => {
+    await open('5', { ...full, name: 'Médecine' });
+    expect(q('img[alt=""]')?.getAttribute('src')).toBe('/covers/health.webp');
+  });
+
   afterEach(() => http?.verify());
 
   describe('wishlist heart', () => {

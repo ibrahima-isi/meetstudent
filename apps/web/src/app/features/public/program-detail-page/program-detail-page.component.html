@@ -39,6 +39,9 @@
     } @else if (status() === 'error') {
       <app-error-state [message]="t('programDetail.loadError')" (retry)="load()" />
     } @else if (program(); as p) {
+      @if (p.photoImageUrl) {
+        <img [src]="p.photoImageUrl" alt="" class="mb-6 h-44 w-full rounded-2xl object-cover sm:h-56" />
+      }
       @let level = levelKey(p.level);
       <div class="flex flex-wrap gap-x-6 gap-y-3 text-sm font-medium text-muted-foreground mb-6">
         @if (level) {
