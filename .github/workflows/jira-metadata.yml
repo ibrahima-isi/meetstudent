@@ -1,0 +1,25 @@
+name: Jira PR metadata
+
+# A separate pull_request workflow gives the PR an independent native check.
+# Never pass Jira credentials or a write-capable token to the proposed code.
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize, ready_for_review]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  metadata:
+    name: jira / metadata
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Verify current PR and signed commits
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/validate-jira.mjs --metadata

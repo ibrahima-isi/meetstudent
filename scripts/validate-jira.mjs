@@ -147,13 +147,62 @@ async function stillCurrent(get, api, number, sha) {
   }
 }
 
-export async function checkPull({ number, sha, env = process.env, request = fetch }) {
+function githubClient(number, sha, env, request) {
   if (!env.GITHUB_TOKEN || !isPrNumber(number) || !isSha(sha)) {
     throw new Error('Missing GitHub credentials or invalid event.');
   }
   const auth = 'Bearer ' + env.GITHUB_TOKEN;
   const api = path => json(request, github + path, auth);
   const get = (path = '') => api('/pulls/' + number + path);
+  return { api, get, auth, verifySync: oid => verifySyncSignature(oid, request, auth) };
+}
+
+function assertSamePull(expected, actual) {
+  if (actual?.state !== 'open' || actual.number !== expected.number
+      || actual.head?.sha !== expected.head.sha || actual.head.ref !== expected.head.ref
+      || actual.head.repo?.full_name !== repo || expected.head.repo?.full_name !== repo
+      || actual.base?.ref !== expected.base.ref || actual.base.sha !== expected.base.sha
+      || actual.base.repo?.full_name !== repo || expected.base.repo?.full_name !== repo
+      || actual.title !== expected.title) {
+    throw new Error('PR changed during validation. Run again.');
+  }
+}
+
+async function inspectPull({ api, get, verifySync }, pr) {
+  if (pr.head.repo?.full_name !== repo || pr.base?.repo?.full_name !== repo) {
+    throw new Error('Expected a same-repository PR.');
+  }
+  await requireUniqueHead(api, pr.number, pr.head.sha);
+  return validate({
+    branch: pr.head.ref, base: pr.base.ref, title: pr.title,
+    messages: await readMessages(get, pr, verifySync),
+  });
+}
+
+async function confirmCurrent({ api, get }, pr) {
+  await requireUniqueHead(api, pr.number, pr.head.sha);
+  const latest = await get();
+  assertSamePull(pr, latest);
+  if (latest.commits !== pr.commits) throw new Error('PR changed during validation. Run again.');
+}
+
+// A pull_request job reports its own conclusion even when the status API is
+// unavailable. It cannot publish jira / validate or access the Jira account.
+export async function checkMetadata({ event, env = process.env, request = fetch }) {
+  const expected = event?.pull_request;
+  if (expected?.number !== event?.number || !isSha(expected?.base?.sha)) {
+    throw new Error('Incomplete PR event.');
+  }
+  const client = githubClient(event.number, expected.head?.sha, env, request);
+  const pr = await client.get();
+  assertSamePull(expected, pr);
+  await inspectPull(client, pr);
+  await confirmCurrent(client, pr);
+}
+
+export async function checkPull({ number, sha, env = process.env, request = fetch }) {
+  const client = githubClient(number, sha, env, request);
+  const { api, get, auth } = client;
   // pull_request_target jobs run on main. Publish the required context on the PR head.
   const publish = state => json(request, github + '/statuses/' + sha, auth, {
     context: 'jira / validate', state,
@@ -170,20 +219,9 @@ export async function checkPull({ number, sha, env = process.env, request = fetc
       throw new Error('Incomplete PR metadata.');
     }
     if (env.JIRA_PENDING_SHA !== sha) await publish('pending');
-    if (pr.head.repo?.full_name !== repo) throw new Error('Expected a same-repository PR.');
-    await requireUniqueHead(api, number, sha);
-    const key = validate({
-      branch: pr.head.ref, base: pr.base.ref, title: pr.title,
-      messages: await readMessages(get, pr, oid => verifySyncSignature(oid, request, auth)),
-    });
+    const key = await inspectPull(client, pr);
     await verifyTicket(key, env, request);
-    await requireUniqueHead(api, number, sha);
-    const latest = await get();
-    if (latest.number !== number || latest.state !== 'open' || latest.head.sha !== sha || latest.head.ref !== pr.head.ref
-        || latest.base.ref !== pr.base.ref || latest.base.sha !== pr.base.sha
-        || latest.title !== pr.title || latest.commits !== pr.commits) {
-      throw new Error('PR changed during validation. Run again.');
-    }
+    await confirmCurrent(client, pr);
     await publish('success');
   } catch (error) {
     if (!stale && await stillCurrent(get, api, number, sha)) await publish('failure');
@@ -194,7 +232,11 @@ export async function checkPull({ number, sha, env = process.env, request = fetc
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   try {
     const event = JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH, 'utf8'));
-    await checkPull({ number: event.number, sha: event.pull_request.head.sha });
+    if (process.argv[2] === '--metadata') {
+      await checkMetadata({ event });
+    } else {
+      await checkPull({ number: event.number, sha: event.pull_request.head.sha });
+    }
   } catch (error) {
     console.error(error.message);
     process.exitCode = 1;

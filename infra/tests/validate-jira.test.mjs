@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { spawnSync } from 'node:child_process';
-import { validate, checkPull } from '../../scripts/validate-jira.mjs';
+import { validate, checkPull, checkMetadata } from '../../scripts/validate-jira.mjs';
 
 const repo = 'ibrahima-isi/meetstudent';
 const branch = 'chore/MS-109-jira-integration';
@@ -37,13 +37,15 @@ test('refuses other bases and empty history', () => {
 });
 
 function fixture() {
-  const pr = { number: 42, state: 'open', title, commits: 1, base: { ref: 'main', sha: 'b'.repeat(40) },
+  const pr = { number: 42, state: 'open', title, commits: 1,
+    base: { ref: 'main', sha: 'b'.repeat(40), repo: { full_name: repo } },
     head: { ref: branch, sha, repo: { full_name: repo } } };
   const commits = [{ sha, commit: { message, verification: { verified: true } } }];
   const states = [];
   const jira = [];
   const env = { GITHUB_TOKEN: 'github-test', JIRA_EMAIL: 'ci@example.org', JIRA_API_TOKEN: 'jira-test' };
-  const mock = { pr, open: [pr], commits, jira, states, env, issue: { key: 'MS-109' }, status: 200 };
+  const event = { number: pr.number, pull_request: structuredClone(pr) };
+  const mock = { event, pr, open: [pr], commits, jira, states, env, issue: { key: 'MS-109' }, status: 200 };
   mock.signatures = [];
   const request = async (url, options) => {
     assert.equal(options.redirect, 'error');
@@ -75,7 +77,10 @@ function fixture() {
         return page(mock.open);
       }
       if (pathname.endsWith('/pulls/' + pr.number)) return Response.json(mock.detail ?? pr, { status: mock.githubStatus ?? 200 });
-      if (pathname.endsWith('/pulls/' + pr.number + '/commits')) return page(commits);
+      if (pathname.endsWith('/pulls/' + pr.number + '/commits')) {
+        mock.onCommits?.();
+        return page(commits);
+      }
       assert.fail('unknown GitHub request');
     }
     assert.ok(url.startsWith('https://api.atlassian.com/ex/jira/d46d31a0-1ca6-42b7-9859-32122243405c/rest/api/3/'));
@@ -85,6 +90,7 @@ function fixture() {
     mock.onIssue?.();
     return Response.json(mock.issue, { status: mock.status });
   };
+  mock.metadata = () => checkMetadata({ event, request, env: { GITHUB_TOKEN: env.GITHUB_TOKEN } });
   mock.run = (number = 42) => checkPull({ number, sha, env, request });
   return mock;
 }
@@ -508,3 +514,69 @@ test('review starts from a verified branch regardless of a later title correctio
   assert.throws(() => validate({ ...good, title: 'Missing key' }), /title/);
   assert.equal(validate(good), 'MS-109');
 });
+
+test('the native metadata check runs independently for every PR edit without Jira secrets', () => {
+  const yaml = readFileSync(new URL('../../.github/workflows/jira-metadata.yml', import.meta.url), 'utf8');
+  assert.match(yaml, /pull_request:\s+types: \[opened, edited, reopened, synchronize, ready_for_review\]/);
+  assert.match(yaml, /name: jira \/ metadata/);
+  assert.match(yaml, /pull-requests: read/);
+  assert.match(yaml, /persist-credentials: false/);
+  assert.match(yaml, /run: node scripts\/validate-jira.mjs --metadata/);
+  assert.doesNotMatch(yaml, /pull_request_target|secrets\.|: write|environment:|\bif:|needs:|paths:|branches:/);
+});
+
+test('a native job rejects a title edit on an already green SHA without writing a status', async () => {
+  const f = fixture();
+  await f.run();
+  const writes = [...f.states];
+  const lookups = [...f.jira];
+  f.event.pull_request.title = f.pr.title = 'missing key';
+  await assert.rejects(f.metadata(), /title/);
+  f.event.pull_request.title = f.pr.title = 'MS-109 — Correct title';
+  await f.metadata();
+  assert.deepEqual(f.states, writes);
+  assert.deepEqual(f.jira, lookups);
+});
+
+test('the native job fails during API downtime even when an old status remains green', async () => {
+  const f = fixture();
+  await f.run();
+  f.githubStatus = 503;
+  await assert.rejects(f.metadata(), /GitHub request failed/);
+  assert.deepEqual(f.states, ['pending', 'success']);
+});
+
+for (const [reason, change] of Object.entries({
+  'outdated title': f => { f.pr.title += ' edited'; },
+  'changed head': f => { f.pr.head.sha = 'd'.repeat(40); },
+  'changed branch': f => { f.pr.head.ref = 'fix/MS-109-other'; },
+  'changed base': f => { f.pr.base.sha = 'e'.repeat(40); },
+  'wrong target': f => { f.pr.base.ref = f.event.pull_request.base.ref = 'dev'; },
+  'missing event SHA': f => { delete f.event.pull_request.head.sha; },
+  'wrong PR': f => { f.event.pull_request.number++; },
+  'fork': f => { f.pr.head.repo.full_name = f.event.pull_request.head.repo.full_name = 'other/meetstudent'; },
+  'shared head': f => { f.open.push({ number: 123, head: { sha } }); },
+  'invalid commit': f => { f.commits[0].commit.message = 'fix: MS-5 unrelated'; },
+})) {
+  test('native check refuses ' + reason, async () => {
+    const f = fixture();
+    change(f);
+    await assert.rejects(f.metadata(), error => !(error instanceof TypeError));
+    assert.deepEqual(f.states, []);
+    assert.deepEqual(f.jira, []);
+  });
+}
+
+for (const [reason, change] of Object.entries({
+  'title changes': f => { f.pr.title += ' changed'; },
+  'commit count changes': f => { f.pr.commits++; },
+  'head becomes shared': f => { f.open.push({ number: 43, head: { sha } }); },
+})) {
+  test('native job rechecks when ' + reason + ' during validation', async () => {
+    const f = fixture();
+    f.onCommits = () => change(f);
+    await assert.rejects(f.metadata(), /changed|shared/);
+    assert.deepEqual(f.states, []);
+    assert.deepEqual(f.jira, []);
+  });
+}
