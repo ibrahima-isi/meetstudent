@@ -21,7 +21,8 @@ compose.yml       full local stack: Postgres 18 + api + web
 compose.dev.yml   dev override: hot-reloading api
 compose.prod.yml  production stack for one VPS (Traefik + TLS); see docs/DEPLOY.md
 compose.coolify.yml  production stack under Coolify (GHCR images); see docs/DEPLOY.md section 9
-.github/workflows/ci.yml   the only CI entry point
+.github/workflows/ci.yml   application CI and deployment
+.github/workflows/jira.yml Jira traceability and validator tests
 ```
 
 Two Docker details that cost time once and will again otherwise: Postgres 18+
@@ -125,11 +126,11 @@ same rule is stated in the root `CLAUDE.md` (Working agreement → Sessions).
 
 ## Ticket completion tracking: one file per spec
 
-Tickets are tracked in `.scratch/<spec-folder>/completion.md`, one file per spec, stored in the spec's own folder, created the moment the spec's tickets are created. When every ticket of a spec is merged and confirmed, the file is final and agents move on; the owner reads it to check the tickets were implemented, then deletes it. Details: `docs/agents/issue-tracker.md`.
+Jira MS tracks work. Keep only one checkbox and the exact ticket title per line in `.scratch/<spec-folder>/completion.md`, one file per spec, stored in the spec's own folder, created the moment the spec's tickets are created. When every ticket of a spec is merged and confirmed, the file is final and agents move on; the owner reads it to check the tickets were implemented, then deletes it. Details: `docs/agents/issue-tracker.md`.
 
 ## CI and branch protection
 
-[CI](../.github/workflows/ci.yml) runs for PRs targeting `main` and pushes published to `main` after a merge. Protect `main` with these active rulesets and empty bypass lists:
+[CI](../.github/workflows/ci.yml) runs for PRs targeting `main` and pushes published to `main` after a merge. Protect `main` with the existing rulesets and empty bypass lists. The following requirements describe the policy. Inspect live rules before editing, as requirements may be combined across rulesets.
 
 | Ruleset | Main branch requirements |
 |---|---|
@@ -140,5 +141,14 @@ Tickets are tracked in `.scratch/<spec-folder>/completion.md`, one file per spec
 GitHub matches required checks by the job's published `name:`. Update the ruleset when renaming a required check. Use one entry per branch pattern and select check names from autocomplete.
 
 `changes / detect` lets a PR skip `api / build-and-test` if it touches neither `apps/api/` nor `ci.yml`. GitHub counts the skipped job as passing. Main runs always test the API, and a failed or silent filter also runs it. `images / build` checks PR images, `compose / validate-coolify` validates the deployment configuration, and `deploy / production` runs only after the three app checks pass on `main`. The CI contract is covered by [infra/tests/ci-images.test.sh](../infra/tests/ci-images.test.sh).
+
+### Jira validation rollout
+
+[MS-109](https://groupeisi-ibrahimadiallo.atlassian.net/browse/MS-109) adds [jira.yml](../.github/workflows/jira.yml). Run `node --test infra/tests/validate-jira.test.mjs` with Node 22+ and `actionlint .github/workflows/jira.yml`. The `pull_request` job runs proposed tests read-only. The [trusted workflow](https://docs.github.com/en/actions/reference/security/securely-using-pull_request_target) runs only code from `main` and [posts the status](https://docs.github.com/en/rest/commits/statuses#create-a-commit-status) `jira / validate` on the PR head. Its job name is deliberately different. Never execute PR code or consume its artifacts with secrets. Forks, unavailable authentication, unverified signatures and incomplete lists (including [over 250 commits](https://docs.github.com/en/rest/pulls/pulls#list-commits-on-a-pull-request)) fail closed.
+
+1. In Settings → Environments create `jira-validation`. Restrict deployments to the **branch** `main` only, with no tag wildcard. Add environment secrets `JIRA_EMAIL` and `JIRA_API_TOKEN` for a dedicated read-only Jira user with Browse Projects on MS. Use a scoped Atlassian API token for [identity](https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-myself/#api-rest-api-3-myself-get) and [issue reads](https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-issues/#api-rest-api-3-issue-issueidorkey-get) (`read:jira-user` and `read:jira-work`). Keep credentials out of repository-wide secrets, logs and PRs.
+2. Check Actions event policies for `pull_request_target` on this public repository. If blocked, obtain administrator review for this specific workflow before rollout. Do not disable protections. Under General → Pull Requests → Allow squash merging select **Pull request title** as the default subject. Verify the key on every authorized squash.
+3. The trusted workflow becomes available only after the bootstrap PR reaches `main`. On MS-109 verify the signed head, all subjects, title, Jira link and tests manually before any authorized merge. On an authorized PR after installation, confirm the status is attached to the head SHA. Edit its title to omit the key, confirm failure, restore it and confirm success. Test missing credentials before enforcement. Follow [native Jira qualification](agents/issue-tracker.md#native-jira-automation).
+4. Inspect `gh api repos/ibrahima-isi/meetstudent/rules/branches/main`. In Settings → Rules → Rulesets → `required-ci` edit the existing required checks. Add `jira / validate` from GitHub Actions after observing a successful run. Preserve every other entry, strict updates, signature and PR requirements, targets and bypass lists. Save and repeat the API read to verify all four contexts. Never require a context before it is emitted.
 
 Maintain dependencies through explicitly authorized PRs. [Dependabot configuration](../.github/dependabot.yml) pauses scheduled version-update PRs for all ecosystems. Keep **Dependabot security updates** off under **Settings → Advanced Security** to prevent automatic security PRs.

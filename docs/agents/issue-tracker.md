@@ -1,53 +1,57 @@
-# Issue tracker: Local Markdown
+# Issue tracker — Jira MS
 
-New issues and specs for MeetStudent live as versioned Markdown files under `.scratch/`. GitHub remains the PR review and delivery surface defined in the root working agreement.
+## Before any implementation
 
-## Conventions
+1. Search [MS](https://groupeisi-ibrahimadiallo.atlassian.net/jira/software/projects/MS/boards/7) by key if supplied, then by summary, synonyms, Epic and spec path, including closed work. Check scope, duplicates, delivery evidence on `main` and blockers. If work already shipped, identify the actual gap first.
+2. Reuse the matching active ticket. For missing work, choose the correct Epic and create the work item in Jira. Retrieve the saved issue and verify its exact key, project, parent and scope. Stop on missing access or ambiguity. Never guess a key, implement an Epic directly, reopen Done automatically or rewrite historical tickets.
+3. Claim the ticket in Jira. Follow [GitHub Flow](../../AGENTS.md) for the isolated worktree, signed commits, PR authorization and delivery. Use a single primary `MS-[1-9][0-9]*` key throughout. For example, [MS-109](https://groupeisi-ibrahimadiallo.atlassian.net/browse/MS-109) belongs to MS-27. Preserve TDD and review the diff and tests before reporting.
+4. Jira owns progress, blockers, discussion and delivery links. Use the code on `main` to verify what is implemented. A checked task can still await merge. Only identify a PR as final after verifying the full scope and other PRs under [native automation](#native-jira-automation).
 
-- One feature directory: `.scratch/<feature-slug>/`.
-- Spec: `.scratch/<feature-slug>/spec.md`.
-- Tracking: `.scratch/<feature-slug>/completion.md`, in the same folder as its spec (one tracking file per spec).
-- One file per ticket: `.scratch/<feature-slug>/issues/<NN>-<slug>.md`, numbered in dependency order.
-- Canonical ticket identity: `<feature-slug>/<NN>`; numbers alone may repeat between features.
-- Record `Status:` near the top using the configured triage vocabulary. During execution, record `claimed` or `resolved` where appropriate.
-- Record `Blocked by:` near the top, using local ticket identities and relative Markdown links. External legacy blockers may use their GitHub URL.
-- Append discussion under `## Comments`; preserve existing content and decisions.
-- Keep local specs, tickets and the completion files in Git so future worktrees/sessions receive them.
+## Versioned specifications and ticket progress
 
-## Mandatory completion tracking
+- Keep `.scratch/<feature>/spec.md`, `issues/<NN>-<slug>.md` and `completion.md` together in Git. Link the verified Epic or ticket in the spec and the precise Jira issue near the top of each numbered ticket. Keep local identities, decisions, comments and relative `Blocked by` links. Mirror dependencies in Jira. Preserve the original records for GitHub #99 and #100–#129. New implementation against them still requires Jira.
+- For each ticket, save its local file and immediately save its checklist entry before creating the next ticket. Use one `completion.md` per spec, only one Markdown checkbox and the exact Jira title per line, e.g. `- [ ] Rendre obligatoire la traçabilité Jira dans le workflow GitHub`. No headings, keys, links, evidence or status notes in the checklist. Match by the linked ticket file on reruns to avoid duplicates. Reconcile any failed write before continuing.
+- Read the ticket, spec and checklist on resume. Check the box only after implementation and required verification. Keep verification evidence in unit, integration and smoke tests. Uncheck reopened work and explain in Jira. After all deliveries are confirmed, freeze the file for owner review. Only the owner deletes it.
+- For wayfinding, keep notes, decisions and open questions in `map.md`. Select an unclaimed, unblocked Jira ticket by priority and dependency order. Keep [triage labels](triage-labels.md) separate from workflow statuses.
 
-Completion tracking is **per spec**, not one shared file. Every spec has its own tracking file stored **in the spec's own folder**: `.scratch/<spec-folder>/completion.md`, next to its `spec.md` and `issues/` (e.g. `.scratch/forum/completion.md`). Several specs in progress means several tracking files, one per spec folder; never put a tracking file anywhere else. This applies to any ticket-creating skill or manual workflow in this project, including `to-tickets`, `triage` and wayfinding.
+### Existing spec and checklist references
 
-When tickets are created for a spec, create that spec's completion file **immediately**, in the same step, and add the entry of each ticket right after writing its ticket file:
+This index links each original spec and its adjacent checklist without rewriting history. Ranges correspond in order. For retrospective records only the listed scope is supported.
 
-1. Write the ticket file.
-2. Create `.scratch/<spec-folder>/completion.md` if absent (title, relative link to `spec.md`), or preserve and update it if present. Link ticket entries relatively (`issues/<NN>-<slug>.md`).
-3. Add exactly one unchecked Markdown checklist entry with the canonical ticket identity, title, link and initial state. Save it before creating another ticket or reporting creation complete.
+| Spec | Checklist | Jira correspondence |
+| --- | --- | --- |
+| [p2-backlog](../../.scratch/p2-backlog/spec.md) | [01–15](../../.scratch/p2-backlog/completion.md) | [MS-89](https://groupeisi-ibrahimadiallo.atlassian.net/browse/MS-89) through [MS-103](https://groupeisi-ibrahimadiallo.atlassian.net/browse/MS-103) |
+| [s3-production-cutover](../../.scratch/s3-production-cutover/spec.md) | [01–04](../../.scratch/s3-production-cutover/completion.md) | [MS-104](https://groupeisi-ibrahimadiallo.atlassian.net/browse/MS-104) through [MS-107](https://groupeisi-ibrahimadiallo.atlassian.net/browse/MS-107) |
+| [coolify-deploy](../../.scratch/coolify-deploy/spec.md) | [Tracking](../../.scratch/coolify-deploy/completion.md) | [MS-65](https://groupeisi-ibrahimadiallo.atlassian.net/browse/MS-65) deployment, [MS-66](https://groupeisi-ibrahimadiallo.atlassian.net/browse/MS-66) backups |
+| [portable-media-storage](../../.scratch/portable-media-storage/spec.md) | [Tracking](../../.scratch/portable-media-storage/completion.md) | [MS-61](https://groupeisi-ibrahimadiallo.atlassian.net/browse/MS-61) storage, MS-66 backups, [MS-62](https://groupeisi-ibrahimadiallo.atlassian.net/browse/MS-62) transfer and rollback |
+| [prod-cleanup](../../.scratch/prod-cleanup/spec.md) | [Tracking](../../.scratch/prod-cleanup/completion.md) | [MS-67](https://groupeisi-ibrahimadiallo.atlassian.net/browse/MS-67) covers Dependabot (#263). No confirmed one-to-one mapping for the remaining historical cleanup. |
 
-A ticket without its saved completion entry is incompletely created. If either write fails, report the failure and reconcile that ticket before proceeding; never defer tracking until implementation begins or until the end of a batch.
+## Native Jira automation
 
-When claiming/resuming a ticket, read both its file and its spec's completion file; keep its checkbox unchecked and record progress, blockers and the next action. Mark it checked only when the implementation and required verification are complete, and record actual test evidence and PR/delivery links. Set the ticket to resolved consistently; distinguish implementation completion from PR merge status. Reopening a ticket restores its unchecked state and records the reason.
+Use GitHub for Atlassian and Jira Automation alone for transitions. In Jira's app settings confirm the GitHub installation includes `ibrahima-isi/meetstudent`, sync is healthy and the Development panel shows the correct repository. Check both global and MS project automation, including disabled and multi-project rules and workflow triggers. Edit existing equivalents in place. Stop if the inventory is incomplete.
 
-**Closing a spec:** once every ticket of the spec is merged and confirmed, its completion file is final: move on to other work and do not touch it again. The owner then reviews the file, checks that the tickets were implemented, and deletes it. Never delete a completion file yourself.
+An authorized administrator can also [list and inspect rules](https://developer.atlassian.com/cloud/automation/rest/api-group-rule-management/) using `GET https://api.atlassian.com/automation/public/jira/d46d31a0-1ca6-42b7-9859-32122243405c/rest/v1/rule/summary`. Follow every `links.next` and inspect `GET .../rule/{ruleUuid}` for matching triggers and scopes including project `10006`. Keep administrative authentication separate from CI.
 
-Preserve all prior completed entries and evidence in a spec's file. Rerunning ticket creation updates the existing entry rather than duplicating it.
+In MS → Project settings → Automation, prepare disabled single-project rules. Use an actor with Browse Projects, View Development Tools and Transition Issues plus workflow permissions. Test with the actor. Leave rule chaining off. For each rule add the trigger, these conditions, then **Transition issue** to the destination below.
 
-## Existing GitHub work
+1. Use [development smart values](https://support.atlassian.com/cloud-automation/docs/jira-smart-values-development/). For branch creation compare `{{branch.repository.url}}` to `https://github.com/ibrahima-isi/meetstudent` and regex-match `{{branch.name}}` against `^(feature|fix|refactor|chore|docs)/{{issue.key}}-[a-z0-9]+(-[a-z0-9]+)*$`. Compare decoded canonical URLs if the integration encodes them.
+2. For every PR trigger require `{{pullRequest.url}}` to match `^https://github[.]com/ibrahima-isi/meetstudent/pull/[1-9][0-9]*$`, `{{pullRequest.destinationBranch.name}}` equal to `main`, and `{{pullRequest.sourceBranch.url}}` to start with `https://github.com/ibrahima-isi/meetstudent/tree/`. Apply the same branch regex to `{{pullRequest.sourceBranch.name}}`. Match `{{pullRequest.title}}` to `^{{issue.key}} .+$`. Check the actual smart values in the audit log before enabling. Missing or ambiguous values must stop the rule.
+3. Re-fetch issue data, apply the following JQL condition plus the source and event guards below immediately before transitioning. Check all duplicate links, including tickets with other link types. If local duplicate link names differ, adjust and test the filter first.
 
-Spec #99 and its existing tickets #100–#129 remain GitHub records. No migration or duplication is implied. Resolve explicit references to those records with the GitHub CLI and preserve their original issue/PR workflow. New tickets use the local convention above unless the user explicitly instructs otherwise.
+```jql
+project = MS AND issuetype != Epic AND resolution IS EMPTY
+AND (issueLinkType NOT IN ("duplicates", "is duplicated by") OR issueLinkType IS EMPTY)
+```
 
-## Skill operations
+| Trigger | Allowed current status | Extra condition | Destination |
+| --- | --- | --- | --- |
+| Branch created | Backlog, Selected for Development | Branch matches above | In Progress |
+| Pull request created | Backlog, Selected for Development, In Progress | `development[pullrequests].open > 0` | Pending (review) |
+| Pull request merged | In Progress, Pending | Final marker below and `development[pullrequests].open = 0` | Done |
+| Pull request declined | Pending | `development[pullrequests].open = 0` | In Progress |
 
-- Publish a spec: write the local spec file.
-- Publish a ticket: write its individual local file AND immediately save its entry in the spec's completion file as required above.
-- Fetch a ticket: read its referenced local file; for a canonical identity, locate the corresponding feature and numbered file. Use GitHub for the explicit legacy references above.
-- Change triage labels: update the ticket's Status field using `docs/agents/triage-labels.md`.
+Before an authorized final merge, the owner adds exactly one Jira label `final-pr-<number>` after verifying all deliverables, tests and linked PRs. For merge require JQL `labels = "final-pr-{{pullRequest.url.substringAfterLast("/")}}"`. Intermediate merges never qualify. Remove obsolete markers on scope changes. Neither the label nor a transition authorizes a merge.
 
-## Wayfinding operations
+**Qualification.** First log only, limited to `key = MS-109`. Check repository, source, destination, actor and current open count against GitHub. Confirm a wrong repo, fork, wrong base, Epic, duplicate, Done issue and unmarked merge cause no transition. Test repeated and out-of-order events, including a late branch after review and a decline with another PR open. For delayed indexing or unavailable data, stop and reconcile against the live PR and audit log. Never infer completion from an empty smart value.
 
-- Map: `.scratch/<effort>/map.md`, holding Notes / Decisions-so-far / Fog.
-- Child: one numbered file in the effort's issues directory, with its Type and Status. Creating the child immediately updates its spec's completion file.
-- Blocking: local Blocked by links; a blocker is satisfied only when its implementation is resolved with the required verification.
-- Frontier: select an open, unclaimed ticket whose blockers are satisfied; prefer the agreed priority, then ticket number. Check external session-release conditions explicitly.
-- Claim: save Status: claimed before implementation, then update its completion progress.
-- Resolve: append the result/evidence, set Status: resolved, update the completion checkbox, and add a concise result/link to the map's Decisions-so-far.
+Once filters are verified, enable transitions on MS-109, confirm the branch, signed commit and authorized PR in Development, and compare each event with the audit log and status history. A local branch produces no Jira event. If an event predates activation, reconcile it manually. Test decline and final delivery only with owner authorization. Remove the pilot filter only after successful qualification.
