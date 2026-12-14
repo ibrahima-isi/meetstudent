@@ -27,6 +27,39 @@ describe('TokenService', () => {
 
   afterEach(() => localStorage.clear());
 
+  describe('reloading a stored session', () => {
+    function reload() {
+      TestBed.resetTestingModule();
+      TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection()] });
+      return TestBed.inject(TokenService);
+    }
+
+    for (const profile of ['{broken', '', 'null', '{}']) {
+      it(`discards only the damaged session when auth_user is ${JSON.stringify(profile)}`, () => {
+        localStorage.setItem('theme', 'dark');
+        localStorage.setItem('auth_user', profile);
+        const restored = reload();
+
+        expect(restored.isAuthenticated()).toBeFalse();
+        expect(restored.token()).toBeNull();
+        expect(restored.refreshToken()).toBeNull();
+        expect(restored.user()).toBeNull();
+        expect(localStorage.getItem('auth_token')).toBeNull();
+        expect(localStorage.getItem('refresh_token')).toBeNull();
+        expect(localStorage.getItem('auth_user')).toBeNull();
+        expect(localStorage.getItem('theme')).toBe('dark');
+      });
+    }
+
+    it('restores both tokens and a readable user', () => {
+      const restored = reload();
+
+      expect(restored.token()).toBe('access-1');
+      expect(restored.refreshToken()).toBe('refresh-1');
+      expect(restored.user()).toEqual(user('Ada'));
+    });
+  });
+
   describe('another tab rotates the session', () => {
     it('adopts the new access and refresh tokens', () => {
       otherTabWrites('auth_token', 'access-2');

@@ -13,13 +13,20 @@ export class TokenService {
 
   token = signal<string | null>(this.getStoredToken());
   refreshToken = signal<string | null>(this.getStoredRefreshToken());
-  user = signal<User | null>(this.getStoredUser());
+  user = signal<User | null>(null);
 
   isAuthenticated = computed(() => !!this.token());
 
   constructor() {
     const destroyRef = inject(DestroyRef);
     if (typeof window === 'undefined') return;
+    try {
+      this.user.set(this.getStoredUser());
+    } catch {
+      // At startup there is no trusted in-memory profile to fall back to.
+      this.clear();
+    }
+
     const onStorage = (event: StorageEvent) => {
       if (event.storageArea !== localStorage) return;
       if (event.key !== null && !this.KEYS.includes(event.key)) return;
@@ -87,6 +94,11 @@ export class TokenService {
   private getStoredUser(): User | null {
     if (typeof localStorage === 'undefined') return null;
     const stored = localStorage.getItem(this.USER_KEY);
-    return stored ? JSON.parse(stored) : null;
+    if (stored === null) return null;
+    const user: User | null = JSON.parse(stored);
+    if (!Number.isInteger(user?.id)) {
+      throw new Error('Invalid stored profile');
+    }
+    return user;
   }
 }

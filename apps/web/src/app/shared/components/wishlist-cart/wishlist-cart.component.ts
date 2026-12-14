@@ -1,4 +1,4 @@
-import { Component, computed, DestroyRef, ElementRef, input, output, signal, OnInit, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, ElementRef, input, output, signal, OnInit, inject } from '@angular/core';
 import { CommonModule, DOCUMENT } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { filter } from 'rxjs';
@@ -14,6 +14,7 @@ import { TranslocoDirective } from '@jsverse/transloco';
 import { pluralKey } from '@i18n/plural';
 
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-wishlist-cart',
   host: {
     '(document:pointerdown)': 'onPointerDown($event)',

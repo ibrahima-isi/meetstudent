@@ -609,7 +609,6 @@
     "close": "Fermer",
     "loading": "Chargement de l'établissement…",
     "loadError": "Cet établissement n'a pas pu être chargé.",
-    "programmesLoadError": "Les formations n'ont pas pu être chargées.",
     "noProgrammes": "Aucune formation n'est encore référencée pour cet établissement"
   },
   "wishlist": {

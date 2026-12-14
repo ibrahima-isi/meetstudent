@@ -1,4 +1,4 @@
-import { Component, input, output, signal, inject, computed } from '@angular/core';
+import { ChangeDetectionStrategy, Component, input, output, signal, inject, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { LucideAngularModule, Star, MessageSquare } from 'lucide-angular';
@@ -11,6 +11,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import { roundRating } from '@shared/format-rating';
 
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-star-rating',
   imports: [CommonModule, FormsModule, LucideAngularModule, TranslocoPipe],
   template: `
