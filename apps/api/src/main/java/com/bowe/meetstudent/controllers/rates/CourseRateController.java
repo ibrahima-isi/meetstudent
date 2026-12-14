@@ -2,17 +2,15 @@ package com.bowe.meetstudent.controllers.rates;
 
 import com.bowe.meetstudent.dto.CourseRateDTO;
 import com.bowe.meetstudent.entities.rates.CourseRate;
-import com.bowe.meetstudent.exceptions.FieldValidationException;
 import com.bowe.meetstudent.exceptions.ResourceNotFoundException;
 import com.bowe.meetstudent.mappers.Mapper;
 import com.bowe.meetstudent.security.RequiresApprovedExpert;
 import com.bowe.meetstudent.security.UserPrincipal;
 import com.bowe.meetstudent.services.CourseRateService;
 import com.bowe.meetstudent.services.CourseService;
-import com.bowe.meetstudent.services.UserService;
+import com.bowe.meetstudent.services.RateService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
-import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -28,7 +26,6 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
-import java.util.Optional;
 
 @RestController
 @RequiredArgsConstructor
@@ -38,7 +35,7 @@ public class CourseRateController {
     private final CourseRateService service;
     private final Mapper<CourseRate, CourseRateDTO> mapper;
     private final CourseService courseService;
-    private final UserService userService;
+    private final RateService ratings;
 
     @PostMapping
     @Operation(summary = "Rate a course", description = "Allows experts to post a rating and comment for a specific course.")
@@ -46,44 +43,9 @@ public class CourseRateController {
     public ResponseEntity<CourseRateDTO> create(
             @AuthenticationPrincipal UserPrincipal principal,
             @RequestBody @Valid CourseRateDTO dto) {
-        CourseRate rate = mapper.toEntity(dto);
-        // Never trust client-supplied identity/audit fields: a copied id would make save() merge into someone else's row.
-        rate.setId(null);
-        rate.setCreatedAt(null);
-        rate.setCreatedBy(null);
-        rate.setModifiedAt(null);
-        rate.setModifiedBy(null);
-        
-        if (dto.getCourseId() != null) {
-            var course = courseService.findById(dto.getCourseId());
-            if (course.isEmpty()) throw new FieldValidationException("courseId", "Course not found");
-            rate.setCourse(course.get());
-        }
-
-        rate.setUserEntity(userService.resolveAuthenticatedUser(
-                principal == null ? null : principal.getId(),
-                dto.getUserId()
-        ));
-
-        // One rating per user per target: rating again updates it in place (200) instead of adding a row.
-        var existing = rate.getCourse() == null ? Optional.<CourseRate>empty()
-                : service.findByUserAndCourse(rate.getUserEntity().getId(), rate.getCourse().getId());
-        try {
-            if (existing.isPresent()) {
-                var current = existing.get();
-                current.setNote(rate.getNote());
-                // null = keep the previous comment (PUT convention); an empty string clears it.
-                if (rate.getComment() != null) current.setComment(rate.getComment());
-                return ResponseEntity.ok(mapper.toDTO(this.service.save(current)));
-            }
-            return new ResponseEntity<>(mapper.toDTO(this.service.save(rate)), HttpStatus.CREATED);
-        } catch (org.springframework.dao.DataIntegrityViolationException ex) {
-            // A concurrent request created the same pair between the lookup and the insert.
-            if (UniqueRateViolation.matches(ex)) {
-                throw new com.bowe.meetstudent.exceptions.ConflictException("Vous avez déjà noté cet élément");
-            }
-            throw ex;
-        }
+        var result = ratings.rateCourse(principal == null ? null : principal.getId(), dto);
+        return ResponseEntity.status(result.created() ? HttpStatus.CREATED : HttpStatus.OK)
+                .body(mapper.toDTO(result.rate()));
     }
 
     @GetMapping
