@@ -6,13 +6,13 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 Spec : [p2-backlog](../spec.md), « Implementation Decisions » (ménage).
 
-- [ ] Code mort supprimé (liste confirmée par recherche des appels, aucun appel restant)
-- [ ] Plus aucun import log4j direct ni `System.err` dans le code principal
-- [ ] Le jar construit ne contient plus `application-test.yml` (vérifié en listant le jar) ; les tests trouvent toujours leur configuration
-- [ ] `./mvnw clean verify` vert ; `apps/api/CLAUDE.md` corrigé là où il décrit l'emplacement de la configuration de test
+- [x] Code mort supprimé (liste confirmée par recherche des appels, aucun appel restant)
+- [x] Plus aucun import log4j direct ni `System.err` dans le code principal
+- [x] Le jar construit ne contient plus `application-test.yml` (vérifié en listant le jar) ; les tests trouvent toujours leur configuration
+- [x] `./mvnw clean verify` vert ; `apps/api/CLAUDE.md` corrigé là où il décrit l'emplacement de la configuration de test
 
 ## Comments

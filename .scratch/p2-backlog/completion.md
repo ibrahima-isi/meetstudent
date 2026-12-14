@@ -5,7 +5,7 @@
 - [x] Centraliser la logique transactionnelle de notation
 - [x] Ignorer les identifiants clients lors de la création
 - [x] Garantir l’unicité des images d’entités en base
-- [ ] Nettoyer le code mort et la journalisation
+- [x] Nettoyer le code mort et la journalisation
 - [x] Renforcer la robustesse du frontend web
 - [x] Synchroniser les jetons du back-office entre onglets
 - [ ] Synchroniser le rafraîchissement de session entre onglets
