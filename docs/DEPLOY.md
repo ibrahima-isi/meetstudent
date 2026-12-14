@@ -439,7 +439,13 @@ Owner decisions for the first deploy:
 - Possible demo environment on the same VPS: `DOMAIN=demo.meetstudent.me` and `BO_DOMAIN=bo.meetstudent.me`. It would need a separately approved deployment trigger compatible with GitHub Flow, unique Traefik router and service names, an image tag other than `latest`, and its own api-edge network with matching `TRUSTED_PROXIES`.
 - Before the first deploy, open a private PDF in back-office moderation by hand to check it under the enforcing CSP.
 
-### 9.1 Proxy configuration (once per server)
+### 9.1 Proxy configuration
+
+**Before deploying the web CSP update**, copy the new dynamic file below even on an existing
+installation. The old `sec-web` middleware overwrites the nonce policy with `frame-ancestors`
+alone. The deployment does not update this file. After deploying, request `/fr` twice through
+the public proxy and verify that each response carries one enforcing `Content-Security-Policy`
+with a different `script-src` nonce and no report-only policy.
 
 The shared middlewares (`sec`, `sec-web`, `sec-bo`, `sec-uploads`, `strip-forwarded`, `rl-auth`, `rl-api`, `upload-limit`) and the HTTP to
 HTTPS redirect (`https-redirect`) are not labels of the stack: they would vanish whenever an app container
@@ -735,17 +741,12 @@ before it.
     removes the inline `onload` handler), `object-src blob:` (the PDF viewer of the blob: tab), `base-uri`/`form-action 'self'`,
     `frame-ancestors 'none'`. If a new feature loads something from another origin (fonts, a
     CDN, an iframe), the browser console shows the violation: extend the script, not the proxy.
-  - **Web SSR: `Content-Security-Policy-Report-Only`**, on the `sec-web` middleware
-    (`infra/coolify/proxy/dynamic/meetstudent.yaml` and the labels of `compose.prod.yml`, same
-    value). It hashes the two inline scripts of `apps/web/src/index.html` and Angular's static
-    event-replay contract. If you edit those inline scripts, recompute the hashes
-    (`printf '%s' "$script" | openssl dgst -sha256 -binary | base64`, the text between the tags) in
-    both files; `infra/tests/coolify-stack.test.sh static` fails until they match. Remaining
-    violations, expected and only logged: the per-route `__jsaction_bootstrap` inline script
-    (a different hash on each page) and the inline `<style>` blocks (`style-src` keeps
-    `'unsafe-inline'`). Follow-up before enforcing: a per-response nonce (`CSP_NONCE` / `ngCspNonce`
-    in `server.ts`) set by the SSR server instead of the proxy. Nothing reports the violations
-    yet (no `report-uri`): watch the browser console on a staging deploy.
+  - **Web SSR** sends an enforcing policy on both server-rendered pages and client shells.
+    Angular and the index scripts share a fresh nonce per response. Leave HTML uncached
+    (`Cache-Control: no-store`). Keep `sec-web` free of CSP headers in both proxy variants.
+    Browsers POST violations to `/api/v1/csp-report` on the same origin. Look for
+    `CSP violation` warnings in API logs. The endpoint logs only a known directive name,
+    so URLs, query tokens, script samples and original policies stay out of logs.
   - Coolify: `compose.coolify.yml` references `sec-web@file` on the `web` router and `sec-bo@file`
     on the `backoffice` router (the API routers keep `sec@file`). **Order matters**: copy the dynamic
     file to the server again (9.1) *before* deploying this version of the stack. If the stack is
@@ -792,4 +793,4 @@ before it.
   role and back); leaving the expert role clears the status, and setting the expert role on an expert changes nothing.
 - Single server, single database: no high availability; recovery depends on
   your off-site backups.
-- No full CSP, and no WAF or CDN in front.
+- No WAF or CDN in front.

@@ -1,4 +1,7 @@
 import {
+  CSP_NONCE,
+  DOCUMENT,
+  REQUEST_CONTEXT,
   mergeApplicationConfig,
   ApplicationConfig,
   inject,
@@ -29,6 +32,27 @@ import { transferCacheOriginMap } from './http-transfer-origin';
  */
 const serverConfig: ApplicationConfig = {
   providers: [
+    {
+      provide: CSP_NONCE,
+      useFactory: () => {
+        const context = inject(REQUEST_CONTEXT) as { nonce: string; rendered: boolean } | null;
+        if (!context) return null;
+        context.rendered = true;
+        return context.nonce;
+      },
+    },
+    provideEnvironmentInitializer(() => {
+      // Only the build-time shell exists here. Angular handles component styles
+      // and event replay via CSP_NONCE during subsequent rendering.
+      const nonce = inject(CSP_NONCE);
+      if (nonce) {
+        const document = inject(DOCUMENT);
+        document.querySelector('app-root')?.setAttribute('ngCspNonce', nonce);
+        document
+          .querySelectorAll('script[nonce="APP_NONCE"], style[nonce="APP_NONCE"]')
+          .forEach((tag) => tag.setAttribute('nonce', nonce));
+      }
+    }),
     provideEnvironmentInitializer(() => {
       if (typeof process !== 'undefined' && process.env) {
         applyServerEnvironment(environment, process.env);

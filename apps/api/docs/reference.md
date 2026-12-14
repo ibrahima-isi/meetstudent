@@ -4,6 +4,7 @@ Read the section you need: the layered architecture and conventions live in `../
 
 ## API contract quirks every client must respect
 
+- Public `POST /api/v1/csp-report` accepts a browser `application/csp-report` body up to 8 KiB. A known effective directive (or legacy violated directive) is logged with no report content or URLs. Success returns 204, invalid reports 400, larger bodies 413, other media types 415. A separate in-memory budget allows 10 attempts per client IP per minute, including invalid reports, then 429 with `Retry-After`.
 - Single reads answer **200** (they used to answer 302 and broke login); errors are `{field: message}` on 400 validation, and the standard `ErrorResponse` for 401/403/404/405/406/409/413/415. Anonymous access to private or unknown media is 401; a non-admin gets 403.
 - An unknown rating target answers **400** on `schoolId`, `programId` or `courseId`. Reading a missing target or rating answers **404** with `timestamp`, `status`, `error`, `message` and `path`.
 - Admin `GET /api/v1/users/role/{role}` accepts `STUDENT` and `ROLE_STUDENT` case-insensitively. An unknown role answers **400** on `role` (on `roleId` for `PATCH /api/v1/users/{id}/role`).

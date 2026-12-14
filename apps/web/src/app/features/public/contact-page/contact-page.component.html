@@ -118,7 +118,7 @@
           </div>
 
           <!-- Honeypot: off-screen rather than display:none, so simple bots still fill it. -->
-          <div aria-hidden="true" style="position: absolute; left: -10000px; top: auto; width: 1px; height: 1px; overflow: hidden">
+          <div aria-hidden="true" class="absolute -left-[10000px] top-auto h-px w-px overflow-hidden">
             <label for="contact-website">{{ t('contact.form.honeypot') }}</label>
             <input id="contact-website" name="website" type="text" formControlName="website" tabindex="-1" autocomplete="off" />
           </div>

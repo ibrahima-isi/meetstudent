@@ -114,6 +114,7 @@ public class WebSecurityConfig {
                                 .requestMatchers(HttpMethod.POST, "/api/v1/users").permitAll() // Registration
                                 // Public contact form (honeypot + per-IP limit in ContactService)
                                 .requestMatchers(HttpMethod.POST, "/api/v1/contact").permitAll()
+                                .requestMatchers(HttpMethod.POST, "/api/v1/csp-report").permitAll()
                                 .anyRequest().authenticated()
                 );
         return http.build();
