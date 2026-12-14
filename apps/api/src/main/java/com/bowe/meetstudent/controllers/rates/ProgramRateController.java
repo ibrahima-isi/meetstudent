@@ -2,6 +2,8 @@ package com.bowe.meetstudent.controllers.rates;
 
 import com.bowe.meetstudent.dto.ProgramRateDTO;
 import com.bowe.meetstudent.entities.rates.ProgramRate;
+import com.bowe.meetstudent.exceptions.FieldValidationException;
+import com.bowe.meetstudent.exceptions.ResourceNotFoundException;
 import com.bowe.meetstudent.mappers.Mapper;
 import com.bowe.meetstudent.security.RequiresApprovedExpert;
 import com.bowe.meetstudent.security.UserPrincipal;
@@ -55,7 +57,7 @@ public class ProgramRateController {
         
         if (dto.getProgramId() != null) {
             var program = programService.findById(dto.getProgramId());
-            if (program.isEmpty()) return ResponseEntity.badRequest().build();
+            if (program.isEmpty()) throw new FieldValidationException("programId", "Program not found");
             rate.setProgram(program.get());
         }
 
@@ -101,7 +103,7 @@ public class ProgramRateController {
             @PathVariable Integer id,
             @Parameter(description = "Sort: 'newest', 'oldest', 'highest', 'lowest'") @RequestParam(required = false) String sort) {
         
-        if (!programService.exists(id)) return ResponseEntity.notFound().build();
+        if (!programService.exists(id)) throw new ResourceNotFoundException("Program not found");
         
         Sort sorting = getSort(sort);
         List<ProgramRateDTO> rates = service.findByProgramId(id, sorting)
@@ -115,7 +117,7 @@ public class ProgramRateController {
     public ResponseEntity<ProgramRateDTO> getById(@PathVariable Integer id) {
         return service.findById(id)
                 .map(rate -> ResponseEntity.ok(mapper.toDTO(rate)))
-                .orElse(ResponseEntity.notFound().build());
+                .orElseThrow(() -> new ResourceNotFoundException("Program rating not found"));
     }
 
     @DeleteMapping("/{id}")

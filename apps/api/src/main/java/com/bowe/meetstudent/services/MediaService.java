@@ -4,6 +4,7 @@ import com.bowe.meetstudent.entities.Media;
 import com.bowe.meetstudent.entities.enums.MediaCategory;
 import com.bowe.meetstudent.entities.enums.MediaVisibility;
 import com.bowe.meetstudent.entities.enums.VerificationStatus;
+import com.bowe.meetstudent.exceptions.FieldValidationException;
 import com.bowe.meetstudent.exceptions.MediaValidationException;
 import com.bowe.meetstudent.exceptions.ResourceNotFoundException;
 import com.bowe.meetstudent.repositories.MediaRepository;
@@ -287,8 +288,8 @@ public class MediaService {
 
     @Transactional
     public Media setVerification(Integer mediaId, VerificationStatus status, String reason) {
-        if (status == null || status == VerificationStatus.PENDING) {
-            throw new IllegalArgumentException("Status must be VERIFIED or REJECTED.");
+        if (status != VerificationStatus.VERIFIED && status != VerificationStatus.REJECTED) {
+            throw new FieldValidationException("status", "Status must be VERIFIED or REJECTED.");
         }
         try (var ignored = mediaWriteGate.enterWrite()) {
             Media media = mediaRepository.findById(mediaId)

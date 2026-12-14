@@ -2,6 +2,8 @@ package com.bowe.meetstudent.controllers.rates;
 
 import com.bowe.meetstudent.dto.CourseRateDTO;
 import com.bowe.meetstudent.entities.rates.CourseRate;
+import com.bowe.meetstudent.exceptions.FieldValidationException;
+import com.bowe.meetstudent.exceptions.ResourceNotFoundException;
 import com.bowe.meetstudent.mappers.Mapper;
 import com.bowe.meetstudent.security.RequiresApprovedExpert;
 import com.bowe.meetstudent.security.UserPrincipal;
@@ -54,7 +56,7 @@ public class CourseRateController {
         
         if (dto.getCourseId() != null) {
             var course = courseService.findById(dto.getCourseId());
-            if (course.isEmpty()) return ResponseEntity.badRequest().build();
+            if (course.isEmpty()) throw new FieldValidationException("courseId", "Course not found");
             rate.setCourse(course.get());
         }
 
@@ -100,7 +102,7 @@ public class CourseRateController {
             @PathVariable Integer id,
             @Parameter(description = "Sort: 'newest', 'oldest', 'highest', 'lowest'") @RequestParam(required = false) String sort) {
         
-        if (!courseService.exists(id)) return ResponseEntity.notFound().build();
+        if (!courseService.exists(id)) throw new ResourceNotFoundException("Course not found");
         
         Sort sorting = getSort(sort);
         List<CourseRateDTO> rates = service.findByCourseId(id, sorting)
@@ -114,7 +116,7 @@ public class CourseRateController {
     public ResponseEntity<CourseRateDTO> getById(@PathVariable Integer id) {
         return service.findById(id)
                 .map(rate -> ResponseEntity.ok(mapper.toDTO(rate)))
-                .orElse(ResponseEntity.notFound().build());
+                .orElseThrow(() -> new ResourceNotFoundException("Course rating not found"));
     }
 
     @DeleteMapping("/{id}")

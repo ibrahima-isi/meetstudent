@@ -10,6 +10,8 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -231,6 +233,20 @@ class MediaControllerIntegrationTests {
                 objectMapper.readTree(second).get("id").asInt());
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"\"PENDING\"", "\"UNKNOWN\"", "null", "1", "\"2\"", "{}"})
+    void invalidVerificationStatusIsAFieldError(String statusJson) throws Exception {
+        int id = uploadDiplomaAs(7);
+        mockMvc.perform(patch("/api/v1/media/{id}/verification", id)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"status\":" + statusJson + "}")
+                        .with(TestDataUtil.mockUser(99, "ROLE_ADMIN")))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$.status").isString())
+                .andExpect(jsonPath("$.status").isNotEmpty());
+    }
+
     @Test
     void adminCanVerifyDocumentAndNonAdminCannot() throws Exception {
         int id = uploadDiplomaAs(7);
@@ -241,6 +257,15 @@ class MediaControllerIntegrationTests {
                         .with(TestDataUtil.mockUser(99, "ROLE_ADMIN")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.verificationStatus").value("VERIFIED"));
+
+        mockMvc.perform(patch("/api/v1/media/{id}/verification", id)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"status":"REJECTED","reason":"Unreadable"}
+                                """)
+                        .with(TestDataUtil.mockUser(99, "ROLE_ADMIN")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.verificationStatus").value("REJECTED"));
 
         mockMvc.perform(patch("/api/v1/media/" + id + "/verification")
                         .contentType(MediaType.APPLICATION_JSON)

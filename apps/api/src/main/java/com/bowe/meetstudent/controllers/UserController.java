@@ -10,6 +10,8 @@ import com.bowe.meetstudent.entities.Program;
 import com.bowe.meetstudent.entities.Role;
 import com.bowe.meetstudent.entities.UserEntity;
 import com.bowe.meetstudent.entities.enums.ExpertStatus;
+import com.bowe.meetstudent.exceptions.FieldValidationException;
+import com.bowe.meetstudent.exceptions.ResourceNotFoundException;
 import com.bowe.meetstudent.exceptions.TooManyRequestsException;
 import com.bowe.meetstudent.mail.EmailType;
 import com.bowe.meetstudent.mail.ExpertEmailRequested;
@@ -39,6 +41,7 @@ import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 
@@ -125,7 +128,7 @@ public class UserController {
         return user.map( foundUser ->{
             UserDTO dto = this.userMapper.toDTO(foundUser);
             return new ResponseEntity<>(dto, HttpStatus.OK);
-        }).orElse(new ResponseEntity<>(HttpStatus.NOT_FOUND));
+        }).orElseThrow(() -> new ResourceNotFoundException("User not found"));
     }
 
     @GetMapping(path = "/email/{email}")
@@ -139,21 +142,21 @@ public class UserController {
             checkOwnershipOrAdmin(principal, user.get().getId());
             return new ResponseEntity<>(this.userMapper.toDTO(user.get()), HttpStatus.OK);
         }
-        return new ResponseEntity<>(HttpStatus.NOT_FOUND);
+        throw new ResourceNotFoundException("User not found");
     }
 
     @GetMapping(path = "/role/{role}")
     @PreAuthorize("hasRole('ADMIN')")
     @Operation(summary = "Get users by role name (admin only)", description = "Retrieves a list of all users assigned to a specific role (e.g., STUDENT). Restricted to administrators.")
     @ApiResponse(responseCode = "403", description = "Caller is not an administrator")
+    @ApiResponse(responseCode = "400", description = "Unknown role")
     public ResponseEntity<List<UserDTO>> findByRole(
-            @Parameter(description = "Name of the role (e.g., STUDENT)") @PathVariable String role) {
-        Optional<Role> roleOptional = roleService.findRoleByName(role.toUpperCase());
-        if (roleOptional.isEmpty()) {
-            return ResponseEntity.badRequest().build();
-        }
+            @Parameter(description = "Role name, case-insensitive (STUDENT or ROLE_STUDENT)") @PathVariable String role) {
+        String name = role.toUpperCase(Locale.ROOT);
+        Role requestedRole = roleService.findRoleByName(name.startsWith("ROLE_") ? name : "ROLE_" + name)
+                .orElseThrow(() -> new FieldValidationException("role", "Unknown role"));
         List<UserDTO> userDTOS = this.userService
-                .getUsersByRole(roleOptional.get())
+                .getUsersByRole(requestedRole)
                 .stream()
                 .map(userMapper::toDTO)
                 .toList();
@@ -198,11 +201,9 @@ public class UserController {
             @Parameter(description = "ID of the user") @PathVariable int id,
             @RequestBody @Validated AdminUpdateUserRoleRequest request) {
 
-        Optional<Role> role = roleService.findRoleById(request.getRoleId());
-        if (role.isEmpty()) {
-            return ResponseEntity.badRequest().build();
-        }
-        UserEntity updates = UserEntity.builder().role(role.get()).build();
+        Role role = roleService.findRoleById(request.getRoleId())
+                .orElseThrow(() -> new FieldValidationException("roleId", "Unknown role"));
+        UserEntity updates = UserEntity.builder().role(role).build();
         UserEntity saved = this.userService.patchAsAdmin(id, updates, encoder);
         return ResponseEntity.ok(userMapper.toDTO(saved));
     }

@@ -4,6 +4,7 @@ import com.bowe.meetstudent.entities.Media;
 import com.bowe.meetstudent.entities.enums.MediaCategory;
 import com.bowe.meetstudent.entities.enums.MediaVisibility;
 import com.bowe.meetstudent.entities.enums.VerificationStatus;
+import com.bowe.meetstudent.exceptions.FieldValidationException;
 import com.bowe.meetstudent.repositories.MediaRepository;
 import com.bowe.meetstudent.security.UserPrincipal;
 import com.bowe.meetstudent.services.MediaService;
@@ -236,8 +237,9 @@ class MediaServiceTest {
 
     @Test
     void setVerificationToPendingIsRejected() {
-        assertThrows(IllegalArgumentException.class,
+        var error = assertThrows(FieldValidationException.class,
                 () -> mediaService.setVerification(5, VerificationStatus.PENDING, null));
+        assertEquals("status", error.getField());
     }
 
     @Test

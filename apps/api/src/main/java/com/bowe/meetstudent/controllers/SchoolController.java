@@ -2,6 +2,7 @@ package com.bowe.meetstudent.controllers;
 
 import com.bowe.meetstudent.dto.SchoolDTO;
 import com.bowe.meetstudent.entities.School;
+import com.bowe.meetstudent.exceptions.ResourceNotFoundException;
 import com.bowe.meetstudent.mappers.implementations.SchoolMapper;
 import com.bowe.meetstudent.services.MediaWriteGate;
 import com.bowe.meetstudent.services.SchoolRateService;
@@ -91,7 +92,7 @@ public class SchoolController {
                     schoolDTO.setAverageRate(schoolRateService.getAverageNoteBySchoolId(school.getId()));
                     return new ResponseEntity<>(schoolDTO, HttpStatus.OK);
                 })
-                .orElse(new ResponseEntity<>(HttpStatus.NOT_FOUND));
+                .orElseThrow(() -> new ResourceNotFoundException("School not found"));
     }
 
     @GetMapping(path = "/name/{name}")
@@ -205,7 +206,7 @@ public class SchoolController {
                 SchoolDTO dto = schoolMapper.toDTO(toDelete);
                 this.schoolService.delete(toDelete.getId());
                 return new ResponseEntity<>(dto, HttpStatus.OK);
-            }).orElse(new ResponseEntity<>(HttpStatus.NOT_FOUND));
+            }).orElseThrow(() -> new ResourceNotFoundException("School not found"));
         }
     }
 }

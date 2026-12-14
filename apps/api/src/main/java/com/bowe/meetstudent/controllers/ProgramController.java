@@ -4,6 +4,7 @@ import com.bowe.meetstudent.dto.ProgramDTO;
 import com.bowe.meetstudent.exceptions.FieldValidationException;
 import com.bowe.meetstudent.entities.Program;
 import com.bowe.meetstudent.entities.School;
+import com.bowe.meetstudent.exceptions.ResourceNotFoundException;
 import com.bowe.meetstudent.mappers.implementations.ProgramMapper;
 import com.bowe.meetstudent.services.MediaWriteGate;
 import com.bowe.meetstudent.services.ProgramService;
@@ -76,7 +77,7 @@ public class ProgramController {
             @Parameter(description = "ID of the accreditation") @PathVariable Integer accreditationId) {
         return programAccreditationService.findById(programId, accreditationId)
                 .map(pa -> ResponseEntity.ok(programAccreditationMapper.toDTO(pa)))
-                .orElse(ResponseEntity.notFound().build());
+                .orElseThrow(() -> new ResourceNotFoundException("Program accreditation not found"));
     }
 
     @PutMapping(path = "/{programId}/accreditations/{accreditationId}")
@@ -176,7 +177,7 @@ public class ProgramController {
                     dto.setAverageRate(programRateService.getAverageNoteByProgramId(program.getId()));
                     return new ResponseEntity<>(dto, HttpStatus.OK);
                 })
-                .orElse(new ResponseEntity<>(HttpStatus.NOT_FOUND));
+                .orElseThrow(() -> new ResourceNotFoundException("Program not found"));
     }
 
     @GetMapping(path = "/name/{name}")
@@ -249,7 +250,7 @@ public class ProgramController {
                 ProgramDTO dto = programMapper.toDTO(toDelete);
                 programService.delete(toDelete.getId());
                 return new ResponseEntity<>(dto, HttpStatus.OK);
-            }).orElse(new ResponseEntity<>(HttpStatus.NOT_FOUND));
+            }).orElseThrow(() -> new ResourceNotFoundException("Program not found"));
         }
     }
 }

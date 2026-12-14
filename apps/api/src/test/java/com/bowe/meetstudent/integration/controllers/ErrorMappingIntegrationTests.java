@@ -1,17 +1,26 @@
 package com.bowe.meetstudent.integration.controllers;
 
-import com.bowe.meetstudent.support.ResetStateExtension;
-import org.junit.jupiter.api.extension.ExtendWith;
 import com.bowe.meetstudent.TestDataUtil;
+import com.bowe.meetstudent.entities.Role;
+import com.bowe.meetstudent.entities.UserEntity;
+import com.bowe.meetstudent.entities.enums.ExpertStatus;
+import com.bowe.meetstudent.services.RoleService;
+import com.bowe.meetstudent.services.UserService;
+import com.bowe.meetstudent.support.ResetStateExtension;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
-import org.springframework.http.MediaType;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -23,6 +32,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class ErrorMappingIntegrationTests {
 
     @Autowired private MockMvc mockMvc;
+    @Autowired private RoleService roles;
+    @Autowired private UserService users;
+    @Autowired private PasswordEncoder encoder;
 
     @Test
     void uploadWithDisallowedExtensionIs415() throws Exception {
@@ -62,6 +74,80 @@ class ErrorMappingIntegrationTests {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.status").value(400))
                 .andExpect(jsonPath("$.message").isNotEmpty());
+    }
+
+    @ParameterizedTest
+    @CsvSource({"school-rates, schoolId", "program-rates, programId", "course-rates, courseId"})
+    void unknownRatingTargetNamesTheInvalidField(String path, String field) throws Exception {
+        var expert = users.saveUser(UserEntity.builder().email("teacher@example.org").password("password")
+                .role(roles.createRole(Role.builder().name("ROLE_EXPERT").build()))
+                .expertStatus(ExpertStatus.APPROVED).build(), encoder);
+
+        mockMvc.perform(post("/api/v1/" + path)
+                        .with(TestDataUtil.mockUser(expert.getId(), "ROLE_EXPERT"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"note":4,"%s":99}
+                                """.formatted(field)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$." + field).isString())
+                .andExpect(jsonPath("$." + field).isNotEmpty());
+    }
+
+    @Test
+    void unknownRoleNameIsAFieldError() throws Exception {
+        mockMvc.perform(get("/api/v1/users/role/UNKNOWN").with(TestDataUtil.mockUser("ROLE_ADMIN")))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$.role").isNotEmpty());
+    }
+
+    @Test
+    void unknownRoleIdIsAFieldError() throws Exception {
+        var student = users.saveUser(UserEntity.builder().email("student@example.org").password("password")
+                .role(roles.createRole(Role.builder().name("ROLE_STUDENT").build())).build(), encoder);
+        mockMvc.perform(patch("/api/v1/users/{id}/role", student.getId())
+                        .with(TestDataUtil.mockUser(99, "ROLE_ADMIN"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"roleId":99}
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$.roleId").isNotEmpty());
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "GET, users/id/99", "GET, users/email/nobody@example.org", "GET, roles/99",
+            "GET, tags/99", "GET, tags/name/missing", "DELETE, tags/99",
+            "GET, accreditations/99", "PUT, accreditations/99", "PATCH, accreditations/99", "DELETE, accreditations/99",
+            "GET, schools/99", "DELETE, schools/99",
+            "GET, programs/99", "DELETE, programs/99", "GET, programs/99/accreditations/99",
+            "GET, courses/99", "DELETE, courses/99", "GET, courses/99/accreditations/99",
+            "GET, school-rates/99", "GET, school-rates/school/99",
+            "GET, program-rates/99", "GET, program-rates/program/99",
+            "GET, course-rates/99", "GET, course-rates/course/99"
+    })
+    void missingResourceReturnsStandardError(String method, String resource) throws Exception {
+        String path = "/api/v1/" + resource;
+        var request = request(HttpMethod.valueOf(method), path).with(TestDataUtil.mockUser("ROLE_ADMIN"));
+        if (method.equals("PUT") || method.equals("PATCH")) {
+            request.contentType(MediaType.APPLICATION_JSON).content("""
+                    {"name":"Missing","code":"MISS"}
+                    """);
+        }
+
+        mockMvc.perform(request)
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.length()").value(5))
+                .andExpect(jsonPath("$.timestamp").isNotEmpty())
+                .andExpect(jsonPath("$.status").value(404))
+                .andExpect(jsonPath("$.error").value("Not Found"))
+                .andExpect(jsonPath("$.message").isString())
+                .andExpect(jsonPath("$.message").isNotEmpty())
+                .andExpect(jsonPath("$.path").value(path));
     }
 
     @Test

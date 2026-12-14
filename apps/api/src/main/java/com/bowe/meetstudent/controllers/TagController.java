@@ -2,6 +2,7 @@ package com.bowe.meetstudent.controllers;
 
 import com.bowe.meetstudent.dto.TagDTO;
 import com.bowe.meetstudent.entities.Tag;
+import com.bowe.meetstudent.exceptions.ResourceNotFoundException;
 import com.bowe.meetstudent.mappers.implementations.TagMapper;
 import com.bowe.meetstudent.services.TagService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -58,7 +59,7 @@ public class TagController {
     public ResponseEntity<TagDTO> getById(@PathVariable Integer id) {
         return tagService.findById(id)
                 .map(tag -> ResponseEntity.ok(tagMapper.toDTO(tag)))
-                .orElse(ResponseEntity.notFound().build());
+                .orElseThrow(() -> new ResourceNotFoundException("Tag not found"));
     }
 
     @GetMapping("/name/{name}")
@@ -68,7 +69,7 @@ public class TagController {
     public ResponseEntity<TagDTO> getByName(@PathVariable String name) {
         return tagService.findByName(name)
                 .map(tag -> ResponseEntity.ok(tagMapper.toDTO(tag)))
-                .orElse(ResponseEntity.notFound().build());
+                .orElseThrow(() -> new ResourceNotFoundException("Tag not found"));
     }
 
     @DeleteMapping("/{id}")
@@ -78,8 +79,8 @@ public class TagController {
     @ApiResponse(responseCode = "409", description = "Tag is still used by a school")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<Void> delete(@PathVariable Integer id) {
-        if (!tagService.findById(id).isPresent()) {
-            return ResponseEntity.notFound().build();
+        if (tagService.findById(id).isEmpty()) {
+            throw new ResourceNotFoundException("Tag not found");
         }
         tagService.delete(id);
         return ResponseEntity.noContent().build();
