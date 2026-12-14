@@ -4,8 +4,10 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Service;
 
+import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.UncheckedIOException;
 import java.nio.channels.Channels;
 import java.nio.channels.FileChannel;
 import java.nio.file.Files;
@@ -13,13 +15,18 @@ import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.nio.file.attribute.BasicFileAttributes;
+import java.util.Comparator;
+import java.util.List;
 import java.util.Objects;
+import java.util.PriorityQueue;
 import java.util.UUID;
+import java.util.regex.Pattern;
 
 @Service
 @ConditionalOnProperty(name = "file.storage-backend", havingValue = "disk", matchIfMissing = true)
 public class DiskMediaStorage implements MediaStorage {
 
+    private static final Pattern TEMPORARY_FILE = Pattern.compile("[.]media-.*[.]tmp");
     private final Path publicDir;
     private final Path privateDir;
 
@@ -90,6 +97,31 @@ public class DiskMediaStorage implements MediaStorage {
             Files.deleteIfExists(resolve(key));
         } catch (MissingObjectException ignored) {
             // Symlinks are outside the set of stored media objects.
+        }
+    }
+
+    @Override
+    public KeyPage listKeys(String prefix, String after, int limit) throws UnavailableException {
+        var root = prefix.equals("public/") ? publicDir : privateDir;
+        if (Files.notExists(root)) {
+            return new KeyPage(List.of(), false);
+        }
+        try (var files = Files.find(root, Integer.MAX_VALUE, (path, attrs) -> attrs.isRegularFile())) {
+            // Directory iteration order is unspecified. Keep only the smallest keys after the cursor.
+            var page = new PriorityQueue<String>(Comparator.reverseOrder());
+            files.filter(path -> !TEMPORARY_FILE.matcher(path.getFileName().toString()).matches())
+                    .map(path -> prefix + root.relativize(path).toString().replace(File.separatorChar, '/'))
+                    .filter(MediaStorage::isValidKey)
+                    .filter(key -> key.compareTo(after) > 0)
+                    .forEach(key -> {
+                        page.add(key);
+                        if (page.size() > limit + 1) {
+                            page.remove();
+                        }
+                    });
+            return new KeyPage(page.stream().sorted().limit(limit).toList(), page.size() > limit);
+        } catch (IOException | UncheckedIOException e) {
+            throw new UnavailableException("Cannot list media files");
         }
     }
 

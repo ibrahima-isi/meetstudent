@@ -35,6 +35,7 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -251,6 +252,46 @@ class S3MediaControllerIntegrationTests {
         mockMvc.perform(delete("/api/v1/media/{id}", diplomaId)
                         .with(TestDataUtil.mockUser(7, "ROLE_STUDENT")))
                 .andExpect(status().isNoContent());
+    }
+
+    @Test
+    void reportPagesThroughOnlyMediaPrefixesAndFailsClosedOnBucketLoss() throws Exception {
+        var report = "/api/v1/admin/media/report";
+        var admin = TestDataUtil.mockUser(99, "ROLE_ADMIN");
+        var missing = mediaRepository.save(Media.builder().storageKey("private/missing.pdf")
+                .visibility(MediaVisibility.PRIVATE).category(MediaCategory.DIPLOMA).build());
+        for (var key : List.of("private/a.pdf", "private/b.pdf", "public/c.png", "other/ignored")) {
+            fixture.putObject(r -> r.bucket(BUCKET).key(key), RequestBody.fromBytes(PDF));
+        }
+
+        var first = mockMvc.perform(get(report).with(admin).param("size", "2"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content.length()").value(2))
+                .andExpect(jsonPath("$.content[0].mediaId").value(missing.getId()))
+                .andExpect(jsonPath("$.content[0].issues[0]").value("MISSING_FILE"))
+                .andExpect(jsonPath("$.content[1].storageKey").value("private/a.pdf"))
+                .andReturn();
+        String cursor = objectMapper.readTree(first.getResponse().getContentAsByteArray()).get("nextCursor").asText();
+        mockMvc.perform(get(report).with(admin).param("cursor", cursor))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content.length()").value(2))
+                .andExpect(jsonPath("$.content[0].storageKey").value("private/b.pdf"))
+                .andExpect(jsonPath("$.content[1].storageKey").value("public/c.png"))
+                .andExpect(jsonPath("$.nextCursor").doesNotExist());
+        assertThat(fixture.listObjectsV2(r -> r.bucket(BUCKET)).contents()).hasSize(4);
+
+        clearFixtureBucket();
+        fixture.deleteBucket(r -> r.bucket(BUCKET));
+        try {
+            mockMvc.perform(get(report).with(admin).param("cursor", cursor))
+                    .andExpect(status().isServiceUnavailable())
+                    .andExpect(jsonPath("$.message").value("Media storage is temporarily unavailable"))
+                    .andExpect(jsonPath("$.content").doesNotExist())
+                    .andExpect(result -> assertThat(result.getResponse().getContentAsString())
+                            .doesNotContain(BUCKET, ACCESS_KEY, SECRET_KEY, cursor));
+        } finally {
+            fixture.createBucket(r -> r.bucket(BUCKET));
+        }
     }
 
     private static void assertProviderDeniesAnonymousAccess(String key) throws Exception {
