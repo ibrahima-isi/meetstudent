@@ -1,6 +1,6 @@
 # Spec : p2-backlog
 
-Status: ready-for-agent
+[MS-89](https://groupeisi-ibrahimadiallo.atlassian.net/browse/MS-89) ouvre la série de quinze tickets. Les décisions de session de [MS-98](https://groupeisi-ibrahimadiallo.atlassian.net/browse/MS-98), [MS-99](https://groupeisi-ibrahimadiallo.atlassian.net/browse/MS-99) et [MS-100](https://groupeisi-ibrahimadiallo.atlassian.net/browse/MS-100) complètent les parcours de connexion.
 
 Origine : audit du 2026-10-27 (inventaire, revue de code, revue sécurité) puis correctifs P0 (#227 à #229) et P1 (#230 à #241), promus sur `main` le 2026-10-29 (`922ff98`). Chaque point ci-dessous a été revérifié sur `922ff98`. Décisions à respecter : [ADR 0001](../../docs/adr/0001-credential-session-version.md) (version de mot de passe dans le jeton), [ADR 0002](../../docs/adr/0002-session-inactivity.md) (inactivité de 7 jours), [ADR 0003](../../docs/adr/0003-coolify-raw-compose-ghcr.md) (Coolify).
 
@@ -23,7 +23,7 @@ MeetStudent est prêt pour un premier déploiement, mais l'audit a laissé une s
 
 ## Solution
 
-Une série de tickets indépendants et vérifiables, chacun livré par sa propre branche, avec ses tests et une PR vers `dev` :
+Une série de tickets indépendants et vérifiables, chacun testé sur sa propre branche, puis regroupé sur une branche d’intégration destinée à `main` :
 
 - **Contrat API** : un 400/404 a toujours un corps ; un statut de modération invalide donne 400 ; le rôle se cherche avec ou sans préfixe `ROLE_`.
 - **Lecture par e-mail** : un non-admin reçoit la même réponse qu'il s'agisse d'un compte existant ou non. Le web encode l'e-mail et ne reste jamais à moitié connecté.
@@ -79,7 +79,7 @@ Une série de tickets indépendants et vérifiables, chacun livré par sa propre
 - **Catalogue.** La moyenne des notes est calculée en une seule requête agrégée par page d'écoles. Les médias des écoles et des programmes sont chargés en lot (requête groupée par ids, ou batch fetch Hibernate). Les relations `@ManyToOne` chargées par défaut en EAGER sont revues. Un DTO résumé pour les listes est permis si le contrat de `SchoolDTO` reste compatible pour le web et le back-office. La limite de taille de page (`max-page-size`) est fixée.
 - **Notes.** Un service de note générique sur la cible (école, programme, cours) porte l'upsert dans une seule transaction et garde le comportement actuel : 201 à la création, mise à jour sur place, 409 en cas de course perdue avec réessai qui met à jour. `@RequiresApprovedExpert` continue de garder programmes et cours. Les contrôleurs se contentent de déléguer.
 - **Création.** Les chemins de création (école, programme, cours, accréditation, tag) remettent l'`id` du corps à `null`. Les mises à jour gardent l'`id` du chemin.
-- **Images d'entités.** Une migration V38 ajoute des index uniques partiels (`WHERE ... IS NOT NULL`) sur `logo_media_id`, `cover_media_id` (écoles) et `photo_media_id` (programmes, cours). L'unicité s'applique aussi d'une table à l'autre, via `EntityImageValidator`, qui reste en place. Une violation est traduite en 409 `ErrorResponse`. La migration détecte les doublons existants et échoue avec un message explicite plutôt que de supprimer.
+- **Images d'entités.** Une migration V39 ajoute des index uniques partiels (`WHERE ... IS NOT NULL`) sur `logo_media_id`, `cover_media_id` (écoles) et `photo_media_id` (programmes, cours). L'unicité s'applique aussi d'une table à l'autre, via `EntityImageValidator`, qui reste en place. Une violation est traduite en 409 `ErrorResponse`. La migration détecte les doublons existants et échoue avec un message explicite plutôt que de supprimer.
 - **Ménage.**
   - On supprime `AdminService` et `ExpertService` (vides), les helpers d'URL de `MediaService` qui ne servent plus et les méthodes inutilisées de `UserService`.
   - Le filtre JWT passe à slf4j.
@@ -107,7 +107,7 @@ Une série de tickets indépendants et vérifiables, chacun livré par sa propre
   - `CredentialAttemptLimitIntegrationTests` ;
   - `RefreshTokenReuseIntegrationTests`.
 
-  Pour le N+1, le même seam compte les requêtes SQL avec les statistiques Hibernate et vérifie qu'un `GET /schools` reste sous un plafond indépendant du nombre d'écoles. Pour V38, un `*MigrationPostgresIntegrationTests` sur le modèle de `ProgramRatesRequireProgramMigrationPostgresIntegrationTests`, exécuté par la CI (service Postgres de #230).
+  Pour le N+1, le même seam compte les requêtes SQL avec les statistiques Hibernate et vérifie qu'un `GET /schools` reste sous un plafond indépendant du nombre d'écoles. Pour V39, un `*MigrationPostgresIntegrationTests` sur le modèle de `ProgramRatesRequireProgramMigrationPostgresIntegrationTests`, exécuté par la CI (service Postgres de #230).
 - **Web et back-office.** Specs TestBed avec `HttpTestingController` (exemples : les specs de `token.service`, `refresh.interceptor` et `forum-access` de #241). La garde dark-mode et la parité i18n doivent rester vertes.
 - **Bout en bout.** Playwright, avec le harnais du ticket 01, pour les tickets web 09, 10, 11 et 13. Les parcours couvrent le multi-onglets (deux pages du même contexte), le rechargement avec un stockage abîmé et la CSP (aucune violation au chargement, script injecté bloqué).
 - **Infra.** `infra/tests/coolify-stack.test.sh` et `infra/tests/deploy-docs.test.sh` pour tout changement de middleware ou de documentation de déploiement.
@@ -122,6 +122,6 @@ Une série de tickets indépendants et vérifiables, chacun livré par sa propre
 
 ## Further Notes
 
-- **Chevauchements de fichiers.** Les tickets 02, 03 et 06 touchent les mêmes contrôleurs, et 02 et 05 touchent les contrôleurs de notes. Rien ne les bloque fonctionnellement, mais lancés en parallèle ils entreront en conflit. Mieux vaut les faire l'un après l'autre (02, puis 05, puis 03, puis 06), ou mettre chaque branche à jour depuis `dev` avant le merge.
-- **Migrations.** V38 est réservé au ticket 07. Toute autre migration prend le numéro libre suivant au moment du merge.
+- **Chevauchements de fichiers.** Les tickets 02, 03 et 06 touchent les mêmes contrôleurs, et 02 et 05 touchent les contrôleurs de notes. Rien ne les bloque fonctionnellement, mais lancés en parallèle ils entreront en conflit. Mieux vaut les faire l'un après l'autre (02, puis 05, puis 03, puis 06), ou mettre chaque branche à jour depuis la branche d’intégration avant le merge.
+- **Migrations.** V38 contient déjà le catalogue sénégalais. V39 est réservé au ticket 07. Toute autre migration prend le numéro libre suivant au moment du merge.
 - **Déploiement.** Le ticket 13 modifie un middleware Traefik : il faut recopier le fichier dynamique sur le serveur avant de déployer (`docs/DEPLOY.md` §9.1).

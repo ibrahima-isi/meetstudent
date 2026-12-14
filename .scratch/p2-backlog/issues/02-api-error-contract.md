@@ -1,5 +1,7 @@
 # 02: Contrat d'erreur API : corps sur 400/404, statut de modération invalide en 400, rôle avec ou sans préfixe
 
+[Jira MS-90](https://groupeisi-ibrahimadiallo.atlassian.net/browse/MS-90)
+
 **What to build:** Toute réponse 400 de l'API porte `{champ: message}` et toute réponse 404 une `ErrorResponse`, comme le contrat documenté le promet (aujourd'hui 29 réponses sont vides). Un admin qui envoie un statut de modération autre que `VERIFIED`/`REJECTED` reçoit 400 sur le champ `status` au lieu d'une 500. `GET /users/role/STUDENT` et `GET /users/role/ROLE_STUDENT` renvoient la même liste.
 
 **Blocked by:** None (can start immediately)

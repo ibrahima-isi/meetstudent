@@ -1,5 +1,7 @@
 # 14: Rapport admin des médias orphelins et hérités non conformes
 
+[Jira MS-102](https://groupeisi-ibrahimadiallo.atlassian.net/browse/MS-102)
+
 **What to build:** Un admin obtient, par un endpoint en lecture seule, la liste des médias à examiner :
 - les lignes média dont le fichier manque ;
 - les fichiers sans ligne ;

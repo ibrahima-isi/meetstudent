@@ -1,5 +1,7 @@
 # 04: Catalogue d'écoles sans N+1, nombre de requêtes borné et testé
 
+[Jira MS-92](https://groupeisi-ibrahimadiallo.atlassian.net/browse/MS-92)
+
 **What to build:** `GET /api/v1/schools` (et la recherche) répond avec un nombre de requêtes SQL qui ne dépend pas du nombre d'écoles, de programmes ni de médias de la page. La moyenne des notes est calculée en une requête agrégée. Les médias (logo, couverture, photos) sont chargés en lot. Le contenu de la réponse ne change pas pour le web et le back-office.
 
 **Blocked by:** None (can start immediately)

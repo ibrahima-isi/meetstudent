@@ -1,5 +1,7 @@
 # 01: Harnais Playwright de bout en bout sur la stack native
 
+[Jira MS-89](https://groupeisi-ibrahimadiallo.atlassian.net/browse/MS-89)
+
 **What to build:** Un développeur lance une seule commande qui démarre la stack native (Postgres jetable, API en profil prod, web, back-office), exécute des parcours Playwright dans un vrai navigateur, puis arrête tout et nettoie. Un premier parcours fumée prouve que le harnais marche : connexion d'un étudiant sur le web, puis approbation d'un document par l'admin dans le back-office. Les tickets web suivants y ajoutent leurs parcours.
 
 **Blocked by:** None (can start immediately)

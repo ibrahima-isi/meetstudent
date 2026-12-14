@@ -1,5 +1,7 @@
 # 08: Ménage : code mort, journalisation slf4j, configuration de test hors du jar
 
+[Jira MS-96](https://groupeisi-ibrahimadiallo.atlassian.net/browse/MS-96)
+
 **What to build:** Le code de l'API ne contient plus de classes ni de méthodes inutilisées (services vides, helpers d'URL de médias abandonnés, méthodes non appelées, `System.err`). Toute la journalisation passe par slf4j. Le jar de production n'embarque plus la configuration du profil `test`. Aucun comportement visible ne change.
 
 **Blocked by:** None (can start immediately)

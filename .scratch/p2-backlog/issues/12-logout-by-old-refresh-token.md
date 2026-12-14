@@ -1,8 +1,10 @@
 # 12: Un logout avec un ancien refresh token ferme la Session
 
+[Jira MS-100](https://groupeisi-ibrahimadiallo.atlassian.net/browse/MS-100)
+
 **What to build:** `POST /api/v1/auth/logout` retrouve aussi la Session à partir d'un refresh token déjà remplacé (historique V37) et la ferme. Une victime qui se déconnecte avec son ancien jeton expulse donc le voleur qui détient le jeton courant. La réponse reste identique dans tous les cas : jeton courant, ancien ou inconnu.
 
-**Blocked by:** None (can start immediately)
+**Blocked by:** [p2-backlog/11](11-cross-tab-refresh-lock.md)
 
 **Status:** ready-for-agent
 

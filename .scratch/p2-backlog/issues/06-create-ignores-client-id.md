@@ -1,5 +1,7 @@
 # 06: Une création ignore l'id envoyé par le client
 
+[Jira MS-94](https://groupeisi-ibrahimadiallo.atlassian.net/browse/MS-94)
+
 **What to build:** Un admin qui crée une école, un programme, un cours, une accréditation ou un tag en envoyant un `id` dans le corps obtient toujours une nouvelle entité : l'`id` du corps est ignoré et l'entité existante qui porte cet `id` n'est jamais modifiée. Les mises à jour continuent d'utiliser l'`id` du chemin.
 
 **Blocked by:** None (can start immediately)

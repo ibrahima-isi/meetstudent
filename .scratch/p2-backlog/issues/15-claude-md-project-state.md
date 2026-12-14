@@ -1,5 +1,7 @@
 # 15: Mettre à jour « Project state » et les limites connues du CLAUDE.md
 
+[Jira MS-103](https://groupeisi-ibrahimadiallo.atlassian.net/browse/MS-103)
+
 **What to build:** Une session d'agent qui lit le `CLAUDE.md` racine y trouve l'état réel du projet : ce qui est livré (dont forum, approbation des Experts, Coolify, correctifs de l'audit #227 à #241), le commit de référence, les limites connues encore vraies et les étapes manuelles du premier déploiement. Les affirmations périmées sont retirées : `dev` = `main` sur `284ff82`, `infra/` décrit comme vide, « photo de programme non rendue », builds Docker jamais testés.
 
 **Blocked by:** None (can start immediately)

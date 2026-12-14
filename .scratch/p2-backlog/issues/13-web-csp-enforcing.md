@@ -1,5 +1,7 @@
 # 13: CSP du web bloquante avec nonce SSR et endpoint de rapport
 
+[Jira MS-101](https://groupeisi-ibrahimadiallo.atlassian.net/browse/MS-101)
+
 **What to build:** Le web envoie une `Content-Security-Policy` bloquante, générée par le serveur SSR avec un nonce par réponse, appliqué aux scripts et styles inline (dont le script d'amorçage d'Angular qui change à chaque page). Traefik n'écrase plus cette CSP. Les violations sont envoyées à un endpoint de rapport de l'API, limité en débit, qui les journalise. Une injection de script est bloquée, l'application fonctionne normalement.
 
 **Blocked by:** [p2-backlog/01](01-e2e-harness.md)
