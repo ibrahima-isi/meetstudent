@@ -7,7 +7,7 @@
 - [ ] Garantir l’unicité des images d’entités en base
 - [ ] Nettoyer le code mort et la journalisation
 - [ ] Renforcer la robustesse du frontend web
-- [ ] Synchroniser les jetons du back-office entre onglets
+- [x] Synchroniser les jetons du back-office entre onglets
 - [ ] Synchroniser le rafraîchissement de session entre onglets
 - [ ] Permettre la déconnexion avec un ancien refresh token
 - [x] Activer la CSP bloquante du site web

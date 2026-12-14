@@ -6,12 +6,12 @@
 
 **Blocked by:** [p2-backlog/01](01-e2e-harness.md)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 Spec : [p2-backlog](../spec.md), « Implementation Decisions » (onglets).
 
-- [ ] Specs : jetons écrits par un autre onglet adoptés ; rotation déjà faite ailleurs → requête rejouée sans appel de refresh ni logout ; 401 réel → fin de session comme aujourd'hui
-- [ ] Déconnexion dans un onglet → les autres se vident
-- [ ] Parcours Playwright à deux onglets : un onglet rafraîchit, l'autre continue sans être déconnecté
+- [x] Specs : jetons écrits par un autre onglet adoptés ; rotation déjà faite ailleurs → requête rejouée sans appel de refresh ni logout ; 401 réel → fin de session comme aujourd'hui
+- [x] Déconnexion dans un onglet → les autres se vident
+- [x] Parcours Playwright à deux onglets : un onglet rafraîchit, l'autre continue sans être déconnecté
 
 ## Comments
