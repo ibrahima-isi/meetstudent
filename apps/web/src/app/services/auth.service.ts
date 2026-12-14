@@ -1,5 +1,5 @@
 import { Injectable, inject } from '@angular/core';
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpBackend, HttpClient, HttpParams } from '@angular/common/http';
 import { Observable, tap, switchMap, map, catchError, of, shareReplay, EMPTY } from 'rxjs';
 import { TokenService } from './token.service';
 import { User, LoginResponse } from '@models/entities';
@@ -37,20 +37,35 @@ export class AuthService {
   private usersUrl = `${environment.apiUrl}/users`;
   private capabilities$?: Observable<Capabilities>;
 
-  login(username: string, password: string): Observable<User> {
-    return this.http.post<LoginResponse>(this.apiUrl, { username, password }).pipe(
-      tap(res => {
-        this.tokenService.setTokens(res.accessToken, res.refreshToken);
-      }),
-      switchMap(() => this.getCurrentUserProfile(username)),
-      tap(user => {
-        this.tokenService.setUser(user);
-      })
-    );
-  }
+  // Login must never use or refresh an existing session while fetching the new profile.
+  private readonly loginClient = new HttpClient(inject(HttpBackend));
 
-  getCurrentUserProfile(email: string): Observable<User> {
-    return this.http.get<User>(`${this.usersUrl}/email/${email}`);
+  login(username: string, password: string): Observable<User> {
+    const previousAccess = this.tokenService.token();
+    const previousRefresh = this.tokenService.refreshToken();
+    const sessionUnchanged = () => {
+      this.tokenService.syncFromStorage();
+      return this.tokenService.token() === previousAccess && this.tokenService.refreshToken() === previousRefresh;
+    };
+    const profile = `${this.usersUrl}/email?email=${encodeURIComponent(username)}`;
+    return this.loginClient.post<LoginResponse>(this.apiUrl, { username, password }).pipe(
+      switchMap(({ accessToken, refreshToken }) =>
+        this.loginClient.get<User>(profile, { headers: { Authorization: `Bearer ${accessToken}` } }).pipe(
+          tap(user => {
+            if (!sessionUnchanged()) throw new Error('Session changed during login');
+            if (!user?.id || user.email?.toLowerCase() !== username.toLowerCase()) {
+              throw new Error('Unexpected login profile');
+            }
+            this.tokenService.setTokens(accessToken, refreshToken);
+            this.tokenService.setUser(user);
+          }),
+          catchError(error => {
+            if (sessionUnchanged()) this.tokenService.clear();
+            throw error;
+          }),
+        ),
+      ),
+    );
   }
 
   register(userData: RegisterPayload): Observable<User> {

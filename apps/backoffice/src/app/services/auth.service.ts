@@ -24,7 +24,7 @@ export class AuthService {
 
   login(username: string, password: string): Observable<User> {
     const previous = this.tokens.sessionId();
-    const profile = `${this.apiUrl}/users/email/${encodeURIComponent(username)}`;
+    const profile = `${this.apiUrl}/users/email?email=${encodeURIComponent(username)}`;
     return this.loginClient.post<LoginResponse>(`${this.apiUrl}/auth`, { username, password }).pipe(
       switchMap(({ accessToken, refreshToken }) =>
         this.loginClient.get<User>(profile, { headers: { Authorization: `Bearer ${accessToken}` } }).pipe(

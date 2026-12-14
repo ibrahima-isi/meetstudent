@@ -131,18 +131,26 @@ public class UserController {
         }).orElseThrow(() -> new ResourceNotFoundException("User not found"));
     }
 
+    @GetMapping(path = "/email")
+    @Operation(summary = "Get a user by email, including addresses with a literal percent sign")
+    public ResponseEntity<UserDTO> findByEmailQuery(
+            @AuthenticationPrincipal UserPrincipal principal, @RequestParam String email) {
+        return findByEmail(principal, email);
+    }
+
     @GetMapping(path = "/email/{email}")
     @Operation(summary = "Get a user by email", description = "Retrieves user details using their unique email address.")
     public ResponseEntity<UserDTO> findByEmail(
             @AuthenticationPrincipal UserPrincipal principal,
             @Parameter(description = "Email of the user to retrieve") @PathVariable String email) {
-        
-        Optional<UserEntity> user = this.userService.getUserByEmail(email);
-        if (user.isPresent()) {
-            checkOwnershipOrAdmin(principal, user.get().getId());
-            return new ResponseEntity<>(this.userMapper.toDTO(user.get()), HttpStatus.OK);
-        }
-        throw new ResourceNotFoundException("User not found");
+
+        // Only admins can look up arbitrary addresses. For everyone else, read only their own row.
+        var user = isAdmin(principal)
+                ? userService.getUserByEmail(email).orElseThrow(() -> new ResourceNotFoundException("User not found"))
+                : userService.getUserById(principal.getId())
+                        .filter(owner -> email.equalsIgnoreCase(owner.getEmail()))
+                        .orElseThrow(() -> new AccessDeniedException("You can only access or modify your own profile."));
+        return ResponseEntity.ok(userMapper.toDTO(user));
     }
 
     @GetMapping(path = "/role/{role}")

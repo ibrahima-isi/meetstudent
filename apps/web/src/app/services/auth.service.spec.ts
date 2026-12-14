@@ -6,7 +6,7 @@ import { environment } from '../../environments/environment';
 import { AuthService } from './auth.service';
 import { TokenService } from './token.service';
 
-describe('AuthService password reset and capabilities', () => {
+describe('AuthService', () => {
   let service: AuthService;
   let backend: HttpTestingController;
   const base = `${environment.apiUrl}/auth`;
@@ -19,7 +19,69 @@ describe('AuthService password reset and capabilities', () => {
     backend = TestBed.inject(HttpTestingController);
   });
 
-  afterEach(() => backend.verify());
+  afterEach(() => {
+    localStorage.clear();
+    backend.verify();
+  });
+
+  it('signs in with an email containing reserved URL characters', () => {
+    const tokens = TestBed.inject(TokenService);
+    const email = 'awa+%#?@example.com';
+    const profile = { id: 7, email: 'AWA+%#?@example.com' };
+    let signedIn: unknown;
+    service.login(email, 'password').subscribe(user => signedIn = user);
+    const login = backend.expectOne(base);
+    expect(login.request.body.username).toBe(email);
+    login.flush({ accessToken: 'access', refreshToken: 'refresh' });
+    backend.expectOne(`${environment.apiUrl}/users/email?email=awa%2B%25%23%3F%40example.com`).flush(profile);
+    expect(signedIn).toEqual(profile);
+    expect(tokens.user()?.email).toBe(profile.email);
+    expect(tokens.isAuthenticated()).toBeTrue();
+  });
+
+  it('does not replace a newer session with a late login profile', () => {
+    const tokens = TestBed.inject(TokenService);
+    const success = jasmine.createSpy('success');
+    service.login('awa@example.com', 'password').subscribe({ next: success, error: () => {} });
+    backend.expectOne(base).flush({ accessToken: 'a', refreshToken: 'r' });
+    const profile = backend.expectOne(`${environment.apiUrl}/users/email?email=awa%40example.com`);
+    localStorage.setItem('auth_token', 'new');
+    localStorage.setItem('refresh_token', 'new-refresh');
+    localStorage.setItem('auth_user', JSON.stringify({ id: 9, email: 'other@example.com' }));
+    profile.flush({ id: 7, email: 'awa@example.com' });
+    expect(success).not.toHaveBeenCalled();
+    expect(tokens.token()).toBe('new');
+    expect(tokens.refreshToken()).toBe('new-refresh');
+    expect(tokens.user()?.id).toBe(9);
+  });
+
+  it('clears the previous identity on profile failure without clearing a later login', () => {
+    const tokens = TestBed.inject(TokenService);
+    for (const newerLogin of [false, true]) {
+      tokens.setTokens('original', 'original-refresh');
+      const error = jasmine.createSpy('error');
+      service.login('awa@example.com', 'password').subscribe({ error });
+      backend.expectOne(base).flush({ accessToken: 'a', refreshToken: 'r' });
+      const profile = backend.expectOne(`${environment.apiUrl}/users/email?email=awa%40example.com`);
+      if (newerLogin) tokens.setTokens('new', 'new-refresh');
+      profile.flush(null, { status: 401, statusText: 'Unauthorized' });
+      expect(error).toHaveBeenCalled();
+      expect(tokens.token()).toBe(newerLogin ? 'new' : null);
+      expect(tokens.refreshToken()).toBe(newerLogin ? 'new-refresh' : null);
+    }
+  });
+
+  it('rejects a profile for another email instead of caching it with the login tokens', () => {
+    const tokens = TestBed.inject(TokenService);
+    const error = jasmine.createSpy('error');
+    service.login('awa@example.com', 'password').subscribe({ error });
+    backend.expectOne(base).flush({ accessToken: 'a', refreshToken: 'r' });
+    backend.expectOne(`${environment.apiUrl}/users/email?email=awa%40example.com`)
+      .flush({ id: 9, email: 'other@example.com' });
+    expect(error).toHaveBeenCalled();
+    expect(tokens.user()).toBeNull();
+    expect(tokens.isAuthenticated()).toBeFalse();
+  });
 
   it('requests a reset with the email and the language', () => {
     service.requestPasswordReset('awa@example.com', 'fr').subscribe();

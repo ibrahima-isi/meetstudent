@@ -36,17 +36,17 @@ describe('AuthService', () => {
   const loginAs = (roleName: string) => {
     let user: unknown;
     let error: unknown;
-    auth.login('a@x.io', 'pw').subscribe({ next: (u) => (user = u), error: (e) => (error = e) });
+    auth.login('a+%#?@x.io', 'pw').subscribe({ next: (u) => (user = u), error: (e) => (error = e) });
     const req = backend.expectOne(`${api}/auth`);
     expect(req.request.method).toBe('POST');
-    expect(req.request.body).toEqual({ username: 'a@x.io', password: 'pw' });
+    expect(req.request.body).toEqual({ username: 'a+%#?@x.io', password: 'pw' });
     req.flush({ accessToken: 'acc', refreshToken: 'ref' });
     expect(tokens.isAuthenticated()).toBeFalse();
     expect(localStorage.length).toBe(0);
-    const lookup = backend.expectOne(`${api}/users/email/a%40x.io`);
+    const lookup = backend.expectOne(`${api}/users/email?email=a%2B%25%23%3F%40x.io`);
     expect(lookup.request.headers.get('Authorization')).toBe('Bearer acc');
     lookup.flush({
-      id: 1, firstname: 'A', lastname: 'B', email: 'a@x.io', role: { name: roleName },
+      id: 1, firstname: 'A', lastname: 'B', email: 'a+%#?@x.io', role: { name: roleName },
     });
     return { user, error };
   };
@@ -68,7 +68,7 @@ describe('AuthService', () => {
     localStorage.setItem('auth_token', 'winner');
     localStorage.setItem('auth_refresh_token', 'winner-secret');
     localStorage.setItem('auth_session_id', 'winner-session');
-    backend.expectOne(`${api}/users/email/a%40x.io`).flush({
+    backend.expectOne(`${api}/users/email?email=a%40x.io`).flush({
       id: 1, firstname: 'A', lastname: 'B', email: 'a@x.io', role: { name: 'ROLE_ADMIN' },
     });
     expect(localStorage.getItem('auth_token')).toBe('winner');

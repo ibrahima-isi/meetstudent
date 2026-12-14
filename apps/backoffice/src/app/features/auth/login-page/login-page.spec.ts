@@ -101,7 +101,7 @@ describe('LoginPage', () => {
     await setup();
     await submit();
     backend.expectOne(`${api}/auth`).flush({ accessToken: 'a', refreshToken: 'r' });
-    backend.expectOne(`${api}/users/email/a%40x.io`).flush({
+    backend.expectOne(`${api}/users/email?email=a%40x.io`).flush({
       id: 2, firstname: 'S', lastname: 'T', email: 'a@x.io', role: { name: 'ROLE_STUDENT' },
     });
     backend.expectNone(`${api}/auth/logout`);
@@ -116,7 +116,7 @@ describe('LoginPage', () => {
     await setup({ returnUrl: '/schools' });
     await submit();
     backend.expectOne(`${api}/auth`).flush({ accessToken: 'a', refreshToken: 'r' });
-    backend.expectOne(`${api}/users/email/a%40x.io`).flush({
+    backend.expectOne(`${api}/users/email?email=a%40x.io`).flush({
       id: 1, firstname: 'A', lastname: 'B', email: 'a@x.io', role: { name: 'ROLE_ADMIN' },
     });
 
@@ -127,7 +127,7 @@ describe('LoginPage', () => {
     await setup({ returnUrl: '//evil.example' });
     await submit();
     backend.expectOne(`${api}/auth`).flush({ accessToken: 'a', refreshToken: 'r' });
-    backend.expectOne(`${api}/users/email/a%40x.io`).flush({
+    backend.expectOne(`${api}/users/email?email=a%40x.io`).flush({
       id: 1, firstname: 'A', lastname: 'B', email: 'a@x.io', role: { name: 'ROLE_ADMIN' },
     });
 

@@ -7,6 +7,7 @@ import { provideTransloco, TranslocoService } from '@jsverse/transloco';
 import { firstValueFrom } from 'rxjs';
 import { translocoOptions } from '@i18n/transloco.config';
 import { environment } from '../../../../environments/environment';
+import { TokenService } from '@services/token.service';
 import { LoginFormComponent } from './login-form.component';
 
 describe('LoginFormComponent translations', () => {
@@ -61,6 +62,25 @@ describe('LoginFormComponent translations', () => {
     expect(fixture.nativeElement.querySelector('h1').textContent.trim())
       .toBe('Welcome Back');
     expect(text()).toContain('Sign In');
+  });
+
+  it('shows a login failure and stays signed out if the profile cannot be read', async () => {
+    await render('en');
+    const tokens = TestBed.inject(TokenService);
+    const component = fixture.componentInstance;
+    component.loginForm.setValue({ email: 'awa@example.com', password: 'valid' });
+    component.handleSubmit();
+    httpMock.expectOne(`${environment.apiUrl}/auth`).flush({ accessToken: 'a', refreshToken: 'r' });
+    const profile = httpMock.expectOne(`${environment.apiUrl}/users/email?email=awa%40example.com`);
+    expect(profile.request.headers.get('Authorization')).toBe('Bearer a');
+    expect(tokens.isAuthenticated()).toBeFalse();
+    profile.flush(null, { status: 503, statusText: 'Unavailable' });
+    fixture.detectChanges();
+    expect(text()).toContain('Login failed. Please try again.');
+    expect(component.isLoading()).toBeFalse();
+    expect(tokens.token()).toBeNull();
+    expect(tokens.refreshToken()).toBeNull();
+    expect(tokens.user()).toBeNull();
   });
 
   // Decision 5: ErrorResponse.message is for logs, never for the user.
@@ -294,7 +314,7 @@ describe('LoginFormComponent translations', () => {
       component.loginForm.setValue({ email: 'awa@example.com', password: 'secret' });
       component.handleSubmit();
       httpMock.expectOne(`${environment.apiUrl}/auth`).flush({ accessToken: 'a', refreshToken: 'r' });
-      httpMock.expectOne(`${environment.apiUrl}/users/email/awa@example.com`).flush({});
+      httpMock.expectOne(`${environment.apiUrl}/users/email?email=awa%40example.com`).flush({ id: 7, email: 'awa@example.com' });
       jasmine.clock().tick(1000);
       return navigate;
     }
