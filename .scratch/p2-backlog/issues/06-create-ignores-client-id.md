@@ -6,13 +6,13 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 Spec : [p2-backlog](../spec.md), « Implementation Decisions » (création). Mieux vaut le faire après 02 (mêmes contrôleurs).
 
-- [ ] Pour chaque ressource créable : POST avec l'`id` d'une entité existante → 201, nouvel `id`, entité existante inchangée (rouge vu sur le code actuel)
-- [ ] POST sans `id` : comportement inchangé
-- [ ] PUT/PATCH : l'`id` du chemin fait foi, un `id` différent dans le corps est ignoré
-- [ ] La validation des images d'entités (`EntityImageValidator`) reste correcte en création
+- [x] Pour chaque ressource créable : POST avec l'`id` d'une entité existante → 201, nouvel `id`, entité existante inchangée (rouge vu sur le code actuel)
+- [x] POST sans `id` : comportement inchangé
+- [x] PUT/PATCH : l'`id` du chemin fait foi, un `id` différent dans le corps est ignoré
+- [x] La validation des images d'entités (`EntityImageValidator`) reste correcte en création
 
 ## Comments

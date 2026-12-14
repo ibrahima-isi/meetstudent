@@ -6,13 +6,13 @@
 
 **Blocked by:** [p2-backlog/01](01-e2e-harness.md)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 Spec : [p2-backlog](../spec.md), « Implementation Decisions » (web). Composants concernés à l'audit : formulaire de connexion, accueil, profil, détail école, catalogue, panier de souhaits, étoiles de note.
 
-- [ ] Les 7 composants sont `OnPush` ; specs vertes et rendu vérifié (garde dark-mode incluse)
-- [ ] Détail école : navigation 7 → 8 avec réponse de 7 retardée → la page affiche 8 (spec rouge puis verte) ; repli `loadPrograms` mort corrigé ou supprimé
-- [ ] Utilisateur stocké illisible → démarrage normal, session vidée (spec)
-- [ ] Parcours Playwright : rechargement avec un stockage abîmé, puis connexion
+- [x] Les 7 composants sont `OnPush` ; specs vertes et rendu vérifié (garde dark-mode incluse)
+- [x] Détail école : navigation 7 → 8 avec réponse de 7 retardée → la page affiche 8 (spec rouge puis verte) ; repli `loadPrograms` mort corrigé ou supprimé
+- [x] Utilisateur stocké illisible → démarrage normal, session vidée (spec)
+- [x] Parcours Playwright : rechargement avec un stockage abîmé, puis connexion
 
 ## Comments

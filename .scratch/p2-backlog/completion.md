@@ -3,10 +3,10 @@
 - [x] Éviter la divulgation de l’existence des comptes par email
 - [x] Éliminer les requêtes N+1 du catalogue des écoles
 - [x] Centraliser la logique transactionnelle de notation
-- [ ] Ignorer les identifiants clients lors de la création
+- [x] Ignorer les identifiants clients lors de la création
 - [x] Garantir l’unicité des images d’entités en base
 - [ ] Nettoyer le code mort et la journalisation
-- [ ] Renforcer la robustesse du frontend web
+- [x] Renforcer la robustesse du frontend web
 - [x] Synchroniser les jetons du back-office entre onglets
 - [ ] Synchroniser le rafraîchissement de session entre onglets
 - [ ] Permettre la déconnexion avec un ancien refresh token
