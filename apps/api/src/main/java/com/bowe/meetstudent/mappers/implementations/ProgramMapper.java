@@ -1,5 +1,6 @@
 package com.bowe.meetstudent.mappers.implementations;
 
+import com.bowe.meetstudent.dto.MediaDTO;
 import com.bowe.meetstudent.dto.ProgramDTO;
 import com.bowe.meetstudent.entities.Program;
 import com.bowe.meetstudent.mappers.Mapper;
@@ -7,6 +8,8 @@ import com.bowe.meetstudent.services.MediaService;
 import lombok.RequiredArgsConstructor;
 import org.modelmapper.ModelMapper;
 import org.springframework.stereotype.Component;
+
+import java.util.function.Function;
 
 @Component
 @RequiredArgsConstructor
@@ -19,15 +22,19 @@ public class ProgramMapper implements Mapper<Program, ProgramDTO> {
 
     @Override
     public ProgramDTO toDTO(Program program) {
+        return toDTO(program, id -> mediaService.findById(id).map(mediaMapper::toDTO).orElse(null));
+    }
+
+    ProgramDTO toDTO(Program program, Function<Integer, MediaDTO> image) {
         ProgramDTO dto = modelMapper.map(program, ProgramDTO.class);
         dto.setPhotoMediaId(program.getPhotoMediaId());
-        dto.setPhoto(mediaService.findById(program.getPhotoMediaId()).map(mediaMapper::toDTO).orElse(null));
+        dto.setPhoto(image.apply(program.getPhotoMediaId()));
         var school = program.getSchool();
         dto.setSchoolName(school == null ? null : school.getName());
         dto.setSchoolCode(school == null ? null : school.getCode());
         // ModelMapper only builds a stub photo (id) for nested courses; map them fully.
         if (program.getCourses() != null) {
-            dto.setCourses(program.getCourses().stream().map(courseMapper::toDTO).toList());
+            dto.setCourses(program.getCourses().stream().map(course -> courseMapper.toDTO(course, image)).toList());
         }
         return dto;
     }

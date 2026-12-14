@@ -64,20 +64,13 @@ public class SchoolController {
             @ParameterObject @SortDefault(sort = {"name", "id"}) Pageable pageable) {
         SORTABLE.check(pageable);
 
-        Page<School> schoolPage;
         if ("most".equalsIgnoreCase(sortRate)) {
-            schoolPage = schoolService.findAllOrderByRateDesc(pageable);
-        } else if ("less".equalsIgnoreCase(sortRate)) {
-            schoolPage = schoolService.findAllOrderByRateAsc(pageable);
-        } else {
-            schoolPage = schoolService.findAll(pageable);
+            return schoolService.findAllOrderByRateDesc(pageable).map(schoolMapper::toDTO);
         }
-
-        return schoolPage.map(school -> {
-            SchoolDTO dto = schoolMapper.toDTO(school);
-            dto.setAverageRate(schoolRateService.getAverageNoteBySchoolId(school.getId()));
-            return dto;
-        });
+        if ("less".equalsIgnoreCase(sortRate)) {
+            return schoolService.findAllOrderByRateAsc(pageable).map(schoolMapper::toDTO);
+        }
+        return schoolService.findAll(pageable).map(schoolMapper::toDTO);
     }
 
     @GetMapping(path = "/{id}")
@@ -104,11 +97,7 @@ public class SchoolController {
         SORTABLE.check(pageable);
         return this.schoolService
                 .getSchoolByName(name, pageable)
-                .map(school -> {
-                    SchoolDTO dto = schoolMapper.toDTO(school);
-                    dto.setAverageRate(schoolRateService.getAverageNoteBySchoolId(school.getId()));
-                    return dto;
-                });
+                .map(schoolMapper::toDTO);
     }
 
     @GetMapping(path = "/address/{city}")
@@ -119,11 +108,7 @@ public class SchoolController {
         @ParameterObject Pageable pageable){
         SORTABLE.check(pageable);
         return this.schoolService.findSchoolByCity(city, pageable)
-                .map(school -> {
-                    SchoolDTO dto = schoolMapper.toDTO(school);
-                    dto.setAverageRate(schoolRateService.getAverageNoteBySchoolId(school.getId()));
-                    return dto;
-                });
+                .map(schoolMapper::toDTO);
     }
 
     @GetMapping(path = "/address/country/{country}")
@@ -134,11 +119,7 @@ public class SchoolController {
         @ParameterObject Pageable pageable){
         SORTABLE.check(pageable);
         return this.schoolService.findSchoolByCountry(country, pageable)
-                .map(school -> {
-                    SchoolDTO dto = schoolMapper.toDTO(school);
-                    dto.setAverageRate(schoolRateService.getAverageNoteBySchoolId(school.getId()));
-                    return dto;
-                });
+                .map(schoolMapper::toDTO);
     }
 
     @GetMapping(path = "/search")
@@ -154,11 +135,7 @@ public class SchoolController {
         SORTABLE.check(pageable);
 
         return this.schoolService.searchSchools(city, country, program, tag, pageable)
-                .map(school -> {
-                    SchoolDTO dto = schoolMapper.toDTO(school);
-                    dto.setAverageRate(schoolRateService.getAverageNoteBySchoolId(school.getId()));
-                    return dto;
-                });
+                .map(schoolMapper::toDTO);
     }
 
     @PutMapping(path = "/{id}")

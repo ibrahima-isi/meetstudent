@@ -18,6 +18,17 @@ import java.util.Optional;
 @Repository
 public interface MediaRepository extends JpaRepository<Media, Integer> {
 
+    // Only school ids are bound, irrespective of the number of programs, courses and images.
+    @Query("""
+            select m from Media m where m.id in (
+                select s.logoMediaId from School s where s.id in :ids
+                union all select s.coverMediaId from School s where s.id in :ids
+                union all select p.photoMediaId from Program p where p.school.id in :ids
+                union all select c.photoMediaId from Course c where c.program.school.id in :ids
+            )
+            """)
+    List<Media> catalogueImages(@Param("ids") List<Integer> ids);
+
     Optional<Media> findByOwnerIdAndIdempotencyKey(Integer ownerId, String idempotencyKey);
 
     List<Media> findByOwnerId(Integer ownerId);

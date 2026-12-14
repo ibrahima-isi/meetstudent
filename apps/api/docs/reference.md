@@ -13,6 +13,7 @@ Read the section you need: the layered architecture and conventions live in `../
 - Course `description` is optional, ≤1000 (V31), without control characters other than \t \r \n; null or absent keeps it on PUT/PATCH, "" or blank clears it (stored null); written by ADMIN only, read publicly; the back office course form always sends the field when editing.
 - Program optional fields: `description` ≤1000 without control characters other than \t \r \n, blank clears it; `availableSeats` 0..100000; `annualFee` ≥0, 2 decimals, ≤8 integer digits; `level` one of `BTS_DUT|LICENCE|MASTER|DOCTORAT|AUTRE`; only `description` can be cleared (the others can be replaced, never cleared).
 - Program wishlist: `GET|POST|DELETE /api/v1/users/{userId}/wishlist/programs[/{programId}]` answer `List<ProgramDTO>`, STUDENT and owner only.
+- Spring Data caps `?size=` at 200 for paginated endpoints. Endpoints with smaller limits keep their own cap.
 - Schools are searched by name with `/schools/name/{term}` (a term containing `/` cannot work); the city filter is `/schools/search?city=`.
 - Admin account: in production it is created from `ADMIN_EMAIL`/`ADMIN_PASSWORD` at boot (12+ chars); the seeded `admin@meetstudent.com`/`password` row is neutralised.
 
