@@ -159,8 +159,8 @@ public class SchoolService {
     public School patch(Integer id, School updates) {
         return schoolRepository.findById(id).map(existing -> {
             requireExistingTags(updates);
-            imageValidator.requireSchoolLogo(updates.getLogoMediaId(), existing.getLogoMediaId(), id);
-            imageValidator.requireSchoolCover(updates.getCoverMediaId(), existing.getCoverMediaId(), id);
+            imageValidator.requireSchoolLogo(updates.getLogoMediaId(), existing.getLogoMediaId());
+            imageValidator.requireSchoolCover(updates.getCoverMediaId(), existing.getCoverMediaId());
             // Check for media changes before updating
             if (updates.getLogoMediaId() != null
                     && !updates.getLogoMediaId().equals(existing.getLogoMediaId())) {

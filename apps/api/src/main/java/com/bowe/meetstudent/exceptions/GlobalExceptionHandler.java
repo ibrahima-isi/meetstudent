@@ -28,10 +28,14 @@ import org.springframework.web.servlet.resource.NoResourceFoundException;
 import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Set;
 
 @Slf4j
 @RestControllerAdvice
 public class GlobalExceptionHandler {
+
+    private static final Set<String> ENTITY_IMAGE_INDEXES = Set.of(
+            "uk_schools_logo_media", "uk_schools_cover_media", "uk_programs_photo_media", "uk_courses_photo_media");
 
     /**
      * Handles validation exceptions (e.g., @Valid annotation).
@@ -147,6 +151,9 @@ public class GlobalExceptionHandler {
         }
         String uri = request.getDescription(false);
         if ("23505".equals(sqlState)) {
+            if (constraint != null && ENTITY_IMAGE_INDEXES.contains(constraint)) {
+                return build(HttpStatus.CONFLICT, ConflictException.IMAGE_ALREADY_ATTACHED, request);
+            }
             log.error("Unique constraint violation (SQLSTATE 23505, constraint {}) on {}", constraint, uri);
             return build(HttpStatus.CONFLICT, "A resource with the same unique value already exists", request);
         }

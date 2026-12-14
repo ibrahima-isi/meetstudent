@@ -109,7 +109,7 @@ class SchoolServiceTest {
         School updates = School.builder().logoMediaId(20).build();
         Mockito.when(schoolRepository.findById(1)).thenReturn(Optional.of(school));
         Mockito.doThrow(new com.bowe.meetstudent.exceptions.FieldValidationException("logoMediaId", "no"))
-                .when(imageValidator).requireSchoolLogo(20, 10, 1);
+                .when(imageValidator).requireSchoolLogo(20, 10);
 
         assertThrows(com.bowe.meetstudent.exceptions.FieldValidationException.class, () -> schoolService.patch(1, updates));
 

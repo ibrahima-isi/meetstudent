@@ -94,6 +94,14 @@ class EntityImageCategoryIntegrationTests {
                 .andExpect(MockMvcResultMatchers.jsonPath("$." + field).exists());
     }
 
+    private void putConflict(String url, String field, Media media) throws Exception {
+        send(HttpMethod.PUT, url, "{\"" + field + "\":" + media.getId() + "}")
+                .andExpect(MockMvcResultMatchers.status().isConflict())
+                .andExpect(MockMvcResultMatchers.jsonPath("$.status").value(409))
+                .andExpect(MockMvcResultMatchers.jsonPath("$.message").value("This image is already attached to another entity"))
+                .andExpect(MockMvcResultMatchers.jsonPath("$.path").value(url));
+    }
+
     private void assertUntouched(Media media) {
         assertTrue(mediaRepository.findById(media.getId()).isPresent(), "media row must survive");
     }
@@ -160,8 +168,23 @@ class EntityImageCategoryIntegrationTests {
     void logoAlreadyUsedByAnotherSchoolIsRefused() throws Exception {
         Media shared = media(MediaCategory.SCHOOL_LOGO);
         school(shared, null);
-        putRejected("/api/v1/schools/" + school(null, null).getId(), "logoMediaId", shared);
+        putConflict("/api/v1/schools/" + school(null, null).getId(), "logoMediaId", shared);
         assertUntouched(shared);
+    }
+
+    @Test
+    void aLogoAlreadyUsedAsALegacyCoverOrPhotoCannotBeAttachedAgain() throws Exception {
+        Media cover = media(MediaCategory.SCHOOL_LOGO);
+        School target = school(null, cover);
+        Media programPhoto = media(MediaCategory.SCHOOL_LOGO);
+        program(programPhoto);
+        Media coursePhoto = media(MediaCategory.SCHOOL_LOGO);
+        course(coursePhoto);
+
+        for (Media used : List.of(cover, programPhoto, coursePhoto)) {
+            putConflict("/api/v1/schools/" + target.getId(), "logoMediaId", used);
+            assertUntouched(used);
+        }
     }
 
     @Test
@@ -382,7 +405,7 @@ class EntityImageCategoryIntegrationTests {
     void programPhotoAlreadyUsedByAnotherProgramIsRefused() throws Exception {
         Media shared = media(MediaCategory.PROGRAM_PHOTO);
         program(shared);
-        putRejected("/api/v1/programs/" + program(null).getId(), "photoMediaId", shared);
+        putConflict("/api/v1/programs/" + program(null).getId(), "photoMediaId", shared);
         assertUntouched(shared);
     }
 
@@ -441,7 +464,7 @@ class EntityImageCategoryIntegrationTests {
     void coursePhotoAlreadyUsedByAnotherCourseIsRefused() throws Exception {
         Media shared = media(MediaCategory.COURSE_PHOTO);
         course(shared);
-        putRejected("/api/v1/courses/" + course(null).getId(), "photoMediaId", shared);
+        putConflict("/api/v1/courses/" + course(null).getId(), "photoMediaId", shared);
         assertUntouched(shared);
     }
 

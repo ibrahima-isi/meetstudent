@@ -96,7 +96,7 @@ public class ProgramService {
             if (updates.getCode() != null && programRepository.existsByCodeIgnoreCaseAndIdNot(updates.getCode(), id)) {
                 throw new ConflictException("A program with this code already exists");
             }
-            imageValidator.requireProgramPhoto(updates.getPhotoMediaId(), existing.getPhotoMediaId(), id);
+            imageValidator.requireProgramPhoto(updates.getPhotoMediaId(), existing.getPhotoMediaId());
             if (updates.getPhotoMediaId() != null
                     && !updates.getPhotoMediaId().equals(existing.getPhotoMediaId())) {
                 mediaService.deleteById(existing.getPhotoMediaId());

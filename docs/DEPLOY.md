@@ -341,6 +341,13 @@ should return `429`.
 
 ## 6. Updating and rollback
 
+**Before V39**, take and verify a fresh database and media backup (section 7 or
+9.4 for Coolify). The migration checks school logos and covers, program photos
+and course photos together. If it reports `Duplicate entity image media_id=…`,
+it stops without deleting data. Review every reference to that ID, assign
+distinct media to the affected images and retry the migration. Keep the original
+file while any reference still uses it.
+
 ```bash
 cd meetstudent
 ./scripts/backup.sh                      # always back up first
