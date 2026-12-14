@@ -1,7 +1,7 @@
-- [ ] Mettre en place les tests de bout en bout Playwright
-- [ ] Uniformiser le contrat d’erreur de l’API
+- [x] Mettre en place les tests de bout en bout Playwright
+- [x] Uniformiser le contrat d’erreur de l’API
 - [ ] Éviter la divulgation de l’existence des comptes par email
-- [ ] Éliminer les requêtes N+1 du catalogue des écoles
+- [x] Éliminer les requêtes N+1 du catalogue des écoles
 - [ ] Centraliser la logique transactionnelle de notation
 - [ ] Ignorer les identifiants clients lors de la création
 - [ ] Garantir l’unicité des images d’entités en base

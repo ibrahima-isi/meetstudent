@@ -6,14 +6,14 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 Spec : [p2-backlog](../spec.md), « Implementation Decisions » (harnais e2e) et « Testing Decisions » (bout en bout).
 
-- [ ] Une commande documentée démarre la stack sur des ports libres (pas 4200/4300/8080/5432), avec des identifiants de test générés et jamais affichés
-- [ ] Le parcours fumée passe : login étudiant (web), upload d'un document, approbation par l'admin (back-office)
-- [ ] La commande arrête tous les processus et supprime le conteneur Postgres, même si un parcours échoue
-- [ ] Le parcours échoue bien (rouge vu) si l'API est arrêtée ou si l'approbation ne change pas le statut
-- [ ] Mode d'emploi court ajouté à la doc du dépôt ; aucun job CI requis n'est ajouté ni renommé
+- [x] Une commande documentée démarre la stack sur des ports libres (pas 4200/4300/8080/5432), avec des identifiants de test générés et jamais affichés
+- [x] Le parcours fumée passe : login étudiant (web), upload d'un document, approbation par l'admin (back-office)
+- [x] La commande arrête tous les processus et supprime le conteneur Postgres, même si un parcours échoue
+- [x] Le parcours échoue bien (rouge vu) si l'API est arrêtée ou si l'approbation ne change pas le statut
+- [x] Mode d'emploi court ajouté à la doc du dépôt ; aucun job CI requis n'est ajouté ni renommé
 
 ## Comments

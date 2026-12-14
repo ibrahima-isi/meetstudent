@@ -6,13 +6,13 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 Spec : [p2-backlog](../spec.md), « Implementation Decisions » (catalogue). Mesure de l'audit : 52 requêtes et 23,9 Ko pour 10 écoles × 2 programmes × 2 cours, sans photo.
 
-- [ ] Test d'intégration avec les statistiques Hibernate : le nombre de requêtes de `GET /schools?size=10` est sous un plafond, identique avec 2 et avec 10 écoles, avec et sans photos (rouge vu sur le code actuel)
-- [ ] `averageRate` identique avant et après (école notée, non notée)
-- [ ] La forme JSON consommée par le web et le back-office est inchangée (leurs suites restent vertes)
-- [ ] Une taille de page maximale est fixée ; une taille trop grande est plafonnée ou refusée (testé)
+- [x] Test d'intégration avec les statistiques Hibernate : le nombre de requêtes de `GET /schools?size=10` est sous un plafond, identique avec 2 et avec 10 écoles, avec et sans photos (rouge vu sur le code actuel)
+- [x] `averageRate` identique avant et après (école notée, non notée)
+- [x] La forme JSON consommée par le web et le back-office est inchangée (leurs suites restent vertes)
+- [x] Une taille de page maximale est fixée ; une taille trop grande est plafonnée ou refusée (testé)
 
 ## Comments

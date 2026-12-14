@@ -6,14 +6,14 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 Spec : [p2-backlog](../spec.md), « Implementation Decisions » (contrat d'erreur). À faire avant 03, 05 et 06 de préférence (mêmes contrôleurs, voir « Further Notes »).
 
-- [ ] Chaque 400/404 auparavant vide a un corps conforme ; les codes HTTP ne changent pas
-- [ ] Tests d'intégration sur un échantillon représentatif (programme inconnu sur une note, utilisateur inconnu, école inconnue…) : corps présent et forme exacte
-- [ ] `PATCH /media/{id}/verification` avec `PENDING` → 400 `{status: …}` ; `VERIFIED` et `REJECTED` inchangés
-- [ ] `GET /users/role/STUDENT` = `GET /users/role/ROLE_STUDENT` (admin) ; rôle inconnu → 400 avec corps ; non-admin toujours refusé
-- [ ] Les clients web et back-office qui lisent ces erreurs restent verts
+- [x] Chaque 400/404 auparavant vide a un corps conforme ; les codes HTTP ne changent pas
+- [x] Tests d'intégration sur un échantillon représentatif (programme inconnu sur une note, utilisateur inconnu, école inconnue…) : corps présent et forme exacte
+- [x] `PATCH /media/{id}/verification` avec `PENDING` → 400 `{status: …}` ; `VERIFIED` et `REJECTED` inchangés
+- [x] `GET /users/role/STUDENT` = `GET /users/role/ROLE_STUDENT` (admin) ; rôle inconnu → 400 avec corps ; non-admin toujours refusé
+- [x] Les clients web et back-office qui lisent ces erreurs restent verts
 
 ## Comments
