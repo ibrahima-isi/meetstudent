@@ -2,7 +2,7 @@
 - [x] Uniformiser le contrat d’erreur de l’API
 - [ ] Éviter la divulgation de l’existence des comptes par email
 - [x] Éliminer les requêtes N+1 du catalogue des écoles
-- [ ] Centraliser la logique transactionnelle de notation
+- [x] Centraliser la logique transactionnelle de notation
 - [ ] Ignorer les identifiants clients lors de la création
 - [ ] Garantir l’unicité des images d’entités en base
 - [ ] Nettoyer le code mort et la journalisation
@@ -10,6 +10,6 @@
 - [ ] Synchroniser les jetons du back-office entre onglets
 - [ ] Synchroniser le rafraîchissement de session entre onglets
 - [ ] Permettre la déconnexion avec un ancien refresh token
-- [ ] Activer la CSP bloquante du site web
+- [x] Activer la CSP bloquante du site web
 - [ ] Produire un rapport des médias orphelins et hérités
 - [ ] Actualiser la documentation de l’état du projet

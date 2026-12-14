@@ -6,13 +6,13 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 Spec : [p2-backlog](../spec.md), « Implementation Decisions » (notes). Mieux vaut le faire après 02 (mêmes contrôleurs).
 
-- [ ] Les tests d'intégration existants des trois types de notes restent verts sans modification de leurs attentes
-- [ ] Nouveaux tests sur le service : création, mise à jour, cible inconnue, cible absente (400), course concurrente (409 puis mise à jour)
-- [ ] Étudiant → programme : refusé ; Expert en attente → programme : refusé ; Expert approuvé → programme : accepté
-- [ ] Plus aucune logique d'upsert dans les contrôleurs de notes
+- [x] Les tests d'intégration existants des trois types de notes restent verts sans modification de leurs attentes
+- [x] Nouveaux tests sur le service : création, mise à jour, cible inconnue, cible absente (400), course concurrente (409 puis mise à jour)
+- [x] Étudiant → programme : refusé ; Expert en attente → programme : refusé ; Expert approuvé → programme : accepté
+- [x] Plus aucune logique d'upsert dans les contrôleurs de notes
 
 ## Comments
