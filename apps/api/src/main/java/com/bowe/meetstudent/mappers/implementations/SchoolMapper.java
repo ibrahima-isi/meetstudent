@@ -55,10 +55,9 @@ public class SchoolMapper implements Mapper<School, SchoolDTO> {
         school.setCoverMediaId(schoolDTO.getCoverMediaId());
         if (school.getPrograms() != null) {
             school.getPrograms().forEach(p -> {
+                p.setId(null);
                 p.setSchool(school);
-                if (p.getCourses() != null) {
-                    p.getCourses().forEach(c -> c.setProgram(p));
-                }
+                ProgramMapper.linkNewCourses(p);
             });
         }
         return school;

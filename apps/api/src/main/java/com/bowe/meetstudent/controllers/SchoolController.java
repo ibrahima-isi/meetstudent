@@ -49,6 +49,7 @@ public class SchoolController {
     public ResponseEntity<SchoolDTO> create(@RequestBody @Validated({Default.class, OnCreate.class}) SchoolDTO schoolDTO) {
         try (var ignored = mediaWriteGate.enterWrite()) {
             School school = schoolMapper.toEntity(schoolDTO);
+            school.setId(null);
             var savedSchool = this.schoolService.save(school);
             SchoolDTO savedSchoolDto = schoolMapper.toDTO(savedSchool);
             return new ResponseEntity<>(savedSchoolDto, HttpStatus.CREATED);

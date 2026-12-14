@@ -46,9 +46,15 @@ public class ProgramMapper implements Mapper<Program, ProgramDTO> {
         if (programDTO.getSchoolId() == null) {
             program.setSchool(null);
         }
-        if (program.getCourses() != null) {
-            program.getCourses().forEach(c -> c.setProgram(program));
-        }
+        linkNewCourses(program);
         return program;
+    }
+
+    static void linkNewCourses(Program program) {
+        if (program.getCourses() == null) return;
+        program.getCourses().forEach(course -> {
+            course.setId(null);
+            course.setProgram(program);
+        });
     }
 }

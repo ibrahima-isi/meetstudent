@@ -109,6 +109,7 @@ public class CourseController {
     public ResponseEntity<CourseDTO> create(@RequestBody @Validated({Default.class, OnCreate.class}) CourseDTO courseDTO) {
         try (var ignored = mediaWriteGate.enterWrite()) {
             Course course = courseMapper.toEntity(courseDTO);
+            course.setId(null);
 
             if (courseDTO.getProgramId() != null) {
                 Optional<Program> programOpt = programService.findById(courseDTO.getProgramId());

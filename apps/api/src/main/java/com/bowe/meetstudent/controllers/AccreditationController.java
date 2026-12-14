@@ -43,6 +43,7 @@ public class AccreditationController {
     @ApiResponse(responseCode = "409", description = "Accreditation code already exists")
     public ResponseEntity<AccreditationDTO> create(@RequestBody @Validated({Default.class, OnCreate.class}) AccreditationDTO accreditationDTO) {
         Accreditation accreditation = accreditationMapper.toEntity(accreditationDTO);
+        accreditation.setId(null);
         Accreditation saved = accreditationService.save(accreditation);
         return new ResponseEntity<>(accreditationMapper.toDTO(saved), HttpStatus.CREATED);
     }
@@ -111,6 +112,7 @@ public class AccreditationController {
         }
 
         Accreditation existingAcc = existingOpt.get();
+        accDTO.setId(id);
         modelMapper.map(accDTO, existingAcc);
 
         return new ResponseEntity<>(accreditationMapper.toDTO(accreditationService.save(existingAcc)), HttpStatus.OK);

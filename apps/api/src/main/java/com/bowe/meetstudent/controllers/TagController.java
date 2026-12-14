@@ -37,6 +37,7 @@ public class TagController {
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<TagDTO> create(@RequestBody @Validated TagDTO tagDTO) {
         com.bowe.meetstudent.entities.Tag tag = tagMapper.toEntity(tagDTO);
+        tag.setId(null);
         com.bowe.meetstudent.entities.Tag saved = tagService.save(tag);
         return new ResponseEntity<>(tagMapper.toDTO(saved), HttpStatus.CREATED);
     }
