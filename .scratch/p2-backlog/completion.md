@@ -11,5 +11,5 @@
 - [ ] Synchroniser le rafraîchissement de session entre onglets
 - [ ] Permettre la déconnexion avec un ancien refresh token
 - [x] Activer la CSP bloquante du site web
-- [ ] Produire un rapport des médias orphelins et hérités
+- [x] Produire un rapport des médias orphelins et hérités
 - [ ] Actualiser la documentation de l’état du projet

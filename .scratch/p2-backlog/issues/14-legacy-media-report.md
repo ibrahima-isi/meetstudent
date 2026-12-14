@@ -12,13 +12,13 @@ Rien n'est supprimé : l'admin décide.
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 Spec : [p2-backlog](../spec.md), « Implementation Decisions » (médias hérités).
 
-- [ ] Endpoint admin-only ; non-admin → 403, anonyme → 401
-- [ ] Chaque catégorie de problème est détectée sur un jeu de données préparé, et un média sain n'apparaît pas (tests d'intégration avec de vrais fichiers)
-- [ ] Aucun fichier ni aucune ligne modifiés par l'appel (vérifié)
-- [ ] Réponse paginée ou bornée pour un grand nombre de médias
+- [x] Endpoint admin-only ; non-admin → 403, anonyme → 401
+- [x] Chaque catégorie de problème est détectée sur un jeu de données préparé, et un média sain n'apparaît pas (tests d'intégration avec de vrais fichiers)
+- [x] Aucun fichier ni aucune ligne modifiés par l'appel (vérifié)
+- [x] Réponse paginée ou bornée pour un grand nombre de médias
 
 ## Comments
