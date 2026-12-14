@@ -80,7 +80,7 @@ export class Shell {
   protected readonly theme = inject(ThemeService);
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
-  private readonly user = inject(TokenService).user;
+  private readonly tokens = inject(TokenService);
   private readonly toggleButton = viewChild<ElementRef<HTMLButtonElement>>('menuToggle');
   private readonly sidebar = viewChild<ElementRef<HTMLElement>>('sidebar');
 
@@ -99,7 +99,7 @@ export class Shell {
     { path: '/settings', label: 'Paramètres' },
   ];
   readonly displayName = computed(() => {
-    const u = this.user();
+    const u = this.tokens.user();
     return u ? `${u.firstname} ${u.lastname}` : '';
   });
 
@@ -125,6 +125,6 @@ export class Shell {
 
   logout() {
     this.auth.logout();
-    this.router.navigateByUrl('/login');
+    this.tokens.showLogin(this.router);
   }
 }

@@ -1,6 +1,5 @@
 import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
-import { AuthService } from '@services/auth.service';
 import { TokenService } from '@services/token.service';
 
 /**
@@ -16,7 +15,7 @@ export const adminGuard: CanActivateFn = (_route, state) => {
     return router.createUrlTree(['/login'], { queryParams: { returnUrl: state.url } });
   }
   if (!tokens.isAdmin()) {
-    inject(AuthService).logout();
+    tokens.clear();
     return router.createUrlTree(['/login'], { queryParams: { reason: 'forbidden' } });
   }
   return true;

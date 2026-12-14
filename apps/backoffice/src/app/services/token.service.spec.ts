@@ -40,6 +40,24 @@ describe('TokenService', () => {
     expect(reloaded.isAdmin()).toBeTrue();
   });
 
+  it('adopts the rotated pair and then signs out when another tab clears storage', () => {
+    const tokens = create();
+    tokens.setTokens('a', 'r');
+    tokens.setUser(admin);
+    localStorage.setItem('auth_token', 'new');
+    localStorage.setItem('auth_refresh_token', 'rotated');
+    window.dispatchEvent(new StorageEvent('storage', { storageArea: localStorage, key: 'auth_token' }));
+
+    expect(tokens.token()).toBe('new');
+    expect(tokens.refreshToken()).toBe('rotated');
+    expect(tokens.isAdmin()).toBeTrue();
+
+    localStorage.clear();
+    window.dispatchEvent(new StorageEvent('storage', { storageArea: localStorage }));
+    expect(tokens.isAuthenticated()).toBeFalse();
+    expect(tokens.user()).toBeNull();
+  });
+
   it('is not admin for another role', () => {
     const tokens = create();
     tokens.setUser({ ...admin, role: { name: 'ROLE_STUDENT' } });

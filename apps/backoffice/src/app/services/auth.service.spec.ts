@@ -41,7 +41,11 @@ describe('AuthService', () => {
     expect(req.request.method).toBe('POST');
     expect(req.request.body).toEqual({ username: 'a@x.io', password: 'pw' });
     req.flush({ accessToken: 'acc', refreshToken: 'ref' });
-    backend.expectOne(`${api}/users/email/a%40x.io`).flush({
+    expect(tokens.isAuthenticated()).toBeFalse();
+    expect(localStorage.length).toBe(0);
+    const lookup = backend.expectOne(`${api}/users/email/a%40x.io`);
+    expect(lookup.request.headers.get('Authorization')).toBe('Bearer acc');
+    lookup.flush({
       id: 1, firstname: 'A', lastname: 'B', email: 'a@x.io', role: { name: roleName },
     });
     return { user, error };
@@ -58,11 +62,24 @@ describe('AuthService', () => {
     expect(localStorage.getItem('auth_token')).toBe('acc');
   });
 
+  it('never publishes a late profile over another tab’s login', () => {
+    auth.login('a@x.io', 'pw').subscribe({ next: () => fail('obsolete login'), error: () => undefined });
+    backend.expectOne(`${api}/auth`).flush({ accessToken: 'late', refreshToken: 'late-refresh' });
+    localStorage.setItem('auth_token', 'winner');
+    localStorage.setItem('auth_refresh_token', 'winner-secret');
+    localStorage.setItem('auth_session_id', 'winner-session');
+    backend.expectOne(`${api}/users/email/a%40x.io`).flush({
+      id: 1, firstname: 'A', lastname: 'B', email: 'a@x.io', role: { name: 'ROLE_ADMIN' },
+    });
+    expect(localStorage.getItem('auth_token')).toBe('winner');
+    expect(localStorage.getItem('auth_refresh_token')).toBe('winner-secret');
+  });
+
   it('refuses a non-admin and leaves nothing stored', () => {
     const { error } = loginAs('ROLE_STUDENT');
 
     expect(error).toBeInstanceOf(NotAdminError);
-    backend.expectOne(`${api}/auth/logout`).flush(null, { status: 204, statusText: 'No Content' });
+    backend.expectNone(`${api}/auth/logout`);
     expect(tokens.token()).toBeNull();
     expect(tokens.user()).toBeNull();
     expect(localStorage.length).toBe(0);
@@ -78,6 +95,7 @@ describe('AuthService', () => {
   });
 
   it('refreshToken posts the token and stores the rotated pair', () => {
+    tokens.setTokens('access', 'old');
     auth.refreshToken('old').subscribe();
     const req = backend.expectOne(`${api}/auth/refresh`);
     expect(req.request.body).toEqual({ refreshToken: 'old' });
@@ -106,6 +124,7 @@ describe('AuthService', () => {
 
   it('logout without a refresh token calls nothing', () => {
     auth.logout();
+    expect(tokens.isAuthenticated()).toBeFalse();
     backend.expectNone(`${api}/auth/logout`);
   });
 });

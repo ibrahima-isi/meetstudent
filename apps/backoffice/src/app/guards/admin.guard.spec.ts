@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideZonelessChangeDetection } from '@angular/core';
 import { provideHttpClient } from '@angular/common/http';
-import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ActivatedRouteSnapshot, Router, RouterStateSnapshot, UrlTree, provideRouter } from '@angular/router';
 import { adminGuard } from './admin.guard';
 import { TokenService } from '@services/token.service';
@@ -52,5 +52,6 @@ describe('adminGuard', () => {
 
     expect(router.serializeUrl(result)).toBe('/login?reason=forbidden');
     expect(tokens.isAuthenticated()).toBeFalse();
+    TestBed.inject(HttpTestingController).verify();
   });
 });

@@ -2,7 +2,7 @@ import { HttpErrorResponse, HttpInterceptorFn, HttpRequest } from '@angular/comm
 import { isPlatformBrowser } from '@angular/common';
 import { Injector, PLATFORM_ID, inject } from '@angular/core';
 import { Router } from '@angular/router';
-import { Observable, catchError, finalize, shareReplay, switchMap, throwError } from 'rxjs';
+import { EMPTY, catchError, filter, map, of, switchMap, throwError } from 'rxjs';
 import { API_URL } from '@services/api-config';
 import { AuthService } from '@services/auth.service';
 import { TokenService } from '@services/token.service';
@@ -11,12 +11,8 @@ import { TokenService } from '@services/token.service';
 const isAuthEndpoint = (req: HttpRequest<unknown>, apiUrl: string): boolean =>
   req.url === `${apiUrl}/auth` || req.url.startsWith(`${apiUrl}/auth/`);
 
-/** The refresh in flight, shared so a burst of 401s costs one call. */
-let refresh$: Observable<string> | null = null;
-
-function endSession(auth: AuthService, injector: Injector): void {
-  auth.logout();
-  if (!isPlatformBrowser(injector.get(PLATFORM_ID))) return;
+function endSession(tokens: TokenService, injector: Injector): void {
+  tokens.clear();
   const router = injector.get(Router);
   const onLogin = /^\/login(?:\?|$)/.test(router.url);
   void router.navigate(['/login'], {
@@ -26,8 +22,8 @@ function endSession(auth: AuthService, injector: Injector): void {
 
 /**
  * On a 401, refreshes the access token once (concurrent 401s share that single
- * refresh), retries the original request once with the new token, and logs out
- * if the refresh fails. Must come after `jwtInterceptor` in the chain.
+ * refresh). Only that same session may retry once. A refusal expires it locally.
+ * Must come after `jwtInterceptor` in the chain.
  */
 export const refreshInterceptor: HttpInterceptorFn = (req, next) => {
   // A server render has no browser session or storage to refresh or clear.
@@ -37,41 +33,59 @@ export const refreshInterceptor: HttpInterceptorFn = (req, next) => {
   const apiUrl = inject(API_URL);
   const injector = inject(Injector);
 
+  if (isAuthEndpoint(req, apiUrl)) return next(req);
+  if (tokens.transition()) return EMPTY;
+
+  const sessionId = tokens.sessionId();
+  const sentRefresh = tokens.refreshToken();
+  const active = () => !tokens.transition() && sessionId === tokens.sessionId();
   return next(req).pipe(
     catchError((error: unknown) => {
-      if (!(error instanceof HttpErrorResponse) || error.status !== 401 || isAuthEndpoint(req, apiUrl)) {
+      if (!(error instanceof HttpErrorResponse) || error.status !== 401 || !active()) {
         return throwError(() => error);
       }
 
+      if (!tokens.syncFromStorage()) return throwError(() => error);
       const stored = tokens.refreshToken();
       if (!stored) {
-        if (tokens.token()) endSession(auth, injector);
-        else auth.logout();
+        if (tokens.token()) endSession(tokens, injector);
         return throwError(() => error);
       }
 
-      refresh$ ??= auth.refreshToken(stored).pipe(
-        switchMap((res) => [res.accessToken]),
+      const current = tokens.token();
+      const rotated = current && (stored !== sentRefresh || req.headers.get('Authorization') !== `Bearer ${current}`);
+      const access = rotated ? of(current) : auth.refreshToken(stored).pipe(
+        map((res) => res.accessToken),
         catchError((refreshError: unknown) => {
-          endSession(auth, injector);
+          if (!active() || !tokens.syncFromStorage()) return throwError(() => refreshError);
+          const winner = tokens.token();
+          if (winner && tokens.refreshToken() !== stored) return of(winner);
+          if (refreshError instanceof HttpErrorResponse && [400, 401, 403].includes(refreshError.status)) {
+            endSession(tokens, injector);
+          } else {
+            tokens.interrupted.set(true);
+          }
           return throwError(() => refreshError);
         }),
-        finalize(() => (refresh$ = null)),
-        shareReplay({ bufferSize: 1, refCount: false }),
       );
 
-      return refresh$.pipe(
-        switchMap((accessToken) =>
-          next(req.clone({ setHeaders: { Authorization: `Bearer ${accessToken}` } })).pipe(
+      return access.pipe(
+        switchMap((accessToken) => {
+          if (!active()) return EMPTY;
+          const retryRefresh = tokens.refreshToken();
+          return next(req.clone({ setHeaders: { Authorization: `Bearer ${accessToken}` } })).pipe(
             catchError((retryError: unknown) => {
-              if (retryError instanceof HttpErrorResponse && retryError.status === 401) {
-                endSession(auth, injector);
+              if (retryError instanceof HttpErrorResponse && retryError.status === 401 &&
+                  active() && tokens.syncFromStorage() && tokens.refreshToken() === retryRefresh &&
+                  tokens.token() === accessToken) {
+                endSession(tokens, injector);
               }
               return throwError(() => retryError);
             }),
-          ),
-        ),
+          );
+        }),
       );
     }),
+    filter(active),
   );
 };
