@@ -6,14 +6,14 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 Spec : [p2-backlog](../spec.md), « Implementation Decisions » (images d'entités). V39 est réservé à ce ticket.
 
-- [ ] Migration V39 : index uniques partiels (`IS NOT NULL`) sur `logo_media_id`, `cover_media_id`, `photo_media_id` ; si des doublons existent déjà, la migration échoue avec un message explicite (aucune suppression)
-- [ ] Test `*MigrationPostgresIntegrationTests` : V1→V39 sans doublon passe ; avec un doublon préexistant, échec explicite ; exécuté par la CI
-- [ ] Deux attachements concurrents du même média : un seul réussit, l'autre reçoit 409
-- [ ] Le démarrage avec `ddl-auto: validate` reste vert
-- [ ] Note de déploiement : sauvegarde avant V39 (docs)
+- [x] Migration V39 : index uniques partiels (`IS NOT NULL`) sur `logo_media_id`, `cover_media_id`, `photo_media_id` ; si des doublons existent déjà, la migration échoue avec un message explicite (aucune suppression)
+- [x] Test `*MigrationPostgresIntegrationTests` : V1→V39 sans doublon passe ; avec un doublon préexistant, échec explicite ; exécuté par la CI
+- [x] Deux attachements concurrents du même média : un seul réussit, l'autre reçoit 409
+- [x] Le démarrage avec `ddl-auto: validate` reste vert
+- [x] Note de déploiement : sauvegarde avant V39 (docs)
 
 ## Comments
