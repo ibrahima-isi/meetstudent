@@ -117,16 +117,16 @@
           "annualFee": 40,
           "courses": [
             {
-              "name": "Mathématiques pour l'ingénieur",
-              "description": "Analyse, algèbre linéaire et outils de modélisation."
+              "name": "Sciences de l'éducation",
+              "description": "Didactique, pédagogie et gestion de classe."
             },
             {
-              "name": "Physique appliquée",
-              "description": "Mécanique, thermodynamique et électromagnétisme."
+              "name": "Méthodologie d'encadrement",
+              "description": "Conception de séquences, évaluation et suivi des apprenants."
             },
             {
-              "name": "Bureau d'études et projet technique",
-              "description": "Conception, cahier des charges et prototypage."
+              "name": "Pratique professionnelle",
+              "description": "Mises en situation, stages observés et analyse de pratique."
             }
           ]
         },
@@ -698,16 +698,16 @@
           "annualFee": 80,
           "courses": [
             {
-              "name": "Algorithmique et programmation",
-              "description": "Structures de données, complexité et conception modulaire."
+              "name": "Analyse et algèbre avancées",
+              "description": "Espaces fonctionnels, analyse numérique et structures algébriques."
             },
             {
-              "name": "Développement Web",
-              "description": "Architecture client-serveur, API REST et interfaces réactives."
+              "name": "Probabilités et modélisation",
+              "description": "Processus stochastiques, inférence et modèles appliqués."
             },
             {
-              "name": "Bases de données relationnelles",
-              "description": "Modélisation, langage SQL et optimisation des requêtes."
+              "name": "Calcul scientifique",
+              "description": "Méthodes numériques, optimisation et simulation sur ordinateur."
             }
           ]
         },
@@ -740,16 +740,16 @@
           "annualFee": 80,
           "courses": [
             {
-              "name": "Apprentissage automatique",
-              "description": "Modèles supervisés, non supervisés et évaluation statistique."
+              "name": "Conception graphique et UI",
+              "description": "Direction artistique, design d'interfaces et ergonomie numérique."
             },
             {
-              "name": "Architecture Big Data",
-              "description": "Stockage distribué, pipelines de données et traitement massif."
+              "name": "Production audiovisuelle",
+              "description": "Scénarisation, tournage, montage vidéo et habillage sonore."
             },
             {
-              "name": "Python pour la Data Science",
-              "description": "Manipulation, visualisation et modélisation de jeux de données."
+              "name": "Design interactif et animation",
+              "description": "Motion design, prototypage multimédia et narration interactive."
             }
           ]
         },
@@ -761,16 +761,16 @@
           "annualFee": 80,
           "courses": [
             {
-              "name": "Mathématiques pour l'ingénieur",
-              "description": "Analyse, algèbre linéaire et outils de modélisation."
+              "name": "Chimie organique et analytique",
+              "description": "Synthèse moléculaire, spectroscopie et chromatographie."
             },
             {
-              "name": "Physique appliquée",
-              "description": "Mécanique, thermodynamique et électromagnétisme."
+              "name": "Procédés chimiques industriels",
+              "description": "Génie des réactions, bilans de matière et sécurité des procédés."
             },
             {
-              "name": "Bureau d'études et projet technique",
-              "description": "Conception, cahier des charges et prototypage."
+              "name": "Contrôle qualité en laboratoire",
+              "description": "Normes analytiques, métrologie et validation des méthodes."
             }
           ]
         },
@@ -962,16 +962,16 @@
           "annualFee": 40,
           "courses": [
             {
-              "name": "Apprentissage automatique",
-              "description": "Modèles supervisés, non supervisés et évaluation statistique."
+              "name": "Économie générale",
+              "description": "Microéconomie, macroéconomie et fonctionnement des marchés."
             },
             {
-              "name": "Architecture Big Data",
-              "description": "Stockage distribué, pipelines de données et traitement massif."
+              "name": "Management des organisations",
+              "description": "Stratégie d'entreprise, conduite du changement et leadership."
             },
             {
-              "name": "Python pour la Data Science",
-              "description": "Manipulation, visualisation et modélisation de jeux de données."
+              "name": "Gestion de projet",
+              "description": "Planification, budgétisation et suivi opérationnel."
             }
           ]
         },
@@ -1042,16 +1042,16 @@
           "annualFee": 40,
           "courses": [
             {
-              "name": "Fondamentaux de la discipline",
-              "description": "Notions essentielles, repères théoriques et vocabulaire métier."
+              "name": "Agronomie générale",
+              "description": "Physiologie végétale, pédologie et systèmes de production."
             },
             {
-              "name": "Méthodologie et travaux pratiques",
-              "description": "Études de cas, ateliers dirigés et mise en application."
+              "name": "Gestion durable des ressources",
+              "description": "Écologie appliquée, eau, sols et adaptation climatique."
             },
             {
-              "name": "Projet tutoré",
-              "description": "Travail en équipe encadré autour d'une problématique concrète."
+              "name": "Économie rurale et filières",
+              "description": "Chaînes de valeur agricoles, marchés et développement local."
             }
           ]
         },
@@ -1095,16 +1095,16 @@
           "annualFee": 40,
           "courses": [
             {
-              "name": "Apprentissage automatique",
-              "description": "Modèles supervisés, non supervisés et évaluation statistique."
+              "name": "Économie générale",
+              "description": "Microéconomie, macroéconomie et fonctionnement des marchés."
             },
             {
-              "name": "Architecture Big Data",
-              "description": "Stockage distribué, pipelines de données et traitement massif."
+              "name": "Management des organisations",
+              "description": "Stratégie d'entreprise, conduite du changement et leadership."
             },
             {
-              "name": "Python pour la Data Science",
-              "description": "Manipulation, visualisation et modélisation de jeux de données."
+              "name": "Gestion de projet",
+              "description": "Planification, budgétisation et suivi opérationnel."
             }
           ]
         },
@@ -1188,16 +1188,16 @@
           "annualFee": 40,
           "courses": [
             {
-              "name": "Apprentissage automatique",
-              "description": "Modèles supervisés, non supervisés et évaluation statistique."
+              "name": "Mathématiques pour l'ingénieur",
+              "description": "Analyse, algèbre linéaire et outils de modélisation."
             },
             {
-              "name": "Architecture Big Data",
-              "description": "Stockage distribué, pipelines de données et traitement massif."
+              "name": "Physique appliquée",
+              "description": "Mécanique, thermodynamique et électromagnétisme."
             },
             {
-              "name": "Python pour la Data Science",
-              "description": "Manipulation, visualisation et modélisation de jeux de données."
+              "name": "Bureau d'études et projet technique",
+              "description": "Conception, cahier des charges et prototypage."
             }
           ]
         },
@@ -1208,16 +1208,16 @@
           "annualFee": 40,
           "courses": [
             {
-              "name": "Économie générale",
-              "description": "Microéconomie, macroéconomie et fonctionnement des marchés."
+              "name": "Communication et médias",
+              "description": "Stratégies éditoriales, médias numériques et relations publiques."
             },
             {
-              "name": "Management des organisations",
-              "description": "Stratégie d'entreprise, conduite du changement et leadership."
+              "name": "Production audiovisuelle",
+              "description": "Scénarisation, tournage, montage vidéo et habillage sonore."
             },
             {
-              "name": "Gestion de projet",
-              "description": "Planification, budgétisation et suivi opérationnel."
+              "name": "Stratégie numérique et contenu",
+              "description": "Conception transmédia, réseaux sociaux et mesure d'audience."
             }
           ]
         },
@@ -1281,16 +1281,16 @@
           "annualFee": 40,
           "courses": [
             {
-              "name": "Anatomie et physiologie",
-              "description": "Organisation du corps humain et fonctionnement des grands appareils."
+              "name": "Agronomie générale",
+              "description": "Physiologie végétale, pédologie et systèmes de production."
             },
             {
-              "name": "Santé publique et épidémiologie",
-              "description": "Prévention, indicateurs sanitaires et politiques de santé."
+              "name": "Productions animales et halieutiques",
+              "description": "Zootechnie, aquaculture et gestion durable des filières."
             },
             {
-              "name": "Sémiologie et pratiques cliniques",
-              "description": "Démarche diagnostique, hygiène et protocoles de soins."
+              "name": "Nutrition et sécurité alimentaire",
+              "description": "Qualité nutritionnelle, transformation et politiques alimentaires."
             }
           ]
         }
@@ -1420,16 +1420,16 @@
           "annualFee": 80,
           "courses": [
             {
-              "name": "Apprentissage automatique",
-              "description": "Modèles supervisés, non supervisés et évaluation statistique."
+              "name": "Droit des collectivités locales",
+              "description": "Décentralisation, compétences territoriales et marchés publics."
             },
             {
-              "name": "Architecture Big Data",
-              "description": "Stockage distribué, pipelines de données et traitement massif."
+              "name": "Finances publiques locales",
+              "description": "Budget communal, fiscalité locale et contrôle financier."
             },
             {
-              "name": "Python pour la Data Science",
-              "description": "Manipulation, visualisation et modélisation de jeux de données."
+              "name": "Pilotage de projets territoriaux",
+              "description": "Aménagement, gouvernance locale et évaluation de l'action publique."
             }
           ]
         }
@@ -1700,16 +1700,16 @@
           "annualFee": 45,
           "courses": [
             {
-              "name": "Apprentissage automatique",
-              "description": "Modèles supervisés, non supervisés et évaluation statistique."
+              "name": "Agronomie générale",
+              "description": "Physiologie végétale, pédologie et systèmes de production."
             },
             {
-              "name": "Architecture Big Data",
-              "description": "Stockage distribué, pipelines de données et traitement massif."
+              "name": "Gestion durable des ressources",
+              "description": "Écologie appliquée, eau, sols et adaptation climatique."
             },
             {
-              "name": "Python pour la Data Science",
-              "description": "Manipulation, visualisation et modélisation de jeux de données."
+              "name": "Économie rurale et filières",
+              "description": "Chaînes de valeur agricoles, marchés et développement local."
             }
           ]
         },
@@ -1868,16 +1868,16 @@
           "annualFee": 45,
           "courses": [
             {
-              "name": "Apprentissage automatique",
-              "description": "Modèles supervisés, non supervisés et évaluation statistique."
+              "name": "Gestion de la chaîne logistique",
+              "description": "Approvisionnement, entreposage et optimisation des flux."
             },
             {
-              "name": "Architecture Big Data",
-              "description": "Stockage distribué, pipelines de données et traitement massif."
+              "name": "Économie des transports",
+              "description": "Réseaux ferroviaires, tarification et réglementation du transport."
             },
             {
-              "name": "Python pour la Data Science",
-              "description": "Manipulation, visualisation et modélisation de jeux de données."
+              "name": "Planification et exploitation",
+              "description": "Circulation ferroviaire, sécurité et continuité du service."
             }
           ]
         },
@@ -2106,16 +2106,16 @@
           "annualFee": 1500,
           "courses": [
             {
-              "name": "Économie générale",
-              "description": "Microéconomie, macroéconomie et fonctionnement des marchés."
+              "name": "Algorithmique et programmation",
+              "description": "Structures de données, paradigmes objet et bonnes pratiques de code."
             },
             {
-              "name": "Management des organisations",
-              "description": "Stratégie d'entreprise, conduite du changement et leadership."
+              "name": "Développement Web",
+              "description": "Interfaces réactives, API REST et déploiement d'applications."
             },
             {
-              "name": "Gestion de projet",
-              "description": "Planification, budgétisation et suivi opérationnel."
+              "name": "Bases de données relationnelles",
+              "description": "Modélisation, langage SQL, indexation et transactions."
             }
           ]
         },
@@ -2127,16 +2127,16 @@
           "annualFee": 2200,
           "courses": [
             {
-              "name": "Apprentissage automatique",
-              "description": "Modèles supervisés, non supervisés et évaluation statistique."
+              "name": "Architecture des réseaux",
+              "description": "Protocoles TCP/IP, routage, commutation et réseaux d'opérateurs."
             },
             {
-              "name": "Architecture Big Data",
-              "description": "Stockage distribué, pipelines de données et traitement massif."
+              "name": "Transmission et réseaux mobiles",
+              "description": "Systèmes radio, fibre optique et réseaux haut débit."
             },
             {
-              "name": "Python pour la Data Science",
-              "description": "Manipulation, visualisation et modélisation de jeux de données."
+              "name": "Services et flux multimédias",
+              "description": "Compression audio/vidéo, streaming et qualité de service."
             }
           ]
         },
@@ -2148,16 +2148,16 @@
           "annualFee": 2200,
           "courses": [
             {
-              "name": "Anatomie et physiologie",
-              "description": "Organisation du corps humain et fonctionnement des grands appareils."
+              "name": "Systèmes d'information de santé",
+              "description": "Dossier patient informatisé, télémédecine et architecture hospitalière."
             },
             {
-              "name": "Santé publique et épidémiologie",
-              "description": "Prévention, indicateurs sanitaires et politiques de santé."
+              "name": "Interopérabilité des données",
+              "description": "Standards médicaux HL7/FHIR, codage et échange sécurisé."
             },
             {
-              "name": "Sémiologie et pratiques cliniques",
-              "description": "Démarche diagnostique, hygiène et protocoles de soins."
+              "name": "Sécurité des données de santé",
+              "description": "Confidentialité, conformité réglementaire et gestion des risques."
             }
           ]
         },
@@ -2287,16 +2287,16 @@
           "annualFee": 2200,
           "courses": [
             {
-              "name": "Fondamentaux de la discipline",
-              "description": "Notions essentielles, repères théoriques et vocabulaire métier."
+              "name": "Droit administratif et institutions",
+              "description": "Organisation de l'État, actes administratifs et service public."
             },
             {
-              "name": "Méthodologie et travaux pratiques",
-              "description": "Études de cas, ateliers dirigés et mise en application."
+              "name": "Finances publiques",
+              "description": "Élaboration budgétaire, comptabilité publique et contrôle des dépenses."
             },
             {
-              "name": "Projet tutoré",
-              "description": "Travail en équipe encadré autour d'une problématique concrète."
+              "name": "Gestion des politiques publiques",
+              "description": "Conception, mise en œuvre et évaluation des programmes publics."
             }
           ]
         },
@@ -2434,16 +2434,16 @@
           "annualFee": 1500,
           "courses": [
             {
-              "name": "Apprentissage automatique",
-              "description": "Modèles supervisés, non supervisés et évaluation statistique."
+              "name": "Expression et culture générale",
+              "description": "Analyse critique, rédaction académique et argumentation."
             },
             {
-              "name": "Architecture Big Data",
-              "description": "Stockage distribué, pipelines de données et traitement massif."
+              "name": "Communication et médias",
+              "description": "Stratégies éditoriales, médias numériques et relations publiques."
             },
             {
-              "name": "Python pour la Data Science",
-              "description": "Manipulation, visualisation et modélisation de jeux de données."
+              "name": "Sciences humaines et société",
+              "description": "Approches historiques, sociologiques et culturelles contemporaines."
             }
           ]
         },
@@ -2511,16 +2511,16 @@
           "annualFee": 2200,
           "courses": [
             {
-              "name": "Anatomie et physiologie",
-              "description": "Organisation du corps humain et fonctionnement des grands appareils."
+              "name": "Physique de l'imagerie médicale",
+              "description": "Principes des rayons X, IRM, échographie et médecine nucléaire."
             },
             {
-              "name": "Santé publique et épidémiologie",
-              "description": "Prévention, indicateurs sanitaires et politiques de santé."
+              "name": "Traitement d'images médicales",
+              "description": "Reconstruction, segmentation et qualité diagnostique des images."
             },
             {
-              "name": "Sémiologie et pratiques cliniques",
-              "description": "Démarche diagnostique, hygiène et protocoles de soins."
+              "name": "Radioprotection et qualité",
+              "description": "Dosimétrie, normes de sécurité et contrôle des équipements."
             }
           ]
         },
@@ -2532,16 +2532,16 @@
           "annualFee": 2200,
           "courses": [
             {
-              "name": "Anatomie et physiologie",
-              "description": "Organisation du corps humain et fonctionnement des grands appareils."
+              "name": "Instrumentation biomédicale",
+              "description": "Capteurs physiologiques, dispositifs médicaux et acquisition de signaux."
             },
             {
-              "name": "Santé publique et épidémiologie",
-              "description": "Prévention, indicateurs sanitaires et politiques de santé."
+              "name": "Maintenance des équipements médicaux",
+              "description": "Diagnostic, étalonnage et gestion du parc biomédical hospitalier."
             },
             {
-              "name": "Sémiologie et pratiques cliniques",
-              "description": "Démarche diagnostique, hygiène et protocoles de soins."
+              "name": "Normes et sécurité biomédicale",
+              "description": "Réglementation, gestion des risques cliniques et conformité."
             }
           ]
         },
@@ -2553,16 +2553,16 @@
           "annualFee": 2200,
           "courses": [
             {
-              "name": "Anatomie et physiologie",
-              "description": "Organisation du corps humain et fonctionnement des grands appareils."
+              "name": "Physique des rayonnements",
+              "description": "Interactions rayonnement-matière, radiobiologie et dosimétrie."
             },
             {
-              "name": "Santé publique et épidémiologie",
-              "description": "Prévention, indicateurs sanitaires et politiques de santé."
+              "name": "Imagerie et radiothérapie",
+              "description": "Planification de traitement, étalonnage et assurance qualité."
             },
             {
-              "name": "Sémiologie et pratiques cliniques",
-              "description": "Démarche diagnostique, hygiène et protocoles de soins."
+              "name": "Radioprotection clinique",
+              "description": "Protection des patients et du personnel, réglementation nucléaire."
             }
           ]
         },
@@ -2574,16 +2574,16 @@
           "annualFee": 2200,
           "courses": [
             {
-              "name": "Anatomie et physiologie",
-              "description": "Organisation du corps humain et fonctionnement des grands appareils."
+              "name": "Physique des rayonnements",
+              "description": "Interactions rayonnement-matière, radiobiologie et dosimétrie."
             },
             {
-              "name": "Santé publique et épidémiologie",
-              "description": "Prévention, indicateurs sanitaires et politiques de santé."
+              "name": "Dosimétrie et métrologie",
+              "description": "Mesure d'exposition, détection et surveillance radiologique."
             },
             {
-              "name": "Sémiologie et pratiques cliniques",
-              "description": "Démarche diagnostique, hygiène et protocoles de soins."
+              "name": "Réglementation et sûreté radiologique",
+              "description": "Normes internationales, gestion des déchets et plans d'urgence."
             }
           ]
         },
@@ -2907,16 +2907,16 @@
           "annualFee": 2200,
           "courses": [
             {
-              "name": "Économie générale",
-              "description": "Microéconomie, macroéconomie et fonctionnement des marchés."
+              "name": "Droit international public",
+              "description": "Traités, souveraineté des États et règlement des différends."
             },
             {
-              "name": "Management des organisations",
-              "description": "Stratégie d'entreprise, conduite du changement et leadership."
+              "name": "Géopolitique et diplomatie",
+              "description": "Analyse stratégique, négociation internationale et politique étrangère."
             },
             {
-              "name": "Gestion de projet",
-              "description": "Planification, budgétisation et suivi opérationnel."
+              "name": "Organisations internationales",
+              "description": "Gouvernance multilatérale, intégration régionale et coopération."
             }
           ]
         },
@@ -3084,16 +3084,16 @@
           "annualFee": 25,
           "courses": [
             {
-              "name": "Mathématiques pour l'ingénieur",
-              "description": "Analyse, algèbre linéaire et outils de modélisation."
+              "name": "Mathématiques et sciences physiques",
+              "description": "Calcul appliqué, mécanique, électricité et mesures expérimentales."
             },
             {
-              "name": "Physique appliquée",
-              "description": "Mécanique, thermodynamique et électromagnétisme."
+              "name": "Technologie industrielle",
+              "description": "Lecture de plans, matériaux, automatismes et systèmes techniques."
             },
             {
-              "name": "Bureau d'études et projet technique",
-              "description": "Conception, cahier des charges et prototypage."
+              "name": "Travaux pratiques d'atelier",
+              "description": "Fabrication, essais, sécurité en atelier et projet de fin de cycle."
             }
           ]
         }
@@ -3166,16 +3166,16 @@
           "annualFee": 25,
           "courses": [
             {
-              "name": "Mathématiques pour l'ingénieur",
-              "description": "Analyse, algèbre linéaire et outils de modélisation."
+              "name": "Mathématiques et sciences physiques",
+              "description": "Calcul appliqué, mécanique, électricité et mesures expérimentales."
             },
             {
-              "name": "Physique appliquée",
-              "description": "Mécanique, thermodynamique et électromagnétisme."
+              "name": "Technologie industrielle",
+              "description": "Lecture de plans, matériaux, automatismes et systèmes techniques."
             },
             {
-              "name": "Bureau d'études et projet technique",
-              "description": "Conception, cahier des charges et prototypage."
+              "name": "Travaux pratiques d'atelier",
+              "description": "Fabrication, essais, sécurité en atelier et projet de fin de cycle."
             }
           ]
         },
@@ -3186,16 +3186,16 @@
           "annualFee": 25,
           "courses": [
             {
-              "name": "Fondamentaux de la discipline",
-              "description": "Notions essentielles, repères théoriques et vocabulaire métier."
+              "name": "Économie et organisation",
+              "description": "Fonctionnement des entreprises, marchés et circuit économique."
             },
             {
-              "name": "Méthodologie et travaux pratiques",
-              "description": "Études de cas, ateliers dirigés et mise en application."
+              "name": "Comptabilité de base",
+              "description": "Écritures comptables, bilan, compte de résultat et suivi de trésorerie."
             },
             {
-              "name": "Projet tutoré",
-              "description": "Travail en équipe encadré autour d'une problématique concrète."
+              "name": "Droit et gestion commerciale",
+              "description": "Contrats usuels, gestion administrative et relation client."
             }
           ]
         },
@@ -3206,16 +3206,16 @@
           "annualFee": 25,
           "courses": [
             {
-              "name": "Mathématiques pour l'ingénieur",
-              "description": "Analyse, algèbre linéaire et outils de modélisation."
+              "name": "Mathématiques et sciences physiques",
+              "description": "Calcul appliqué, mécanique, électricité et mesures expérimentales."
             },
             {
-              "name": "Physique appliquée",
-              "description": "Mécanique, thermodynamique et électromagnétisme."
+              "name": "Technologie industrielle",
+              "description": "Lecture de plans, matériaux, automatismes et systèmes techniques."
             },
             {
-              "name": "Bureau d'études et projet technique",
-              "description": "Conception, cahier des charges et prototypage."
+              "name": "Travaux pratiques d'atelier",
+              "description": "Fabrication, essais, sécurité en atelier et projet de fin de cycle."
             }
           ]
         },
@@ -3226,16 +3226,16 @@
           "annualFee": 25,
           "courses": [
             {
-              "name": "Mathématiques pour l'ingénieur",
-              "description": "Analyse, algèbre linéaire et outils de modélisation."
+              "name": "Mathématiques et sciences physiques",
+              "description": "Calcul appliqué, mécanique, électricité et mesures expérimentales."
             },
             {
-              "name": "Physique appliquée",
-              "description": "Mécanique, thermodynamique et électromagnétisme."
+              "name": "Technologie industrielle",
+              "description": "Lecture de plans, matériaux, automatismes et systèmes techniques."
             },
             {
-              "name": "Bureau d'études et projet technique",
-              "description": "Conception, cahier des charges et prototypage."
+              "name": "Travaux pratiques d'atelier",
+              "description": "Fabrication, essais, sécurité en atelier et projet de fin de cycle."
             }
           ]
         }
