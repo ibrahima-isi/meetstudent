@@ -27,6 +27,7 @@ import java.util.ArrayList;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.CyclicBarrier;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
@@ -36,6 +37,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
@@ -192,19 +194,76 @@ class RefreshTokenReuseIntegrationTests {
     }
 
     @Test
+    void logoutWithARotatedSecretEndsOnlyItsSessionEvenDuringTheRefreshGracePeriod() throws Exception {
+        var laptop = login();
+        var phone = login();
+        var rotated = refreshOk(laptop);
+
+        logout(laptop.get("refreshToken").asText());
+
+        accessRefused(rotated);
+        assertThat(refresh(rotated.get("refreshToken").asText()).getResponse().getStatus()).isEqualTo(401);
+        accessAllowed(phone);
+        accessAllowed(refreshOk(phone));
+    }
+
+    @Test
+    void concurrentLogoutsWithAnOlderSecretEndTheSessionEvenIfRotationWinsTheRace() throws Exception {
+        var first = login();
+        var current = refreshOk(refreshOk(first));
+        var go = new CyclicBarrier(3);
+        try (var pool = Executors.newFixedThreadPool(3)) {
+            var logouts = new ArrayList<Future<Void>>();
+            for (int i = 0; i < 2; i++) {
+                logouts.add(pool.submit(() -> {
+                    go.await(10, TimeUnit.SECONDS);
+                    logout(first.get("refreshToken").asText());
+                    return null;
+                }));
+            }
+            var rotation = pool.submit(() -> {
+                go.await(10, TimeUnit.SECONDS);
+                return refresh(current.get("refreshToken").asText());
+            });
+            for (var logout : logouts) logout.get(20, TimeUnit.SECONDS);
+            var response = rotation.get(20, TimeUnit.SECONDS).getResponse();
+            assertThat(response.getStatus()).isIn(200, 401);
+            var latest = response.getStatus() == 200 ? json.readTree(response.getContentAsString()) : current;
+            accessRefused(latest);
+            assertThat(refresh(latest.get("refreshToken").asText()).getResponse().getStatus()).isEqualTo(401);
+        }
+    }
+
+    @Test
+    void logoutWithAnUnknownSecretLeavesTheSessionUsableButStillRequiresASecret() throws Exception {
+        var laptop = login();
+        logout("does-not-exist");
+        http.perform(post("/api/v1/auth/logout").contentType(MediaType.APPLICATION_JSON))
+                .andExpect(status().isBadRequest());
+        http.perform(post("/api/v1/auth/logout").contentType(MediaType.APPLICATION_JSON).content(body(" ")))
+                .andExpect(status().isBadRequest());
+        accessAllowed(laptop);
+        accessAllowed(refreshOk(laptop));
+    }
+
+    @Test
     void logoutWithTheCurrentSecretStillEndsARotatedSessionAndTheOldSecretThenRevokesNothing() throws Exception {
         var laptop = login();
         var phone = login();
         var rotated = refreshOk(laptop);
 
-        http.perform(post("/api/v1/auth/logout").contentType(MediaType.APPLICATION_JSON)
-                        .content(body(rotated.get("refreshToken").asText())))
-                .andExpect(status().isNoContent());
+        logout(rotated.get("refreshToken").asText());
         accessRefused(rotated);
+        assertThat(refresh(rotated.get("refreshToken").asText()).getResponse().getStatus()).isEqualTo(401);
 
         now.set(start.plusSeconds(60));
         assertThat(refresh(laptop.get("refreshToken").asText()).getResponse().getStatus()).isEqualTo(401);
         accessAllowed(refreshOk(phone));
+    }
+
+    private void logout(String secret) throws Exception {
+        http.perform(post("/api/v1/auth/logout").contentType(MediaType.APPLICATION_JSON).content(body(secret)))
+                .andExpect(status().isNoContent()).andExpect(content().string(""));
     }
 
     private JsonNode login() throws Exception {

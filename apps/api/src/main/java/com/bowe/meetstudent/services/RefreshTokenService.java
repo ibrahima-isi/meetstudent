@@ -202,7 +202,10 @@ public class RefreshTokenService {
      */
     @Transactional
     public void logout(String tokenValue) {
-        refreshTokenRepository.findByToken(UserTokenService.hash(tokenValue)).ifPresent(token -> {
+        var hash = UserTokenService.hash(tokenValue);
+        var session = refreshTokenRepository.findByToken(hash)
+                .or(() -> historyRepository.findSessionByTokenHash(hash));
+        session.ifPresent(token -> {
             Integer userId = token.getUser().getId();
             if (userRepository.findByIdForUpdate(userId).isPresent()) {
                 refreshTokenRepository.deleteBySessionIdAndUserId(token.getSessionId(), userId);

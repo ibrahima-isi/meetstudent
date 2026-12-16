@@ -29,7 +29,7 @@ async function signOut(tab, app) {
 }
 
 for (const app of [site, admin]) {
-  test(app.name + ' • une réponse de rotation tardive ne rouvre pas la session fermée', async ({ page, context }) => {
+  test(app.name + ' • une réponse de rotation tardive ne rouvre pas la session fermée', async ({ page, context, request }) => {
     const other = await twoTabs(page, app);
     const waiting = Promise.withResolvers();
     await page.route(app.read, route => route.fulfill(refused), { times: 1 });
@@ -37,6 +37,11 @@ for (const app of [site, admin]) {
     await page.reload();
     const { route, response } = await waiting.promise;
     expect(response.ok()).toBe(true);
+    const { accessToken, refreshToken } = await response.json();
+    const read = () => request.get(new URL('/api/v1/media/mine', response.url()).href, {
+      headers: { Authorization: 'Bearer ' + accessToken },
+    });
+    expect((await read()).status()).toBe(200);
     const closed = context.waitForEvent('response', res => res.url().endsWith('/auth/logout'));
     await signOut(other, app);
     expect((await closed).status()).toBe(204);
@@ -45,6 +50,8 @@ for (const app of [site, admin]) {
     // processing the response before checking both tabs.
     expect((await route.request().response())?.ok()).toBe(true);
     await expect.poll(() => page.evaluate(async () => (await navigator.locks.query()).held.length)).toBe(0);
+    expect((await read()).status()).toBe(401);
+    expect((await request.post(response.url(), { data: { refreshToken } })).status()).toBe(401);
     for (const tab of [page, other]) {
       await expect(tab).toHaveURL(/\/login/);
       expect(await tab.evaluate(key => ['auth_token', key, 'auth_user'].every(k => !localStorage.getItem(k)), app.secret)).toBe(true);
