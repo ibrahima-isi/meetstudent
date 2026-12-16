@@ -391,6 +391,11 @@
     "sortCity": "Sort by city",
     "city": "City",
     "allCities": "All cities",
+    "citiesLoadError": "Could not load cities.",
+    "status": "School status",
+    "allStatuses": "All statuses",
+    "publicStatus": "Public",
+    "privateStatus": "Private",
     "type": "School type",
     "allTypes": "All types",
     "found": {

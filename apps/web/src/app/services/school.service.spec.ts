@@ -159,6 +159,34 @@ describe('SchoolService', () => {
       req.flush(emptyPage);
     });
 
+    it('lists distinct catalogue cities from /schools/cities', () => {
+      let cities: string[] | undefined;
+      service.getCatalogueCities().subscribe((list) => (cities = list));
+      const req = httpMock.expectOne((r) => r.url.endsWith('/schools/cities'));
+      expect(req.request.method).toBe('GET');
+      req.flush(['Dakar', 'Thiès']);
+      expect(cities).toEqual(['Dakar', 'Thiès']);
+    });
+
+    it('accepts an options object on searchSchools and omits blank filters', () => {
+      service.searchSchools({ city: 'Thiès', name: 'zénith', status: 'PUBLIC', page: 1, size: 12, sort: 'name,asc' }).subscribe();
+      const req = httpMock.expectOne((r) => r.url.endsWith('/schools/search'));
+      expect(req.request.params.get('city')).toBe('Thiès');
+      expect(req.request.params.get('name')).toBe('zénith');
+      expect(req.request.params.get('status')).toBe('PUBLIC');
+      expect(req.request.params.get('page')).toBe('1');
+      expect(req.request.params.get('size')).toBe('12');
+      expect(req.request.params.getAll('sort')).toEqual(['name,asc', 'id,asc']);
+      req.flush(emptyPage);
+
+      service.searchSchools({ city: '', name: '', status: 'PRIVATE' }).subscribe();
+      const statusOnly = httpMock.expectOne((r) => r.url.endsWith('/schools/search'));
+      expect(statusOnly.request.params.has('city')).toBeFalse();
+      expect(statusOnly.request.params.has('name')).toBeFalse();
+      expect(statusOnly.request.params.get('status')).toBe('PRIVATE');
+      statusOnly.flush(emptyPage);
+    });
+
     it('searches by name through /name/{name}, encoded, and maps the fields', () => {
       let rating: number | undefined;
       service.searchSchoolsByName('école & co', 0, 12, 'name,asc').subscribe((p) => (rating = p.content[0].rating));
