@@ -3,7 +3,7 @@ import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { catchError, merge, of, Subject, switchMap } from 'rxjs';
 import { CommonModule } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
-import { LucideAngularModule, ArrowLeft, MapPin, Heart, GraduationCap, Clock, Calendar, Users, Book, Star, X } from 'lucide-angular';
+import { LucideAngularModule, ArrowLeft, MapPin, Heart, GraduationCap, Clock, Calendar, Euro, Users, Book, Star, X } from 'lucide-angular';
 import { ImageWithFallbackComponent } from '@shared/components/image-with-fallback/image-with-fallback.component';
 import { StarRatingComponent } from '@shared/components/star-rating/star-rating.component';
 import { ErrorStateComponent } from '@shared/components/error-state/error-state.component';
@@ -78,6 +78,7 @@ export class SchoolDetailPageComponent {
   readonly GraduationCap = GraduationCap;
   readonly Clock = Clock;
   readonly Calendar = Calendar;
+  readonly Euro = Euro;
   readonly Users = Users;
   readonly Book = Book;
   readonly Star = Star;
@@ -165,6 +166,15 @@ export class SchoolDetailPageComponent {
   }
 
   protected readonly roundRating = roundRating;
+
+  /** Euro amount in the format of the language being read. */
+  protected fee(amount: number): string {
+    return new Intl.NumberFormat(this.locale.active(), {
+      style: 'currency',
+      currency: 'EUR',
+      minimumFractionDigits: Number.isInteger(amount) ? 0 : 2,
+    }).format(amount);
+  }
 
   /** Known to be full: the administrator declared 0 seats. Unknown seats are not full. */
   protected isFull(programme: Program): boolean {
