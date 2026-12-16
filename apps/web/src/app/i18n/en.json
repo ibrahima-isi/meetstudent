@@ -759,6 +759,8 @@
       "BULLETIN": "School report",
       "PRESENTATION_VIDEO": "Presentation video"
     },
+    "chooseFile": "Choose a file",
+    "uploadHint": "PDF, image or video (10 MB max)",
     "uploading": "Uploading...",
     "errors": {
       "empty": "This file is empty.",
