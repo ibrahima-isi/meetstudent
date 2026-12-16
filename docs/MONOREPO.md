@@ -43,6 +43,29 @@ when the database itself should be reset.
 Each app keeps its own build, dependencies and agent instructions. There is no
 root package manager: always run build commands from inside `apps/<app>`.
 
+## Native Playwright smoke test
+
+With Docker running, JDK 21, Node 22.12+ or 24, npm and Google Chrome installed,
+run `./e2e/run.sh` from the repository root. It installs locked dependencies,
+builds the production API jar and both Angular apps, then runs the student
+upload and administrator approval journey in Chrome. Allow the command to
+finish before using those build directories for another task.
+
+The harness uses a disposable PostgreSQL 18 container and native services on
+loopback ports assigned at runtime. It generates credentials, uses temporary
+disk storage and removes the stack and test output even on a failed test.
+No `.env` or CI changes are needed. Add `*.spec.mjs` journeys in `e2e/` using
+[the shared login helpers](../e2e/fixtures.mjs). Run one with
+`./e2e/run.sh moderation.spec.mjs`.
+
+The command also checks credential redaction against a real Playwright failure
+and checks the development CSP on SSR and client-rendered pages with a temporary
+`ng serve`. Run those checks separately with
+`node --test e2e/credentials.test.mjs e2e/dev-csp.test.mjs` after installing the
+locked dependencies in `e2e/` and `apps/web/`.
+The launcher disables `DEBUG` and `PWDEBUG` for Playwright and filters both output
+streams, including URL-encoded test identifiers.
+
 ## How each subtree was added
 
 Values below are read from the `git-subtree-*` trailers on the merge commits,

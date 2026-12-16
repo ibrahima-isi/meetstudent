@@ -2,12 +2,9 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-## Project Overview
-
 ## Workflow
 
-Branch policy, worktrees and PR rules are in `../../CLAUDE.md`: backend work starts from an up-to-date `dev` and its PR targets `dev`.
-
+Follow [GitHub Flow](../../AGENTS.md) and the [shared working agreement](../../CLAUDE.md). Start from the latest `origin/main` in an isolated worktree. Authorized PRs target `main`.
 
 ## Commands
 
@@ -58,17 +55,16 @@ Dependency injection is by constructor via Lombok `@RequiredArgsConstructor`. Pr
 
 ### Database & migrations
 
-- PostgreSQL in dev/prod (profiles: `application.yml`, `application-docker.yml`, `application-prod.yml`); H2 in tests.
+- PostgreSQL in dev/prod. Most integration tests use H2. CI also runs migration tests against PostgreSQL and S3 tests against MinIO (see the [CI environment](../../.github/workflows/ci.yml)).
 - All schema changes go through Flyway SQL files in `src/main/resources/db/migration`, named `V<Version>__<Description>.sql`.
 - **H2 compatibility:** never use `@Column(columnDefinition = "text[]")` — it breaks H2. Use `@JdbcTypeCode(java.sql.Types.ARRAY)` on `List<String>` fields instead.
-- Media files (logos, diplomas, videos) live in `uploads/`; `MediaService` deletes files from disk when the owning entity is deleted or the file is replaced.
 
 ### Media & documents
 
 Personal documents (diplomas, certificates, bulletins, presentation videos) are modeled by the `Media` entity (one row per stored file) with category-derived visibility and a verification status — they are **not** stored as string fields on `UserEntity` anymore.
 
-- **Storage split:** public files (`SCHOOL_LOGO`, `SCHOOL_COVER`, `USER_PHOTO`) go under `uploads/public/` and are served statically (`/uploads/public/**`); private files (personal documents) go under `storage/private/` (`file.private-dir`), are **never** mapped statically, and are reachable only through `GET /api/v1/media/{id}` with an owner-or-admin check. Configure both via `file.upload-dir` / `file.private-dir`.
-- **Service split:** `MediaStorageService` does low-level file I/O (atomic write via `.tmp` + `ATOMIC_MOVE`, load, delete, anti-traversal); `MediaService` does orchestration — role-gated upload, idempotency (`Idempotency-Key` header, deduped on `(ownerId, idempotencyKey)`), download authorization, moderation, and delete.
+- **Storage.** `MediaStorage` handles stable `public/` and `private/` keys through `DiskMediaStorage` (default) or `S3MediaStorage`. Read [configuration](docs/production.md#media-storage) and the [migration and rollback guide](../../docs/MEDIA_MIGRATION.md) before switching providers.
+- **Access.** `PublicMediaController` serves `/uploads/public/**`. Private downloads require an owner or administrator at `GET /api/v1/media/{id}`. `MediaService` handles upload idempotency per owner (`Idempotency-Key`), moderation and deletion. For replacements and deletions, remove the old file only after commit.
 - **Categories & roles:** `MediaCategory` carries `getVisibility()`, `isModerated()`, `getAllowedUploadRoles()`, `isPersonalDocument()`. Personal documents are uploadable by `ROLE_STUDENT`/`ROLE_EXPERT`/`ROLE_ADMIN`; school media is `ROLE_ADMIN`-only; user photo is any authenticated role.
 - **Upload limits, entity images, moderation, endpoints, migrations:** see "Media details" in `docs/reference.md`.
 
@@ -90,7 +86,7 @@ The behaviour every client must respect (status codes, PATCH-like `PUT`, limits,
 
 Tests live in `src/test/java/com/bowe/meetstudent/` split into `unit/` (Mockito) and `integration/` (MockMvc + H2).
 
-- Test config (`src/test/resources/application.yml`) disables Flyway and uses `ddl-auto: create-drop` with H2 in `MODE=PostgreSQL`.
+- Test config (`src/test/resources/application-test.yml`) disables Flyway and uses `ddl-auto: create-drop` with H2 in `MODE=PostgreSQL`.
 - **Isolation without restarting Spring:** a test class that needs an empty database for every test declares `@ExtendWith(ResetStateExtension.class)` (after `@SpringBootTest`, `support/`): before and after each test it truncates every H2 table with `RESTART IDENTITY` and forgets the in-memory rate limiters, so the cached context is reused. Do not use `@DirtiesContext(AFTER_EACH_TEST_METHOD)`: each use rebuilt the context for every test and made the suite take 6-7 minutes in CI.
 - **Authentication in tests:** do NOT use `jwt().authorities(...)` from `SecurityMockMvcRequestPostProcessors` — the generic principal causes a `ClassCastException` against the custom `UserPrincipal`. Use `TestDataUtil.mockUser(String role)`, which builds a `UserPrincipalAuthenticationToken` with a valid `UserPrincipal`.
 - Integration tests must use the full versioned path (`/api/v1/schools`, not `/api/schools`).

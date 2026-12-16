@@ -104,9 +104,8 @@ static_tests() {
 # --- static: Content-Security-Policy -------------------------------------------
 #
 # Back office: enforcing, rendered at container start by apps/backoffice/docker/40-write-config.sh
-# from BO_API_URL and the inline scripts of its index.html. Web SSR: Report-Only, written in the
-# proxy files (hashes of the inline scripts of apps/web/src/index.html). Both proxy variants, the
-# Coolify dynamic file and the labels of compose.prod.yml, must carry the same values.
+# from BO_API_URL and the inline scripts of its index.html. Web SSR owns its per-response nonce.
+# Neither proxy may overwrite these policies.
 
 DYNAMIC_FILE="$ROOT/infra/coolify/proxy/dynamic/meetstudent.yaml"
 PROD_FILE="$ROOT/compose.prod.yml"
@@ -138,7 +137,7 @@ bo_refuses() { ! bo_policy "$1" "$2" >/dev/null; }
 
 csp_tests() {
   echo "static: Content-Security-Policy"
-  local bo_index="$ROOT/apps/backoffice/src/index.html" web_index="$ROOT/apps/web/src/index.html"
+  local bo_index="$ROOT/apps/backoffice/src/index.html"
   local dyn prod
   dyn() { yq -r "$1" "$DYNAMIC_FILE"; }
   prod() { docker compose -f "$PROD_FILE" config --format json 2>/dev/null | jq -r "$1"; }
@@ -195,20 +194,12 @@ csp_tests() {
       grep -qF "script-src 'self' $(inline_script_hashes "$built" | head -1);" <<<"$(bo_policy "$built" /api/v1 || true)"
   fi
 
-  # -- web SSR: Report-Only, hashes written in the proxy files
-  local web_hashes web_policy
-  web_hashes=$(inline_script_hashes "$web_index")
-  web_policy=$(dyn '.http.middlewares."sec-web".headers.customResponseHeaders."Content-Security-Policy-Report-Only"')
-  check "web: the proxy sends Content-Security-Policy-Report-Only on the web router" \
-    grep -q "^default-src 'self'; script-src 'self' " <<<"$web_policy"
-  check "web: both inline scripts of index.html (theme, session marker) are hashed in the policy" \
-    bash -c 'while read -r h; do grep -qF "$h" <<<"$0" || exit 1; done <<<"$1"; [ "$(wc -l <<<"$1" | tr -d " ")" = 2 ]' "$web_policy" "$web_hashes"
-  check "web: the inline onload handler Angular adds to its stylesheet link is allowed by hash, not by 'unsafe-inline' in script-src" \
-    bash -c 'grep -qF "script-src-attr '"'"'unsafe-hashes'"'"' '"'"'sha256-MhtPZXr7+LpJUY5qtMutB+qWfQtMaPccfe7QXtCcEYc='"'"'" <<<"$0" && ! grep -qE "script-src [^;]*unsafe-inline" <<<"$0"' "$web_policy"
-  check "web: it stays Report-Only, nothing enforced beyond frame-ancestors" \
-    test "$(dyn '.http.middlewares."sec-web".headers.contentSecurityPolicy')" = "frame-ancestors 'none'"
-  check "web: same origin only (connect-src 'self'), object-src 'none'" \
-    bash -c 'grep -qF "connect-src '"'"'self'"'"';" <<<"$0" && grep -qF "object-src '"'"'none'"'"'" <<<"$0"' "$web_policy"
+  # Compare both variants with the common security headers, including
+  # their values, and forbid additional headers such as a second policy.
+  local expected_web
+  expected_web=$(yq -o=json '.http.middlewares.sec.headers | del(.contentSecurityPolicy)' "$DYNAMIC_FILE" | jq -Sc 'map_values(tostring)')
+  check "Coolify: sec-web keeps the common headers without overriding the SSR policy" \
+    test "$(yq -o=json '.http.middlewares."sec-web".headers' "$DYNAMIC_FILE" | jq -Sc 'map_values(tostring)')" = "$expected_web"
 
   # -- the proxy files
   check "proxy: the API middleware sec keeps frame-ancestors only (JSON needs no page policy)" \
@@ -253,8 +244,8 @@ csp_tests() {
     test "$(prod '.services | map(.labels // {}) | add | ."traefik.http.middlewares.sec-uploads.headers.contentSecurityPolicy"')" = "$uploads_policy"
   check "compose.prod.yml: sec-uploads carries the same security headers as sec" \
     test "$(prod '.services | map(.labels // {}) | add | to_entries | map(select(.key | startswith("traefik.http.middlewares.sec-uploads.headers.")) | select(.key | endswith("contentSecurityPolicy") | not) | {k: (.key | split(".")[-1]), v: .value}) | sort_by(.k)')" = "$(prod '.services | map(.labels // {}) | add | to_entries | map(select(.key | startswith("traefik.http.middlewares.sec.headers.")) | select(.key | endswith("contentSecurityPolicy") | not) | {k: (.key | split(".")[-1]), v: .value}) | sort_by(.k)')"
-  check "compose.prod.yml: the web Report-Only policy is the Coolify file's, byte for byte (and not empty)" \
-    test -n "$web_policy" -a "$(prod '.services | map(.labels // {}) | add | ."traefik.http.middlewares.sec-web.headers.customresponseheaders.Content-Security-Policy-Report-Only"')" = "$web_policy"
+  check "compose.prod.yml: sec-web keeps the same common headers without overriding the SSR policy" \
+    test "$(prod '.services | map(.labels // {}) | add | with_entries(select(.key | startswith("traefik.http.middlewares.sec-web.headers.")) | .key |= split(".")[-1])' | jq -Sc .)" = "$expected_web"
   check "compose.prod.yml: sec-bo carries no CSP label" \
     test "$(prod '.services | map(.labels // {}) | add | keys | map(select(startswith("traefik.http.middlewares.sec-bo.headers.contentsecuritypolicy"))) | length')" = 0
 }

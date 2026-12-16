@@ -2,6 +2,7 @@ package com.bowe.meetstudent.controllers;
 
 import com.bowe.meetstudent.dto.SchoolDTO;
 import com.bowe.meetstudent.entities.School;
+import com.bowe.meetstudent.exceptions.ResourceNotFoundException;
 import com.bowe.meetstudent.mappers.implementations.SchoolMapper;
 import com.bowe.meetstudent.services.MediaWriteGate;
 import com.bowe.meetstudent.services.SchoolRateService;
@@ -49,6 +50,7 @@ public class SchoolController {
     public ResponseEntity<SchoolDTO> create(@RequestBody @Validated({Default.class, OnCreate.class}) SchoolDTO schoolDTO) {
         try (var ignored = mediaWriteGate.enterWrite()) {
             School school = schoolMapper.toEntity(schoolDTO);
+            school.setId(null);
             var savedSchool = this.schoolService.save(school);
             SchoolDTO savedSchoolDto = schoolMapper.toDTO(savedSchool);
             return new ResponseEntity<>(savedSchoolDto, HttpStatus.CREATED);
@@ -64,20 +66,13 @@ public class SchoolController {
             @ParameterObject @SortDefault(sort = {"name", "id"}) Pageable pageable) {
         SORTABLE.check(pageable);
 
-        Page<School> schoolPage;
         if ("most".equalsIgnoreCase(sortRate)) {
-            schoolPage = schoolService.findAllOrderByRateDesc(pageable);
-        } else if ("less".equalsIgnoreCase(sortRate)) {
-            schoolPage = schoolService.findAllOrderByRateAsc(pageable);
-        } else {
-            schoolPage = schoolService.findAll(pageable);
+            return schoolService.findAllOrderByRateDesc(pageable).map(schoolMapper::toDTO);
         }
-
-        return schoolPage.map(school -> {
-            SchoolDTO dto = schoolMapper.toDTO(school);
-            dto.setAverageRate(schoolRateService.getAverageNoteBySchoolId(school.getId()));
-            return dto;
-        });
+        if ("less".equalsIgnoreCase(sortRate)) {
+            return schoolService.findAllOrderByRateAsc(pageable).map(schoolMapper::toDTO);
+        }
+        return schoolService.findAll(pageable).map(schoolMapper::toDTO);
     }
 
     @GetMapping(path = "/{id}")
@@ -92,7 +87,7 @@ public class SchoolController {
                     schoolDTO.setAverageRate(schoolRateService.getAverageNoteBySchoolId(school.getId()));
                     return new ResponseEntity<>(schoolDTO, HttpStatus.OK);
                 })
-                .orElse(new ResponseEntity<>(HttpStatus.NOT_FOUND));
+                .orElseThrow(() -> new ResourceNotFoundException("School not found"));
     }
 
     @GetMapping(path = "/name/{name}")
@@ -104,11 +99,7 @@ public class SchoolController {
         SORTABLE.check(pageable);
         return this.schoolService
                 .getSchoolByName(name, pageable)
-                .map(school -> {
-                    SchoolDTO dto = schoolMapper.toDTO(school);
-                    dto.setAverageRate(schoolRateService.getAverageNoteBySchoolId(school.getId()));
-                    return dto;
-                });
+                .map(schoolMapper::toDTO);
     }
 
     @GetMapping(path = "/address/{city}")
@@ -119,11 +110,7 @@ public class SchoolController {
         @ParameterObject Pageable pageable){
         SORTABLE.check(pageable);
         return this.schoolService.findSchoolByCity(city, pageable)
-                .map(school -> {
-                    SchoolDTO dto = schoolMapper.toDTO(school);
-                    dto.setAverageRate(schoolRateService.getAverageNoteBySchoolId(school.getId()));
-                    return dto;
-                });
+                .map(schoolMapper::toDTO);
     }
 
     @GetMapping(path = "/address/country/{country}")
@@ -134,11 +121,7 @@ public class SchoolController {
         @ParameterObject Pageable pageable){
         SORTABLE.check(pageable);
         return this.schoolService.findSchoolByCountry(country, pageable)
-                .map(school -> {
-                    SchoolDTO dto = schoolMapper.toDTO(school);
-                    dto.setAverageRate(schoolRateService.getAverageNoteBySchoolId(school.getId()));
-                    return dto;
-                });
+                .map(schoolMapper::toDTO);
     }
 
     @GetMapping(path = "/cities")
@@ -166,11 +149,7 @@ public class SchoolController {
 
         var criteria = new SchoolService.SearchCriteria(city, country, program, tag, name, status);
         return this.schoolService.searchSchools(criteria, pageable)
-                .map(school -> {
-                    SchoolDTO dto = schoolMapper.toDTO(school);
-                    dto.setAverageRate(schoolRateService.getAverageNoteBySchoolId(school.getId()));
-                    return dto;
-                });
+                .map(schoolMapper::toDTO);
     }
 
     @PutMapping(path = "/{id}")
@@ -218,7 +197,7 @@ public class SchoolController {
                 SchoolDTO dto = schoolMapper.toDTO(toDelete);
                 this.schoolService.delete(toDelete.getId());
                 return new ResponseEntity<>(dto, HttpStatus.OK);
-            }).orElse(new ResponseEntity<>(HttpStatus.NOT_FOUND));
+            }).orElseThrow(() -> new ResourceNotFoundException("School not found"));
         }
     }
 }

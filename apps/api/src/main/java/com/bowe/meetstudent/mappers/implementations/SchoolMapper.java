@@ -1,12 +1,16 @@
 package com.bowe.meetstudent.mappers.implementations;
 
+import com.bowe.meetstudent.dto.MediaDTO;
 import com.bowe.meetstudent.dto.SchoolDTO;
 import com.bowe.meetstudent.entities.School;
 import com.bowe.meetstudent.mappers.Mapper;
 import com.bowe.meetstudent.services.MediaService;
+import com.bowe.meetstudent.services.SchoolService.CatalogueEntry;
 import lombok.RequiredArgsConstructor;
 import org.modelmapper.ModelMapper;
 import org.springframework.stereotype.Component;
+
+import java.util.function.Function;
 
 @Component
 @RequiredArgsConstructor
@@ -19,14 +23,27 @@ public class SchoolMapper implements Mapper<School, SchoolDTO> {
 
     @Override
     public SchoolDTO toDTO(School school) {
+        return toDTO(school, id -> mediaService.findById(id).map(mediaMapper::toDTO).orElse(null));
+    }
+
+    public SchoolDTO toDTO(CatalogueEntry entry) {
+        var dto = toDTO(entry.school(), id -> {
+            var media = entry.images().get(id);
+            return media == null ? null : mediaMapper.toDTO(media);
+        });
+        dto.setAverageRate(entry.averageRate());
+        return dto;
+    }
+
+    private SchoolDTO toDTO(School school, Function<Integer, MediaDTO> image) {
         SchoolDTO dto = modelMapper.map(school, SchoolDTO.class);
         dto.setLogoMediaId(school.getLogoMediaId());
         dto.setCoverMediaId(school.getCoverMediaId());
-        dto.setLogo(mediaService.findById(school.getLogoMediaId()).map(mediaMapper::toDTO).orElse(null));
-        dto.setCover(mediaService.findById(school.getCoverMediaId()).map(mediaMapper::toDTO).orElse(null));
+        dto.setLogo(image.apply(school.getLogoMediaId()));
+        dto.setCover(image.apply(school.getCoverMediaId()));
         // ModelMapper only builds a stub photo (id) for nested programs; map them fully.
         if (school.getPrograms() != null) {
-            dto.setPrograms(school.getPrograms().stream().map(programMapper::toDTO).toList());
+            dto.setPrograms(school.getPrograms().stream().map(program -> programMapper.toDTO(program, image)).toList());
         }
         return dto;
     }
@@ -38,10 +55,9 @@ public class SchoolMapper implements Mapper<School, SchoolDTO> {
         school.setCoverMediaId(schoolDTO.getCoverMediaId());
         if (school.getPrograms() != null) {
             school.getPrograms().forEach(p -> {
+                p.setId(null);
                 p.setSchool(school);
-                if (p.getCourses() != null) {
-                    p.getCourses().forEach(c -> c.setProgram(p));
-                }
+                ProgramMapper.linkNewCourses(p);
             });
         }
         return school;

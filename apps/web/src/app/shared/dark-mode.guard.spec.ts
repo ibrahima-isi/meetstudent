@@ -372,19 +372,10 @@ describe('dark mode: no light-only palette classes', () => {
       detailSetup(() => spyOn(TestBed.inject(SchoolService), 'getSchool').and.returnValue(throwError(() => new Error('x')))),
     ],
     [
-      'school detail with programmes loading',
+      'school detail with no programmes',
       SchoolDetailPageComponent,
       detailSetup(() => {
         spyOn(TestBed.inject(SchoolService), 'getSchool').and.returnValue(of({ ...detailedSchool, programs: [] }) as never);
-        spyOn(TestBed.inject(ProgramService), 'getPrograms').and.returnValue(NEVER);
-      }),
-    ],
-    [
-      'school detail with programmes error',
-      SchoolDetailPageComponent,
-      detailSetup(() => {
-        spyOn(TestBed.inject(SchoolService), 'getSchool').and.returnValue(of({ ...detailedSchool, programs: [] }) as never);
-        spyOn(TestBed.inject(ProgramService), 'getPrograms').and.returnValue(throwError(() => new Error('x')));
       }),
     ],
     [

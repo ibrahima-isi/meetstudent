@@ -129,7 +129,7 @@ class CourseServiceTest {
         Course updates = Course.builder().photoMediaId(20).build();
         Mockito.when(courseRepository.findById(1)).thenReturn(Optional.of(course));
         Mockito.doThrow(new com.bowe.meetstudent.exceptions.FieldValidationException("photoMediaId", "no"))
-                .when(imageValidator).requireCoursePhoto(20, 10, 1);
+                .when(imageValidator).requireCoursePhoto(20, 10);
 
         assertThrows(com.bowe.meetstudent.exceptions.FieldValidationException.class, () -> courseService.patch(1, updates));
 
@@ -142,7 +142,7 @@ class CourseServiceTest {
     void testSaveRefusedPhotoDoesNotSave() {
         Course created = Course.builder().name("C").photoMediaId(2).build();
         Mockito.doThrow(new com.bowe.meetstudent.exceptions.FieldValidationException("photoMediaId", "no"))
-                .when(imageValidator).requireCoursePhoto(2, null, null);
+                .when(imageValidator).requireCoursePhoto(2, null);
 
         assertThrows(com.bowe.meetstudent.exceptions.FieldValidationException.class, () -> courseService.save(created));
 

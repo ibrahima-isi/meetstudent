@@ -10,6 +10,8 @@ import com.bowe.meetstudent.entities.Program;
 import com.bowe.meetstudent.entities.Role;
 import com.bowe.meetstudent.entities.UserEntity;
 import com.bowe.meetstudent.entities.enums.ExpertStatus;
+import com.bowe.meetstudent.exceptions.FieldValidationException;
+import com.bowe.meetstudent.exceptions.ResourceNotFoundException;
 import com.bowe.meetstudent.exceptions.TooManyRequestsException;
 import com.bowe.meetstudent.mail.EmailType;
 import com.bowe.meetstudent.mail.ExpertEmailRequested;
@@ -125,35 +127,53 @@ public class UserController {
         return user.map( foundUser ->{
             UserDTO dto = this.userMapper.toDTO(foundUser);
             return new ResponseEntity<>(dto, HttpStatus.OK);
-        }).orElse(new ResponseEntity<>(HttpStatus.NOT_FOUND));
+        }).orElseThrow(() -> new ResourceNotFoundException("User not found"));
+    }
+
+    @GetMapping(path = "/email")
+    @Operation(summary = "Get a user by email, including addresses with a literal percent sign")
+    @ApiResponse(responseCode = "400", description = "Missing email address")
+    @ApiResponse(responseCode = "200", description = "Owner or administrator reads the profile")
+    @ApiResponse(responseCode = "403", description = "Non-admin requested another address, registered or not")
+    @ApiResponse(responseCode = "404", description = "Unknown address (administrators only)")
+    public ResponseEntity<UserDTO> findByEmailQuery(
+            @AuthenticationPrincipal UserPrincipal principal,
+            @Parameter(required = true) @RequestParam(defaultValue = "") String email) {
+        if (email.isBlank()) {
+            throw new FieldValidationException("email", "Email is required");
+        }
+        return findByEmail(principal, email);
     }
 
     @GetMapping(path = "/email/{email}")
     @Operation(summary = "Get a user by email", description = "Retrieves user details using their unique email address.")
+    @ApiResponse(responseCode = "200", description = "Owner or administrator reads the profile")
+    @ApiResponse(responseCode = "403", description = "Non-admin requested another address, registered or not")
+    @ApiResponse(responseCode = "404", description = "Unknown address (administrators only)")
     public ResponseEntity<UserDTO> findByEmail(
             @AuthenticationPrincipal UserPrincipal principal,
             @Parameter(description = "Email of the user to retrieve") @PathVariable String email) {
-        
-        Optional<UserEntity> user = this.userService.getUserByEmail(email);
-        if (user.isPresent()) {
-            checkOwnershipOrAdmin(principal, user.get().getId());
-            return new ResponseEntity<>(this.userMapper.toDTO(user.get()), HttpStatus.OK);
-        }
-        return new ResponseEntity<>(HttpStatus.NOT_FOUND);
+
+        // Only admins can look up arbitrary addresses. For everyone else, read only their own row.
+        var user = isAdmin(principal)
+                ? userService.getUserByEmail(email).orElseThrow(() -> new ResourceNotFoundException("User not found"))
+                : userService.getUserById(principal.getId())
+                        .filter(owner -> email.equalsIgnoreCase(owner.getEmail()))
+                        .orElseThrow(() -> new AccessDeniedException("You can only access or modify your own profile."));
+        return ResponseEntity.ok(userMapper.toDTO(user));
     }
 
     @GetMapping(path = "/role/{role}")
     @PreAuthorize("hasRole('ADMIN')")
     @Operation(summary = "Get users by role name (admin only)", description = "Retrieves a list of all users assigned to a specific role (e.g., STUDENT). Restricted to administrators.")
     @ApiResponse(responseCode = "403", description = "Caller is not an administrator")
+    @ApiResponse(responseCode = "400", description = "Unknown role")
     public ResponseEntity<List<UserDTO>> findByRole(
-            @Parameter(description = "Name of the role (e.g., STUDENT)") @PathVariable String role) {
-        Optional<Role> roleOptional = roleService.findRoleByName(role.toUpperCase());
-        if (roleOptional.isEmpty()) {
-            return ResponseEntity.badRequest().build();
-        }
+            @Parameter(description = "Role name, case-insensitive (STUDENT or ROLE_STUDENT)") @PathVariable String role) {
+        Role requestedRole = roleService.findRoleByName(role)
+                .orElseThrow(() -> new FieldValidationException("role", "Unknown role"));
         List<UserDTO> userDTOS = this.userService
-                .getUsersByRole(roleOptional.get())
+                .getUsersByRole(requestedRole)
                 .stream()
                 .map(userMapper::toDTO)
                 .toList();
@@ -198,11 +218,9 @@ public class UserController {
             @Parameter(description = "ID of the user") @PathVariable int id,
             @RequestBody @Validated AdminUpdateUserRoleRequest request) {
 
-        Optional<Role> role = roleService.findRoleById(request.getRoleId());
-        if (role.isEmpty()) {
-            return ResponseEntity.badRequest().build();
-        }
-        UserEntity updates = UserEntity.builder().role(role.get()).build();
+        Role role = roleService.findRoleById(request.getRoleId())
+                .orElseThrow(() -> new FieldValidationException("roleId", "Unknown role"));
+        UserEntity updates = UserEntity.builder().role(role).build();
         UserEntity saved = this.userService.patchAsAdmin(id, updates, encoder);
         return ResponseEntity.ok(userMapper.toDTO(saved));
     }

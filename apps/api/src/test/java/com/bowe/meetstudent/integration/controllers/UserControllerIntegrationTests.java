@@ -307,6 +307,53 @@ class UserControllerIntegrationTests {
     }
 
     @Test
+    void adminCanListStudentsByRoleWithOrWithoutPrefixIgnoringCase() throws Exception {
+        var student = wishlistUser("ROLE_STUDENT", "student@example.org");
+        wishlistUser("ROLE_EXPERT", "teacher@example.org");
+
+        for (String role : List.of("ROLE_STUDENT", "STUDENT", "student", "rOlE_Student")) {
+            mockMvc.perform(MockMvcRequestBuilders.get("/api/v1/users/role/{role}", role)
+                            .with(TestDataUtil.mockUser("ROLE_ADMIN")))
+                    .andExpect(MockMvcResultMatchers.status().isOk())
+                    .andExpect(MockMvcResultMatchers.jsonPath("$.length()").value(1))
+                    .andExpect(MockMvcResultMatchers.jsonPath("$[0].id").value(student.getId()));
+        }
+    }
+
+    @Test
+    void adminCanFindUsersOfAnUnprefixedCustomRole() throws Exception {
+        mockMvc.perform(MockMvcRequestBuilders.post("/api/v1/roles")
+                        .with(TestDataUtil.mockUser("ROLE_ADMIN"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"Tutor\"}"))
+                .andExpect(MockMvcResultMatchers.status().isCreated());
+        var tutor = wishlistUser("Tutor", "tutor@example.org");
+
+        for (String role : List.of("TUTOR", "role_TuToR")) {
+            mockMvc.perform(MockMvcRequestBuilders.get("/api/v1/users/role/{role}", role)
+                            .with(TestDataUtil.mockUser("ROLE_ADMIN")))
+                    .andExpect(MockMvcResultMatchers.status().isOk())
+                    .andExpect(MockMvcResultMatchers.jsonPath("$.length()").value(1))
+                    .andExpect(MockMvcResultMatchers.jsonPath("$[0].id").value(tutor.getId()));
+        }
+    }
+
+    @Test
+    void bothAliasesSelectTheFirstPrefixedRoleEvenWhenThePlainRoleIsOlder() throws Exception {
+        wishlistUser("STUDENT", "plain@example.org");
+        var prefixed = wishlistUser("ROLE_STUDENT", "prefixed@example.org");
+        wishlistUser("Role_Student", "other@example.org");
+
+        for (String role : List.of("STUDENT", "ROLE_STUDENT", "student", "Role_Student")) {
+            mockMvc.perform(MockMvcRequestBuilders.get("/api/v1/users/role/{role}", role)
+                            .with(TestDataUtil.mockUser("ROLE_ADMIN")))
+                    .andExpect(MockMvcResultMatchers.status().isOk())
+                    .andExpect(MockMvcResultMatchers.jsonPath("$.length()").value(1))
+                    .andExpect(MockMvcResultMatchers.jsonPath("$[0].id").value(prefixed.getId()));
+        }
+    }
+
+    @Test
     void testThatAdminCanPatchUserRole() throws Exception {
         Role studentRole = ensureRole("ROLE_STUDENT");
         Role expertRole = ensureRole("ROLE_EXPERT");

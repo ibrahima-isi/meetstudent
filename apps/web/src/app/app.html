@@ -1,1 +1,32 @@
-<router-outlet />
+@if (tokens.logoutUnconfirmed()) {
+  <p *transloco="let t" role="alert" class="fixed inset-x-0 bottom-0 z-[60] shadow-lg bg-card p-4 text-center text-foreground">
+    {{ t('session.unconfirmed') }}
+  </p>
+}
+@if (tokens.interrupted()) {
+  <div *transloco="let t" role="alert" class="fixed inset-x-0 bottom-0 z-[60] shadow-lg flex flex-wrap items-center justify-center gap-3 bg-card p-4 text-foreground">
+    {{ t('session.interrupted') }}
+    <button type="button" class="btn btn-secondary" (click)="retry()">{{ t('common.retry') }}</button>
+  </div>
+}
+@if (tokens.transition() === 'switch') {
+  <main *transloco="let t" class="flex min-h-screen flex-col items-center justify-center gap-4 p-6 text-center text-foreground">
+    @if (!tokens.declined()) {
+      <h1 class="text-lg font-semibold">{{ t('session.changed') }}</h1>
+    }
+    <a [href]="homeUrl()" (click)="tokens.acceptSwitch()" class="btn btn-primary">{{ t('session.continue') }}</a>
+    @if (tokens.declined()) {
+      <button type="button" class="btn btn-secondary" (click)="closeTab()">{{ t('session.close') }}</button>
+      <p class="text-sm">{{ t('session.manualClose') }}</p>
+    } @else {
+      <button type="button" class="btn btn-secondary" (click)="tokens.declineSwitch()">{{ t('session.decline') }}</button>
+    }
+  </main>
+} @else if (tokens.transition() && tokens.transition() !== 'reload') {
+  <main *transloco="let t" class="p-6 text-center text-foreground">
+    <p>{{ t('session.closed') }}</p>
+    <a [href]="loginUrl()" class="btn btn-secondary mt-4">{{ t('session.signIn') }}</a>
+  </main>
+} @else if (!tokens.transition()) {
+  <router-outlet />
+}

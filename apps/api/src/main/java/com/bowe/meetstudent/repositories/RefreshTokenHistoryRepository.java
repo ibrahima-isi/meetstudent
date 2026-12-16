@@ -1,5 +1,6 @@
 package com.bowe.meetstudent.repositories;
 
+import com.bowe.meetstudent.entities.RefreshToken;
 import com.bowe.meetstudent.entities.RefreshTokenHistory;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
@@ -14,6 +15,10 @@ import java.util.Optional;
 public interface RefreshTokenHistoryRepository extends JpaRepository<RefreshTokenHistory, Integer> {
 
     Optional<RefreshTokenHistory> findByTokenHash(String tokenHash);
+
+    /** Read the session in one query so a concurrent logout cannot invalidate a lazy reference. */
+    @Query("select h.refreshToken from RefreshTokenHistory h where h.tokenHash = :tokenHash")
+    Optional<RefreshToken> findSessionByTokenHash(@Param("tokenHash") String tokenHash);
 
     /** Owner of a rotated-away secret, read before the user row is locked like {@link RefreshTokenRepository#findUserIdByToken}. */
     @Query("select h.refreshToken.user.id from RefreshTokenHistory h where h.tokenHash = :tokenHash")

@@ -10,7 +10,7 @@ import { environment } from '../../environments/environment';
 import { jwtInterceptor } from './jwt.interceptor';
 import { refreshInterceptor } from './refresh.interceptor';
 
-describe('refreshInterceptor', () => {
+describe('refreshInterceptor without Web Locks', () => {
   let http: HttpClient;
   let backend: HttpTestingController;
   let tokens: TokenService;
@@ -19,11 +19,24 @@ describe('refreshInterceptor', () => {
   let navigate: jasmine.Spy;
   let activeLocale: ReturnType<typeof signal<'fr' | 'en'>>;
 
+  const key = 'meetstudent:web:session';
+  const stored = () => JSON.parse(localStorage.getItem(key)!);
+  function store(changes: object, notify = false) {
+    const newValue = JSON.stringify({ ...stored(), ...changes });
+    localStorage.setItem(key, newValue);
+    if (notify) window.dispatchEvent(new StorageEvent('storage', { key, newValue, storageArea: localStorage }));
+  }
+
   const logoutUrl = `${environment.apiUrl}/auth/logout`;
   const refreshUrl = `${environment.apiUrl}/auth/refresh`;
 
   beforeEach(() => {
+    spyOnProperty(navigator, 'locks').and.stub();
     localStorage.clear();
+    sessionStorage.clear();
+    localStorage.setItem('auth_token', 'old-access');
+    localStorage.setItem('refresh_token', 'old-refresh');
+    localStorage.setItem('auth_user', '{"id":1}');
     activeLocale = signal<'fr' | 'en'>('fr');
     TestBed.configureTestingModule({
       providers: [
@@ -40,14 +53,117 @@ describe('refreshInterceptor', () => {
     auth = TestBed.inject(AuthService);
     router = TestBed.inject(Router);
     navigate = spyOn(router, 'navigate').and.resolveTo(true);
-    tokens.setTokens('old-access', 'old-refresh');
   });
 
   afterEach(() => {
-    // A logout also ends the session on the server (fire-and-forget); answer it before checking for leftovers.
-    backend.match(logoutUrl).forEach((req) => req.flush(null, { status: 204, statusText: 'No Content' }));
+    backend.expectNone(logoutUrl);
     backend.verify();
+    sessionStorage.clear();
     localStorage.clear();
+  });
+
+  it('does not replay an interrupted upload or revoke the session during an outage', () => {
+    http.post('/api/media', {}).subscribe({ error: () => undefined });
+    backend.expectOne('/api/media').flush(null, { status: 401, statusText: 'Unauthorized' });
+    backend.expectOne(refreshUrl).flush(null, { status: 503, statusText: 'Unavailable' });
+    expect(tokens.refreshToken()).toBe('old-refresh');
+    expect(navigate).not.toHaveBeenCalled();
+    backend.expectNone('/api/media');
+  });
+
+  it('blocks an old draft when the account changes before the first 401 arrives', () => {
+    tokens.setUser({ id: 1, firstname: 'Ada', lastname: 'B', email: 'a@b.c', role: { id: 1, name: 'ROLE_STUDENT' } });
+    http.post('/api/media', {}).subscribe({ error: () => undefined });
+    store({ token: 'other-access', refreshToken: 'other-refresh', user: { id: 2 } });
+    backend.expectOne('/api/media').flush(null, { status: 401, statusText: 'Unauthorized' });
+    backend.expectNone('/api/media');
+    backend.expectNone(refreshUrl);
+    expect(tokens.token()).toBeNull();
+    expect(stored().token).toBe('other-access');
+  });
+
+  for (const status of [0, 503]) {
+    it(`offers manual retry without refreshing or repeating a failed upload (${status})`, () => {
+      const mediaUrl = `${environment.apiUrl}/media`;
+      http.post(mediaUrl, new FormData()).subscribe({ error: () => undefined });
+      const upload = backend.expectOne(mediaUrl);
+      if (status === 0) upload.error(new ProgressEvent('error'));
+      else upload.flush(null, { status, statusText: 'Unavailable' });
+
+      expect(tokens.interrupted()).toBeTrue();
+      expect(tokens.refreshToken()).toBe('old-refresh');
+      backend.expectNone(refreshUrl);
+      backend.expectNone(mediaUrl);
+    });
+  }
+
+  for (const status of [201, 503]) {
+    it(`waits for the latest rating retry even when an earlier retry finishes with ${status}`, () => {
+      const url = `${environment.apiUrl}/program-rates`;
+      const rate = () => {
+        http.post(url, { programId: 7, note: 4 }).subscribe({ error: () => undefined });
+        return backend.expectOne(url);
+      };
+      rate().flush(null, { status: 503, statusText: 'Unavailable' });
+      const earlier = rate();
+      const latest = rate();
+      earlier.flush({}, { status, statusText: 'Earlier attempt' });
+      expect(tokens.interrupted()).toBeTrue();
+      latest.flush({}, { status: 201, statusText: 'Created' });
+      expect(tokens.interrupted()).toBeFalse();
+    });
+  }
+
+  it('keeps authenticated verification resends manual when the network goes down', () => {
+    auth.resendEmailVerification('fr').subscribe({ error: () => undefined });
+    const url = `${environment.apiUrl}/auth/email-verification/resend?lang=fr`;
+    backend.expectOne(url).error(new ProgressEvent('offline'));
+    expect(tokens.interrupted()).toBeTrue();
+    backend.expectNone(url);
+  });
+
+  it('leaves disabled mail to the form but reports a temporary outage for the same action', () => {
+    const url = `${environment.apiUrl}/auth/email-verification/resend?lang=fr`;
+    const status = { status: 503, statusText: 'Unavailable' };
+    auth.resendEmailVerification('fr').subscribe({ error: () => undefined });
+    backend.expectOne(url).flush({ message: 'Email delivery is not available' }, status);
+    expect(tokens.interrupted()).toBeFalse();
+    auth.resendEmailVerification('fr').subscribe({ error: () => undefined });
+    backend.expectOne(url).flush(null, status);
+    expect(tokens.interrupted()).toBeTrue();
+  });
+
+  it('leaves public request failures and rejected files to their own forms', () => {
+    for (const [url, status] of [[`${environment.apiUrl}/contact`, 503], [`${environment.apiUrl}/media`, 400]] as const) {
+      http.post(url, new FormData()).subscribe({ error: () => undefined });
+      backend.expectOne(url).flush(null, { status, statusText: 'Failed' });
+    }
+    expect(tokens.interrupted()).toBeFalse();
+  });
+
+  it('blocks an outgoing draft after another login, even before the storage event', () => {
+    store({ sessionId: 'new-session', token: 'other-access', refreshToken: 'other-refresh' });
+    http.post('/api/draft', {}).subscribe({ next: fail, error: fail });
+    backend.expectNone('/api/draft');
+    expect(tokens.token()).toBeNull();
+    expect(stored().token).toBe('other-access');
+  });
+
+  it('drops a legacy response after another tab signed out, even before the storage event', () => {
+    const received = jasmine.createSpy('profile');
+    http.patch('/api/v1/users/7', {}).subscribe(received);
+    localStorage.clear();
+    backend.expectOne('/api/v1/users/7').flush({ id: 7 });
+    expect(received).not.toHaveBeenCalled();
+  });
+
+  it('does not deliver a profile update after another login, even before the storage event', () => {
+    const received = jasmine.createSpy('profile');
+    http.put('/api/profile', {}).subscribe(received);
+    store({ sessionId: 'new-session', token: 'other-access', refreshToken: 'other-refresh' });
+    backend.expectOne('/api/profile').flush({ id: 1 });
+    expect(received).not.toHaveBeenCalled();
+    expect(stored().token).toBe('other-access');
   });
 
   it('refreshes once on a 401 and retries the request with the new token', () => {
@@ -65,6 +181,27 @@ describe('refreshInterceptor', () => {
 
     expect(result).toEqual({ ok: true });
   });
+
+  for (const concurrent of [false, true]) {
+    it(`does not reuse a spent refresh token after a quota failure (concurrent login: ${concurrent})`, () => {
+      const write = Storage.prototype.setItem;
+      const winner = JSON.stringify({ sessionId: 'new', token: 'other', refreshToken: 'new-secret', user: { id: 2 } });
+      spyOn(Storage.prototype, 'setItem').and.callFake(function(this: Storage, name, value) {
+        if (this === localStorage && name === key) {
+          if (concurrent) write.call(this, key, winner);
+          throw new DOMException('Quota', 'QuotaExceededError');
+        }
+        write.call(this, name, value);
+      });
+      http.get('/api/data').subscribe({ next: fail, error: () => undefined });
+      backend.expectOne('/api/data').flush(null, { status: 401, statusText: 'Unauthorized' });
+      backend.expectOne(refreshUrl).flush({ accessToken: 'rotated', refreshToken: 'rotated-secret' });
+      backend.expectNone('/api/data');
+      expect(tokens.refreshToken()).toBeNull();
+      expect(tokens.transition()).toBe(concurrent ? 'switch' : 'signed-out');
+      expect(localStorage.getItem(key)).toBe(concurrent ? winner : null);
+    });
+  }
 
   it('triggers a single refresh for a burst of concurrent 401s', () => {
     const results: unknown[] = [];
@@ -96,7 +233,7 @@ describe('refreshInterceptor', () => {
     expect(error).toBeTruthy();
   });
 
-  it('logs out and surfaces the error when the refresh fails', () => {
+  it('expires only locally on definitive refusal', () => {
     spyOn(auth, 'logout').and.callThrough();
     let error: unknown;
     http.get('/api/data').subscribe({ error: (e) => (error = e) });
@@ -104,8 +241,8 @@ describe('refreshInterceptor', () => {
     backend.expectOne('/api/data').flush(null, { status: 401, statusText: 'Unauthorized' });
     backend.expectOne(refreshUrl).flush(null, { status: 401, statusText: 'Unauthorized' });
 
-    expect(auth.logout).toHaveBeenCalledTimes(1);
-    expect(backend.expectOne(logoutUrl).request.body).toEqual({ refreshToken: 'old-refresh' });
+    expect(auth.logout).not.toHaveBeenCalled();
+    backend.expectNone(logoutUrl);
     expect(tokens.token()).toBeNull();
     expect(error).toBeTruthy();
   });
@@ -174,8 +311,7 @@ describe('refreshInterceptor', () => {
   describe('when another tab already rotated the session', () => {
     /** Another tab rotated and stored the new pair; this tab has not heard of it yet (no `storage` event delivered). */
     function otherTabRotatedSilently(): void {
-      localStorage.setItem('auth_token', 'tab2-access');
-      localStorage.setItem('refresh_token', 'tab2-refresh');
+      store({ token: 'tab2-access', refreshToken: 'tab2-refresh' });
     }
 
     it('retries with the stored tokens instead of replaying the stale refresh token', () => {
@@ -202,7 +338,7 @@ describe('refreshInterceptor', () => {
       http.get('/api/data').subscribe((r) => (result = r));
       const first = backend.expectOne('/api/data');
       otherTabRotatedSilently();
-      window.dispatchEvent(new StorageEvent('storage', { key: 'refresh_token', newValue: 'tab2-refresh', storageArea: localStorage }));
+      window.dispatchEvent(new StorageEvent('storage', { key, newValue: localStorage.getItem(key), storageArea: localStorage }));
       first.flush(null, { status: 401, statusText: 'Unauthorized' });
 
       backend.expectNone(refreshUrl);
@@ -276,12 +412,19 @@ describe('refreshInterceptor', () => {
   describe('when two tabs refresh at the same time and this one loses', () => {
     /** The winning tab stores R2/A2; the server then refuses this tab's replay of R1 (outside the strict rotation). */
     function winnerStores(deliverEvent: boolean): void {
-      localStorage.setItem('auth_token', 'winner-access');
-      localStorage.setItem('refresh_token', 'winner-refresh');
-      if (deliverEvent) {
-        window.dispatchEvent(new StorageEvent('storage', { key: 'refresh_token', newValue: 'winner-refresh', storageArea: localStorage }));
-      }
+      store({ token: 'winner-access', refreshToken: 'winner-refresh' }, deliverEvent);
     }
+
+    it('adopts a concurrent rotation without replaying a write after a refresh outage', () => {
+      http.post('/api/draft', {}).subscribe({ error: () => undefined });
+      backend.expectOne('/api/draft').flush(null, { status: 401, statusText: 'Unauthorized' });
+      winnerStores(false);
+      backend.expectOne(refreshUrl).flush(null, { status: 503, statusText: 'Unavailable' });
+
+      expect(tokens.refreshToken()).toBe('winner-refresh');
+      expect(tokens.interrupted()).toBeTrue();
+      backend.expectNone('/api/draft');
+    });
 
     for (const deliverEvent of [false, true]) {
       it(`retries with the winner's tokens and neither logs out nor clears the session (storage event ${deliverEvent ? 'already' : 'not yet'} delivered)`, () => {
@@ -302,7 +445,7 @@ describe('refreshInterceptor', () => {
         expect(result).toEqual({ ok: true });
         expect(tokens.token()).toBe('winner-access');
         expect(tokens.refreshToken()).toBe('winner-refresh');
-        expect(localStorage.getItem('refresh_token')).toBe('winner-refresh');
+        expect(stored().refreshToken).toBe('winner-refresh');
         expect(navigate).not.toHaveBeenCalled();
       });
     }
@@ -341,7 +484,7 @@ describe('refreshInterceptor', () => {
       backend.expectOne('/api/data').flush(null, { status: 401, statusText: 'Unauthorized' });
       backend.expectOne(refreshUrl).flush(null, { status: 401, statusText: 'Unauthorized' });
 
-      expect(backend.expectOne(logoutUrl).request.body).toEqual({ refreshToken: 'old-refresh' });
+      backend.expectNone(logoutUrl);
       expect(tokens.token()).toBeNull();
       expect(navigate).toHaveBeenCalledTimes(1);
       expect(error).toBeTruthy();
@@ -437,7 +580,15 @@ describe('refreshInterceptor during server rendering', () => {
         provideHttpClientTesting(),
       ],
     });
+    localStorage.setItem('meetstudent:web:session', JSON.stringify({
+      sessionId: 'browser', token: 'private', refreshToken: 'private-refresh', user: { id: 1 },
+    }));
     const auth = TestBed.inject(AuthService);
+    expect(TestBed.inject(TokenService).isAuthenticated()).toBeFalse();
+    localStorage.clear();
+    const locks = spyOnProperty(navigator, 'locks').and.throwError('server has no navigator');
+    auth.refreshToken('unused').subscribe({ next: fail, error: fail });
+    expect(locks).not.toHaveBeenCalled();
     const logout = spyOn(auth, 'logout').and.callThrough();
     const backend = TestBed.inject(HttpTestingController);
     let status = 0;

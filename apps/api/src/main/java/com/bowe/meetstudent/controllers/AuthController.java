@@ -81,7 +81,7 @@ public class AuthController {
 
     @PostMapping("/logout")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    @Operation(summary = "Sign out", description = "Ends the session (device) the refresh token belongs to; its access and refresh tokens stop working. Other sessions are kept. Idempotent: an unknown or already ended session also answers 204.")
+    @Operation(summary = "Sign out", description = "A current refresh token or any rotated token still in session history ends that device session immediately. Other sessions stay active. Unknown tokens and closed sessions also return 204.")
     @ApiResponse(responseCode = "204", description = "Session ended, or already gone")
     @ApiResponse(responseCode = "400", description = "Missing refresh token")
     public void logout(@RequestBody @Validated TokenRefreshRequest request) {

@@ -1,3 +1,4 @@
+import { admin } from '@services/session.fixture';
 import { DOCUMENT } from '@angular/common';
 import { PLATFORM_ID, inject, provideEnvironmentInitializer, provideZonelessChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
@@ -35,7 +36,7 @@ describe('session activity at the HTTP boundary', () => {
     });
     http = TestBed.inject(HttpClient);
     backend = TestBed.inject(HttpTestingController);
-    TestBed.inject(TokenService).setTokens('access', 'refresh');
+    if (platform === 'browser') TestBed.inject(TokenService).startSession(admin, 'access', 'refresh');
   }
 
   function read(url = resource): string | null {

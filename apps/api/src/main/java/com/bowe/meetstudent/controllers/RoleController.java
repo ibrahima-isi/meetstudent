@@ -2,6 +2,7 @@ package com.bowe.meetstudent.controllers;
 
 import com.bowe.meetstudent.dto.RoleDTO;
 import com.bowe.meetstudent.entities.Role;
+import com.bowe.meetstudent.exceptions.ResourceNotFoundException;
 import com.bowe.meetstudent.mappers.Mapper;
 import com.bowe.meetstudent.services.RoleService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -53,7 +54,7 @@ public class RoleController {
             @Parameter(description = "ID of the role to retrieve") @PathVariable Integer id) {
         return roleService.findRoleById(id)
                 .map(role -> new ResponseEntity<>(roleMapper.toDTO(role), HttpStatus.OK))
-                .orElse(new ResponseEntity<>(HttpStatus.NOT_FOUND));
+                .orElseThrow(() -> new ResourceNotFoundException("Role not found"));
     }
 
     @PutMapping("/{id}")

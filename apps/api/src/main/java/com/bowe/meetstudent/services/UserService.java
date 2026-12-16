@@ -112,10 +112,6 @@ public class UserService {
         return qualification;
     }
 
-    public List<UserEntity> findAllToList() {
-        return this.userRepository.findAll();
-    }
-
     public Page<UserEntity> findAll(Pageable pageable){
         return this.userRepository.findAll(pageable);
     }
@@ -161,10 +157,6 @@ public class UserService {
         // JPA removes the owned wishlist links. Action-token FKs become NULL: their rows keep
         // counting toward the address budget until the existing seven-day retention purge.
         userRepository.delete(user);
-    }
-
-    public boolean notExists(int id){
-        return !this.userRepository.existsById(id);
     }
 
     public boolean emailNotExists(String email){

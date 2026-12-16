@@ -143,19 +143,7 @@
             <h2 class="text-foreground text-xl font-bold">{{ t('schoolDetail.programmes', { count: programs().length }) }}</h2>
           </div>
           
-          @if (programsStatus() === 'loading') {
-            <div role="status" aria-busy="true" class="space-y-4">
-              <span class="sr-only">{{ t('common.loading') }}</span>
-              @for (placeholder of skeletons; track placeholder) {
-                <div class="bg-card rounded-xl shadow-sm border border-border p-6 animate-pulse space-y-3" aria-hidden="true">
-                  <div class="h-5 bg-muted rounded w-1/2"></div>
-                  <div class="h-4 bg-muted rounded w-3/4"></div>
-                </div>
-              }
-            </div>
-          } @else if (programsStatus() === 'error') {
-            <app-error-state [message]="t('schoolDetail.programmesLoadError')" (retry)="loadPrograms()" />
-          } @else if (programs().length === 0) {
+          @if (programs().length === 0) {
             <p class="text-center text-muted-foreground py-8">{{ t('schoolDetail.noProgrammes') }}</p>
           }
           @for (programme of sortedProgrammes(); track programme.id) {

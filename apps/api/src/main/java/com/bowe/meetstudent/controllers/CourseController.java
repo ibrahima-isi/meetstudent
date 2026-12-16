@@ -6,6 +6,7 @@ import com.bowe.meetstudent.exceptions.FieldValidationException;
 import com.bowe.meetstudent.entities.Course;
 import com.bowe.meetstudent.entities.CourseAccreditation;
 import com.bowe.meetstudent.entities.Program;
+import com.bowe.meetstudent.exceptions.ResourceNotFoundException;
 import com.bowe.meetstudent.mappers.implementations.CourseMapper;
 import com.bowe.meetstudent.mappers.implementations.CourseAccreditationMapper;
 import com.bowe.meetstudent.services.CourseAccreditationService;
@@ -75,7 +76,7 @@ public class CourseController {
             @PathVariable Integer accreditationId) {
         return courseAccreditationService.findById(courseId, accreditationId)
                 .map(link -> ResponseEntity.ok(courseAccreditationMapper.toDTO(link)))
-                .orElse(ResponseEntity.notFound().build());
+                .orElseThrow(() -> new ResourceNotFoundException("Course accreditation not found"));
     }
 
     @GetMapping(path = "/{courseId}/accreditations")
@@ -108,6 +109,7 @@ public class CourseController {
     public ResponseEntity<CourseDTO> create(@RequestBody @Validated({Default.class, OnCreate.class}) CourseDTO courseDTO) {
         try (var ignored = mediaWriteGate.enterWrite()) {
             Course course = courseMapper.toEntity(courseDTO);
+            course.setId(null);
 
             if (courseDTO.getProgramId() != null) {
                 Optional<Program> programOpt = programService.findById(courseDTO.getProgramId());
@@ -162,7 +164,7 @@ public class CourseController {
                     dto.setAverageRate(courseRateService.getAverageNoteByCourseId(course.getId()));
                     return new ResponseEntity<>(dto, HttpStatus.OK);
                 })
-                .orElse(new ResponseEntity<>(HttpStatus.NOT_FOUND));
+                .orElseThrow(() -> new ResourceNotFoundException("Course not found"));
     }
 
     @GetMapping(path = "/name/{name}")
@@ -235,7 +237,7 @@ public class CourseController {
                 CourseDTO dto = courseMapper.toDTO(toDelete);
                 courseService.delete(toDelete.getId());
                 return new ResponseEntity<>(dto, HttpStatus.OK);
-            }).orElse(new ResponseEntity<>(HttpStatus.NOT_FOUND));
+            }).orElseThrow(() -> new ResourceNotFoundException("Course not found"));
         }
     }
 }

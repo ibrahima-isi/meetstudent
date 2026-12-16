@@ -2,14 +2,14 @@ package com.bowe.meetstudent.controllers.rates;
 
 import com.bowe.meetstudent.dto.SchoolRateDTO;
 import com.bowe.meetstudent.entities.rates.SchoolRate;
+import com.bowe.meetstudent.exceptions.ResourceNotFoundException;
 import com.bowe.meetstudent.mappers.Mapper;
 import com.bowe.meetstudent.security.UserPrincipal;
+import com.bowe.meetstudent.services.RateService;
 import com.bowe.meetstudent.services.SchoolRateService;
 import com.bowe.meetstudent.services.SchoolService;
-import com.bowe.meetstudent.services.UserService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
-import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -35,7 +35,7 @@ public class SchoolRateController {
     private final SchoolRateService service;
     private final Mapper<SchoolRate, SchoolRateDTO> mapper;
     private final SchoolService schoolService;
-    private final UserService userService;
+    private final RateService ratings;
 
     @PostMapping
     @Operation(summary = "Rate a school", description = "Allows students or experts to post a rating and comment for a school.")
@@ -43,44 +43,9 @@ public class SchoolRateController {
     public ResponseEntity<SchoolRateDTO> create(
             @AuthenticationPrincipal UserPrincipal principal,
             @RequestBody @Valid SchoolRateDTO dto) {
-        SchoolRate rate = mapper.toEntity(dto);
-        // Never trust client-supplied identity/audit fields: a copied id would make save() merge into someone else's row.
-        rate.setId(null);
-        rate.setCreatedAt(null);
-        rate.setCreatedBy(null);
-        rate.setModifiedAt(null);
-        rate.setModifiedBy(null);
-        
-        if (dto.getSchoolId() != null) {
-            var school = schoolService.getSchoolById(dto.getSchoolId());
-            if (school.isEmpty()) return ResponseEntity.badRequest().build();
-            rate.setSchool(school.get());
-        }
-
-        rate.setUserEntity(userService.resolveAuthenticatedUser(
-                principal == null ? null : principal.getId(),
-                dto.getUserId()
-        ));
-
-        // One rating per user per target: rating again updates it in place (200) instead of adding a row.
-        var existing = rate.getSchool() == null ? java.util.Optional.<SchoolRate>empty()
-                : service.findByUserAndSchool(rate.getUserEntity().getId(), rate.getSchool().getId());
-        try {
-            if (existing.isPresent()) {
-                var current = existing.get();
-                current.setNote(rate.getNote());
-                // null = keep the previous comment (PUT convention); an empty string clears it.
-                if (rate.getComment() != null) current.setComment(rate.getComment());
-                return ResponseEntity.ok(mapper.toDTO(this.service.save(current)));
-            }
-            return new ResponseEntity<>(mapper.toDTO(this.service.save(rate)), HttpStatus.CREATED);
-        } catch (org.springframework.dao.DataIntegrityViolationException ex) {
-            // A concurrent request created the same pair between the lookup and the insert.
-            if (UniqueRateViolation.matches(ex)) {
-                throw new com.bowe.meetstudent.exceptions.ConflictException("Vous avez déjà noté cet élément");
-            }
-            throw ex;
-        }
+        var result = ratings.rateSchool(principal == null ? null : principal.getId(), dto);
+        return ResponseEntity.status(result.created() ? HttpStatus.CREATED : HttpStatus.OK)
+                .body(mapper.toDTO(result.rate()));
     }
 
     @GetMapping
@@ -99,7 +64,7 @@ public class SchoolRateController {
             @PathVariable Integer id,
             @Parameter(description = "Sort: 'newest', 'oldest', 'highest', 'lowest'") @RequestParam(required = false) String sort) {
         
-        if (!schoolService.exists(id)) return ResponseEntity.notFound().build();
+        if (!schoolService.exists(id)) throw new ResourceNotFoundException("School not found");
         
         Sort sorting = getSort(sort);
         List<SchoolRateDTO> rates = service.findBySchoolId(id, sorting)
@@ -113,7 +78,7 @@ public class SchoolRateController {
     public ResponseEntity<SchoolRateDTO> getById(@PathVariable Integer id) {
         return service.findById(id)
                 .map(rate -> ResponseEntity.ok(mapper.toDTO(rate)))
-                .orElse(ResponseEntity.notFound().build());
+                .orElseThrow(() -> new ResourceNotFoundException("School rating not found"));
     }
 
     @DeleteMapping("/{id}")

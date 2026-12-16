@@ -1,15 +1,14 @@
 import { TestBed } from '@angular/core/testing';
 import { computed, provideZonelessChangeDetection, signal } from '@angular/core';
 import { provideHttpClient } from '@angular/common/http';
-import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter, withComponentInputBinding, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { Title } from '@angular/platform-browser';
 import { firstValueFrom, of, Subject, throwError, NEVER } from 'rxjs';
 import { provideTransloco, TranslocoService } from '@jsverse/transloco';
 import { translocoOptions } from '@i18n/transloco.config';
-import { School, Program, Course, Page } from '@models/entities';
-import { ProgramService } from '@services/program.service';
+import { School, Program, Course } from '@models/entities';
 import { SchoolService } from '@services/school.service';
 import { TokenService } from '@services/token.service';
 import { UserService } from '@services/user.service';
@@ -19,7 +18,6 @@ import { WishlistService } from '@services/wishlist.service';
 import { SchoolDetailPageComponent } from './school-detail-page.component';
 
 describe('SchoolDetailPageComponent', () => {
-  let programServiceSpy: jasmine.SpyObj<ProgramService>;
   let schoolServiceSpy: jasmine.SpyObj<SchoolService>;
   let ratingServiceSpy: jasmine.SpyObj<RatingService>;
   let userServiceSpy: jasmine.SpyObj<UserService>;
@@ -50,11 +48,6 @@ describe('SchoolDetailPageComponent', () => {
     tags: [{ id: 1, name: 'Tag1' }],
   };
 
-  /** A `Page` carries a dozen paging fields the component never reads. */
-  function pageOf<T>(content: T[]): Page<T> {
-    return { content } as Page<T>;
-  }
-
   /**
    * Navigating for real rather than calling `setInput`: the point of the route
    * is that `/schools/:id` renders with no prior navigation, so the id has to
@@ -66,7 +59,6 @@ describe('SchoolDetailPageComponent', () => {
   }
 
   beforeEach(() => {
-    programServiceSpy = jasmine.createSpyObj('ProgramService', ['getPrograms']);
     schoolServiceSpy = jasmine.createSpyObj('SchoolService', ['getSchool']);
     ratingServiceSpy = jasmine.createSpyObj('RatingService', [
       'rateSchool',
@@ -93,7 +85,6 @@ describe('SchoolDetailPageComponent', () => {
     };
     locale = signal<'fr' | 'en'>('fr');
 
-    programServiceSpy.getPrograms.and.returnValue(of(pageOf<Program>([])));
     schoolServiceSpy.getSchool.and.returnValue(of(mockSchool));
 
     TestBed.configureTestingModule({
@@ -105,7 +96,6 @@ describe('SchoolDetailPageComponent', () => {
           [{ path: 'schools/:id', component: SchoolDetailPageComponent }],
           withComponentInputBinding(),
         ),
-        { provide: ProgramService, useValue: programServiceSpy },
         { provide: SchoolService, useValue: schoolServiceSpy },
         { provide: RatingService, useValue: ratingServiceSpy },
         { provide: UserService, useValue: userServiceSpy },
@@ -122,6 +112,90 @@ describe('SchoolDetailPageComponent', () => {
 
     expect(schoolServiceSpy.getSchool).toHaveBeenCalledWith(7);
     expect(component.school()?.name).toBe('Test School');
+  });
+
+  it('keeps the requested school, programmes and title when the previous school answers late', async () => {
+    TestBed.overrideProvider(SchoolService, { useFactory: () => new SchoolService() });
+    const http = TestBed.inject(HttpTestingController);
+    await firstValueFrom(TestBed.inject(TranslocoService).load('fr'));
+    await renderAt('/schools/7');
+    const previous = http.expectOne('/api/v1/schools/7');
+
+    await harness.navigateByUrl('/schools/8', SchoolDetailPageComponent);
+    http.expectOne('/api/v1/schools/8').flush({
+      ...mockSchool, id: 8, name: 'School Eight', programs: [{ id: 23, name: 'Computing' }],
+    });
+    if (!previous.cancelled) previous.flush({ ...mockSchool, programs: [{ id: 24, name: 'History' }] });
+    await harness.fixture.whenStable();
+
+    expect(harness.routeNativeElement?.textContent).toContain('School Eight');
+    expect(harness.routeNativeElement?.textContent).toContain('Computing');
+    expect(harness.routeNativeElement?.textContent).not.toContain('History');
+    expect(TestBed.inject(Title).getTitle()).toBe('School Eight | MeetStudent');
+    http.verify();
+  });
+
+  it('treats an empty programme list as final without loading the global catalogue', async () => {
+    schoolServiceSpy.getSchool.and.returnValue(of({ ...mockSchool, programs: [] }));
+    await renderAt('/schools/7');
+
+    TestBed.inject(HttpTestingController).expectNone(request => request.url === '/api/v1/programs');
+  });
+
+  it('leaves the previous courses and delayed rating behind when changing schools', async () => {
+    TestBed.overrideProvider(SchoolService, { useFactory: () => new SchoolService() });
+    TestBed.overrideProvider(RatingService, { useFactory: () => new RatingService() });
+    const http = TestBed.inject(HttpTestingController);
+    await firstValueFrom(TestBed.inject(TranslocoService).load('fr'));
+    await renderAt('/schools/7');
+    http.expectOne('/api/v1/schools/7').flush({
+      ...mockSchool, programs: [{ id: 5, name: 'Computing', courses: [{ id: 9, name: 'Algorithms' }] }],
+    });
+    await harness.fixture.whenStable();
+    const page = harness.routeNativeElement!;
+    page.querySelectorAll<HTMLButtonElement>('[data-testid="school-rating"] app-star-rating button')[3].click();
+    await harness.fixture.whenStable();
+    page.querySelector<HTMLButtonElement>('[data-testid="school-rating"] textarea + button')!.click();
+    http.expectOne('/api/v1/school-rates').flush({ note: 4 });
+    const previousRating = http.expectOne('/api/v1/schools/7');
+    page.querySelector<HTMLButtonElement>('[data-testid="programme-apply"] + button')!.click();
+    await harness.fixture.whenStable();
+    expect(page.textContent).toContain('Algorithms');
+
+    await harness.navigateByUrl('/schools/8', SchoolDetailPageComponent);
+    http.expectOne('/api/v1/schools/8').flush({ ...mockSchool, id: 8, name: 'School Eight', rating: 3 });
+    if (!previousRating.cancelled) previousRating.flush({ ...mockSchool, rating: 4.5 });
+    await harness.fixture.whenStable();
+
+    expect(page.querySelector('[data-testid="school-aggregate"]')?.textContent?.trim()).toBe('3');
+    expect(page.textContent).not.toContain('Algorithms');
+    http.verify();
+  });
+
+  it('ignores an old aggregate after leaving and returning to the same school', async () => {
+    TestBed.overrideProvider(SchoolService, { useFactory: () => new SchoolService() });
+    TestBed.overrideProvider(RatingService, { useFactory: () => new RatingService() });
+    const http = TestBed.inject(HttpTestingController);
+    await firstValueFrom(TestBed.inject(TranslocoService).load('fr'));
+    await renderAt('/schools/7');
+    http.expectOne('/api/v1/schools/7').flush({ ...mockSchool, averageRate: 2 });
+    await harness.fixture.whenStable();
+    const page = harness.routeNativeElement!;
+    page.querySelectorAll<HTMLButtonElement>('[data-testid="school-rating"] app-star-rating button')[3].click();
+    await harness.fixture.whenStable();
+    page.querySelector<HTMLButtonElement>('[data-testid="school-rating"] textarea + button')!.click();
+    http.expectOne('/api/v1/school-rates').flush({ note: 4 });
+    const oldAggregate = http.expectOne('/api/v1/schools/7');
+
+    await harness.navigateByUrl('/schools/8', SchoolDetailPageComponent);
+    http.expectOne('/api/v1/schools/8').flush({ ...mockSchool, id: 8, name: 'School Eight' });
+    await harness.navigateByUrl('/schools/7', SchoolDetailPageComponent);
+    http.expectOne('/api/v1/schools/7').flush({ ...mockSchool, averageRate: 4.6 });
+    if (!oldAggregate.cancelled) oldAggregate.flush({ ...mockSchool, averageRate: 3.5 });
+    await harness.fixture.whenStable();
+
+    expect(page.querySelector('[data-testid="school-aggregate"]')?.textContent?.trim()).toBe('4.6');
+    http.verify();
   });
 
   it('puts the school name in the page title', async () => {
@@ -158,17 +232,6 @@ describe('SchoolDetailPageComponent', () => {
 
     expect(navigate).toHaveBeenCalledWith(['/', 'fr', 'login']);
     expect(component.showLoginPrompt()).toBeFalse();
-  });
-
-  it('loads the programs belonging to the school', async () => {
-    const mockPrograms = [{ id: 1, name: 'Prog 1', school: { id: 7 } }];
-    programServiceSpy.getPrograms.and.returnValue(of(pageOf(mockPrograms as Program[])));
-
-    const component = await renderAt('/schools/7');
-    component.loadPrograms();
-
-    expect(component.programs().length).toBe(1);
-    expect(component.programs()[0].name).toBe('Prog 1');
   });
 
   it('opens the courses modal for a program', async () => {
@@ -323,15 +386,16 @@ describe('SchoolDetailPageComponent', () => {
       { id: 2, name: 'Prog B', duration: 1, availableSeats: 1, school: { id: 7 } },
     ] as Program[];
 
+    beforeEach(() => {
+      schoolServiceSpy.getSchool.and.returnValue(of({ ...mockSchool, programs }));
+    });
+
     async function renderIn(lang: 'fr' | 'en'): Promise<string> {
       locale.set(lang);
       const transloco = TestBed.inject(TranslocoService);
       await firstValueFrom(transloco.load(lang));
       transloco.setActiveLang(lang);
-      programServiceSpy.getPrograms.and.returnValue(of(pageOf(programs)));
-
-      const component = await renderAt('/schools/7');
-      component.loadPrograms();
+      await renderAt('/schools/7');
       harness.detectChanges();
       await harness.fixture.whenStable();
       return harness.routeNativeElement?.textContent ?? '';
@@ -437,25 +501,6 @@ describe('SchoolDetailPageComponent', () => {
       expect(text()).toContain('Test School');
     });
 
-    it('shows an error with retry, and no mock programmes, when programmes fail', async () => {
-      programServiceSpy.getPrograms.and.returnValue(throwError(() => new Error('down')));
-      const component = await renderAt('/schools/7');
-      await settle();
-
-      expect(component.programs()).toEqual([]);
-      expect(q('app-error-state')).not.toBeNull();
-      expect(text()).not.toContain('Licence en');
-
-      programServiceSpy.getPrograms.and.returnValue(
-        of(pageOf([{ id: 1, name: 'Real Prog', duration: 3, school: { id: 7 } }] as Program[])),
-      );
-      (q('app-error-state button') as HTMLButtonElement).click();
-      await settle();
-
-      expect(q('app-error-state')).toBeNull();
-      expect(text()).toContain('Real Prog');
-    });
-
     it('shows a translated empty message when the school has no programmes', async () => {
       await renderAt('/schools/7');
       await settle();
@@ -474,7 +519,7 @@ describe('SchoolDetailPageComponent', () => {
       await harness.fixture.whenStable();
     }
     async function render() {
-      programServiceSpy.getPrograms.and.returnValue(of(pageOf(progs)));
+      schoolServiceSpy.getSchool.and.returnValue(of({ ...mockSchool, programs: progs }));
       const component = await renderAt('/schools/7');
       await settle();
       return component;
@@ -602,7 +647,7 @@ describe('SchoolDetailPageComponent', () => {
       expect(ratingServiceSpy.rateSchool).toHaveBeenCalledWith(7, 3, 4, '');
       expect(component.school()?.rating).toBe(4.5);
       expect(q('[data-testid="school-aggregate"]')?.textContent).toContain('4.5');
-      expect(programServiceSpy.getPrograms).toHaveBeenCalledTimes(1);
+      expect(q('[data-testid="programme-link"]')?.textContent).toContain('Prog');
     });
   });
 

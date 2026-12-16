@@ -1,4 +1,4 @@
-import { Component, signal, computed, inject, OnInit, Injector, DestroyRef } from '@angular/core';
+import { ChangeDetectionStrategy, Component, signal, computed, inject, OnInit, Injector, DestroyRef } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { Observable, Subject, catchError, debounceTime, filter, map, merge, of, switchMap, tap } from 'rxjs';
 import { CommonModule } from '@angular/common';
@@ -23,6 +23,7 @@ const COMPARE_MIN = 2;
 const COMPARE_MAX = 3;
 
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-schools-page',
   imports: [
     CommonModule,

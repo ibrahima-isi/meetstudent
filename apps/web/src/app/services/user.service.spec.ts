@@ -152,11 +152,15 @@ describe('UserService', () => {
   });
 
   describe('refreshSessionUser', () => {
-    afterEach(() => TestBed.inject(TokenService).clear());
+    afterEach(() => {
+      TestBed.inject(TokenService).clear();
+      sessionStorage.clear();
+      localStorage.clear();
+    });
 
     it('re-reads the signed-in account and keeps the new approval status in the session', () => {
       const tokens = TestBed.inject(TokenService);
-      tokens.setUser({ id: 5, firstname: 'A', lastname: 'B', email: 'a@b.c', role: { name: 'ROLE_EXPERT' }, expertStatus: 'PENDING' } as User);
+      tokens.startSession({ id: 5, firstname: 'A', lastname: 'B', email: 'a@b.c', role: { name: 'ROLE_EXPERT' }, expertStatus: 'PENDING' } as User, 'access', 'refresh');
       let result: User | null = null;
 
       service.refreshSessionUser().subscribe((user) => (result = user));
@@ -179,7 +183,7 @@ describe('UserService', () => {
 
     it('keeps the session as it was when the API fails', () => {
       const tokens = TestBed.inject(TokenService);
-      tokens.setUser({ id: 5, role: { name: 'ROLE_EXPERT' }, expertStatus: 'PENDING' } as User);
+      tokens.startSession({ id: 5, role: { name: 'ROLE_EXPERT' }, expertStatus: 'PENDING' } as User, 'access', 'refresh');
       let result: User | null | undefined;
 
       service.refreshSessionUser().subscribe((user) => (result = user));

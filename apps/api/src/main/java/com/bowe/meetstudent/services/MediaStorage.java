@@ -3,6 +3,7 @@ package com.bowe.meetstudent.services;
 import java.io.IOException;
 import java.io.InputStream;
 import java.time.Instant;
+import java.util.List;
 
 /** Stores media under stable public/ or private/ keys. Callers close the streams they open. */
 public interface MediaStorage {
@@ -18,6 +19,11 @@ public interface MediaStorage {
 
     /** Deleting a missing object succeeds. */
     void delete(String key) throws IOException;
+
+    record KeyPage(List<String> keys, int inspected, String nextCursor) {}
+
+    /** Start with the prefix, then pass back the backend cursor. Skipped entries also count toward limit. */
+    KeyPage listKeys(String prefix, String cursor, int limit) throws UnavailableException;
 
     static boolean isValidKey(String key) {
         if (key == null || !(key.startsWith("public/") || key.startsWith("private/"))) {

@@ -6,6 +6,7 @@ import com.bowe.meetstudent.entities.enums.MediaVisibility;
 import com.bowe.meetstudent.entities.enums.VerificationStatus;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Slice;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -14,9 +15,34 @@ import org.springframework.stereotype.Repository;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 @Repository
 public interface MediaRepository extends JpaRepository<Media, Integer> {
+
+    // Only school ids are bound, irrespective of the number of programs, courses and images.
+    @Query("""
+            select m from Media m where m.id in (
+                select s.logoMediaId from School s where s.id in :ids
+                union all select s.coverMediaId from School s where s.id in :ids
+                union all select p.photoMediaId from Program p where p.school.id in :ids
+                union all select c.photoMediaId from Course c where c.program.school.id in :ids
+            )
+            """)
+    List<Media> catalogueImages(@Param("ids") List<Integer> ids);
+
+    @Query("""
+            select s.logoMediaId from School s where s.logoMediaId in :ids
+            union select s.coverMediaId from School s where s.coverMediaId in :ids
+            union select p.photoMediaId from Program p where p.photoMediaId in :ids
+            union select c.photoMediaId from Course c where c.photoMediaId in :ids
+            """)
+    Set<Integer> referencedImageIds(@Param("ids") List<Integer> ids);
+
+    Slice<Media> findByIdGreaterThanOrderByIdAsc(int id, Pageable pageable);
+
+    @Query("select distinct m.storageKey from Media m where m.storageKey in :keys")
+    Set<String> existingStorageKeys(@Param("keys") List<String> keys);
 
     Optional<Media> findByOwnerIdAndIdempotencyKey(Integer ownerId, String idempotencyKey);
 

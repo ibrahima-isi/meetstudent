@@ -49,7 +49,7 @@ Backend (`cd apps/api`):
 ./mvnw clean verify                 # unit + integration tests
 ./mvnw test -Dtest=UserServiceTest  # single unit test class (append #method for one test)
 ./mvnw spring-boot:run              # dev profile, hot reload
-docker compose up app-dev           # containerised dev; needs .env with JWT_SECRET_KEY
+(cd ../.. && docker compose up api) # API + Postgres, see Full stack below
 ```
 
 Test-name conventions are enforced by the build: `*Test.java` runs under surefire, `*IntegrationTests.java` under failsafe. Anything else never runs.
@@ -91,8 +91,8 @@ The front is deliberately absent from the dev override: `ng serve` on the host h
 - The API is versioned under `/api/v1/...`; Swagger UI at `http://localhost:8080/swagger-ui.html`.
 - The frontend targets it via `src/environments/environment.ts`. Production is **single-origin**: a reverse proxy sends `/api/*` and `/uploads/public/*` to the API and everything else to the web container, so the browser bundle uses **relative** URLs: `apiUrl` `/api/v1`, `serverUrl` `''`, `mediaBaseUrl` `''`. `Media.publicUrl` is relative to the server root, *not* to `/api/v1`, and `MediaService.resolveUrl` prefixes it with `mediaBaseUrl` (never `apiUrl`). `ng serve` gets the same relative behaviour from `proxy.conf.json`.
 - A relative URL has no origin to resolve against during SSR, so the web container needs `API_URL` (e.g. `http://api:8080/api/v1`) and `SERVER_URL` (e.g. `http://api:8080`). `applyServerEnvironment(environment, process.env)` applies them server-side only (`apiUrl`/`serverUrl`; `mediaBaseUrl` is deliberately not overridden, because it ends up in server-rendered `<img src>` that the visitor's browser loads) — **in two places, and both are needed**. The build emits `environment.ts` into two server chunks, one reachable from `src/server.ts` and one reachable from the application, so they are separate objects. The call that makes the *services* see the override is the environment initializer in `src/app/app.config.server.ts`, which shares an object with them; `server.ts` covers its own copy. Keep both if you touch either. This path is live, not theoretical: pages fetch in `ngOnInit` and therefore run during SSR — and when it breaks, it breaks quietly, because the pages still render with `ng-server-context="ssr"` and HTTP 200, just with mock or empty data.
-- Auth is a dual-token system (short-lived access token + DB-backed rotating refresh token). On the client, `TokenService` holds `token`/`refreshToken`/`user` as signals backed by `localStorage` (guarded for SSR, where `localStorage` is undefined), and `jwtInterceptor` attaches the bearer token.
-- Personal documents (diplomas, certificates, bulletins, videos) are **private** media: they cannot be loaded with a plain `<img src>` and must go through `GET /api/v1/media/{id}` with the auth header. Only public categories (school logo/cover, user photo, course/program photo) are servable statically.
+- Auth is a dual-token system (short-lived access token + DB-backed rotating refresh token). On the client, `TokenService` publishes a complete JSON session atomically under `meetstudent:web:session` or `meetstudent:backoffice:session` in `localStorage` (guarded for SSR), and `jwtInterceptor` attaches the bearer token. The former split keys are imported once; the non-secret `:migrated` marker stays after logout to prevent their reuse. Web profile updates use a separate cache scoped to the session and user, containing no tokens, so a late profile response cannot overwrite another session's credentials.
+- Personal documents (diplomas, certificates, bulletins, videos) are **private**. Fetch them through `GET /api/v1/media/{id}` with the auth header. The API serves public images under `/uploads/public/**` on both disk and S3. See [media storage](apps/api/docs/production.md#media-storage) before changing backends.
 - `apps/web/docs/backend-api-integration.md` is the living handoff describing in-flight API contract changes and their frontend impact; check it before assuming a DTO shape.
 
 ## Frontend structure notes
@@ -101,20 +101,30 @@ The front is deliberately absent from the dev override: `ng serve` on the host h
 - i18n is Transloco (runtime, `src/app/i18n/fr.json` + `en.json`, **keys in English**, French is the source language, both files must be updated together). Dark/light is `ThemeService` + a `dark` class on `<html>` (Tailwind `@custom-variant dark`), set before first paint by a script in `index.html`; style with the semantic tokens in `styles.css` (`bg-card`, `text-foreground`, `border-border`…) or pair every raw palette class with a `dark:` class — `shared/dark-mode.guard.spec.ts` fails otherwise.
 - `src/app/features/<area>/<page>/` holds page components grouped by audience (`auth`, `public`, `student`); `src/app/services/` holds one service per backend resource; `src/app/shared/components/` holds reusable UI.
 - TS path aliases are configured: `@services/*`, `@models/*`, `@shared/*`, `@i18n/*`. Use them instead of deep relative imports. There is **no mock data**: a failing API shows the shared `error-state` with a retry, never fake schools.
-- Roles reach the client as `ROLE_STUDENT` / `ROLE_EXPERT` / `ROLE_ADMIN` (`models/roles.ts`); the wishlist is by **school** and by **program** (formation); ratings: students rate schools, experts also programs and courses (the server enforces it).
+- Roles reach the client as `ROLE_STUDENT` / `ROLE_EXPERT` / `ROLE_ADMIN` (`models/roles.ts`). The wishlist is by **school** and by **program** (formation). Students and experts can rate schools. Only approved experts can rate programs and courses.
 - The app is **zoneless** (`provideZonelessChangeDetection`) with client hydration and event replay — state must flow through signals; code relying on Zone.js change detection will not update the view.
 - Angular styling is Tailwind v4 via `@tailwindcss/postcss` (`.postcssrc.json`), no `tailwind.config` file.
 
+## Project state
+
+The reference for the [P2 implementation](.scratch/p2-backlog/spec.md) is `origin/main` at `da503ed` (verified 2026-12-16). That baseline includes the public forum and moderation, Expert approval, Coolify deployment, audit fixes #227–#241 (including image ownership, refresh reuse detection and login limits), and disk/S3 media support. For P2 work, check the [ticket checklist](.scratch/p2-backlog/completion.md) and run [`./e2e/run.sh`](e2e/run.sh) from the repository root for browser checks. Verify delivery against current `origin/main` and the deployed image tag separately.
+
+**Coolify.** The [first deployment record](.scratch/coolify-deploy/issues/05-first-production-deploy.md) confirms image publication, the webhook and TLS. For the remaining operator checks, use the [deployment runbook](docs/DEPLOY.md#9-coolify-production-on-the-hetzner-vps).
+
+1. Sign in as the bootstrap administrator and open a private PDF under the active CSP (§§4–5).
+2. Configure [encrypted off-site backups](docs/adr/0004-encrypted-offsite-backups-r2-eu.md) and the scheduled task. Run a backup manually, restore into a disposable stack and open a restored document (§§9.4–9.5).
+3. Test [image rollback](docs/adr/0003-coolify-raw-compose-ghcr.md) by pinning a previous `sha-<commit>` tag, then return to `latest` (§9.6). Qualify [production S3 cutover](.scratch/s3-production-cutover/spec.md) separately.
+
+**Web CSP.** P2 moves enforcement to the SSR server with a fresh nonce per HTML response and reports to `/api/v1/csp-report`. Before deployment, manually copy the updated Traefik dynamic file per [§9.1](docs/DEPLOY.md#91-proxy-configuration). After deployment, check two public `/fr` responses for distinct nonces and a single enforcing policy as in the [CSP smoke test](e2e/csp.spec.mjs).
+
 ## Known gaps and lessons
 
-**Known gaps (decisions, not bugs):**
-- Without SMTP no mail leaves: production needs `MAIL_ENABLED=true` and the `SPRING_MAIL_*` variables. Email verification is optional (unverified accounts sign in normally; the web has `/:lang/verify-email` and a banner), password reset exists in API and web (`/:lang/forgot-password`, `/:lang/reset-password`), and registration signs the user in right away.
-- Registration lets anyone self-declare as `ROLE_EXPERT`, but the account starts `PENDING`: only an `APPROVED` expert rates programs and courses. The back office Experts queue decides; the status is read from the database on every request. Details in `apps/api/docs/reference.md`.
-- Changing the password or deleting your own account asks for the current password (a password change or reset also revokes the sessions).
-- One rating per user per target (`V24` deletes older duplicates, so back up before migrating an existing database).
-- Schools have no capacity, tuition, level, description or contact data (the API has none); programs have only the optional `description`, `availableSeats`, `annualFee`, `level`.
-- The program photo is returned but not rendered in the web; `MediaDTO` has no owner or upload date, so moderation shows filename/category/type/size/status only; the backoffice sidebar Escape handler only fires when focus is inside the menu.
-- Not covered by any test: real TLS/Let's Encrypt, the api/web Docker image builds (the sandbox proxy blocks Maven/npm inside containers: run natively), real phones.
+- Production email delivery requires working SMTP and `MAIL_ENABLED=true` ([setup and checks](docs/DEPLOY.md#2b-email-providers-test-checklist-troubleshooting)). Registration attempts automatic sign-in. Unverified users can sign in, but when mail is enabled, forum writes require verified email. Self-registered Experts start `PENDING`. Admin approval applies on the next guarded request.
+- Changing your password or deleting your account requires your current password. Password changes and resets revoke all sessions ([ADR 0001](docs/adr/0001-credential-session-version.md)). Each device session expires independently after seven days of inactivity ([ADR 0002](docs/adr/0002-session-inactivity.md)).
+- Web and back-office tabs synchronize within the same origin. [MS-99](.scratch/p2-backlog/issues/11-cross-tab-refresh-lock.md) covers serialization of concurrent refreshes. Without `navigator.locks`, storage events alone cannot prevent simultaneous requests. [MS-100](.scratch/p2-backlog/issues/12-logout-by-old-refresh-token.md) covers logout with a rotated secret. Verify revocation of that session and continued access on other devices, since the logout response alone cannot distinguish an unknown secret.
+- Back up before applying V24, which keeps the latest rating per user and target. V39 stops on shared school, program or course images. Resolve the reported duplicate before retrying.
+- For missing files, orphaned files, unreferenced images or invalid public extensions, use the read-only admin [media report](apps/api/docs/reference.md#media-details). Follow `nextCursor` even on empty pages.
+- Capacity, fees, level and description belong to programs. Schools have an address but no contact email or phone. `MediaDTO` lacks owner and upload date. The back-office Escape shortcut listens on the shell, so focus outside the shell bypasses it.
 
 **API contract quirks** (status codes, PATCH-like `PUT`, limits, filters) live in one place: `apps/api/docs/reference.md`. Read it before writing a client or changing a contract.
 

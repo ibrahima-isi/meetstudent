@@ -118,8 +118,8 @@ export class LandingHeroComponent {
   protected readonly Star = Star;
 
   protected readonly query = new FormControl('', { nonNullable: true });
-  protected readonly px = signal(0);
-  protected readonly py = signal(0);
+  protected readonly px = signal<number | null>(null);
+  protected readonly py = signal<number | null>(null);
 
   protected onSubmit(event: Event): void {
     event.preventDefault();

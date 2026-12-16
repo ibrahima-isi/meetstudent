@@ -1,4 +1,4 @@
-package com.bowe.meetstudent.controllers.rates;
+package com.bowe.meetstudent.services;
 
 import org.hibernate.exception.ConstraintViolationException;
 import org.junit.jupiter.api.Test;

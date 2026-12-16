@@ -160,7 +160,7 @@ class ProgramServiceTest {
         Program updates = Program.builder().photoMediaId(20).build();
         Mockito.when(programRepository.findById(1)).thenReturn(Optional.of(program));
         Mockito.doThrow(new com.bowe.meetstudent.exceptions.FieldValidationException("photoMediaId", "no"))
-                .when(imageValidator).requireProgramPhoto(20, 10, 1);
+                .when(imageValidator).requireProgramPhoto(20, 10);
 
         assertThrows(com.bowe.meetstudent.exceptions.FieldValidationException.class, () -> programService.patch(1, updates));
 

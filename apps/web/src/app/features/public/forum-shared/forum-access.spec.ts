@@ -27,8 +27,7 @@ describe('injectForumWriteState', () => {
     http = TestBed.inject(HttpTestingController);
     const tokens = TestBed.inject(TokenService);
     if (account) {
-      tokens.setTokens('access', 'refresh');
-      tokens.setUser(account);
+      tokens.startSession(account, 'access', 'refresh');
     }
     const state = TestBed.runInInjectionContext(() => injectForumWriteState());
     // Let the effects (and afterNextRender) run.
@@ -49,6 +48,7 @@ describe('injectForumWriteState', () => {
   afterEach(() => {
     http.verify();
     localStorage.clear();
+    sessionStorage.clear();
   });
 
   it('is anonymous without a session', async () => {
@@ -116,8 +116,7 @@ describe('injectForumWriteState', () => {
         });
         http = TestBed.inject(HttpTestingController);
         const tokens = TestBed.inject(TokenService);
-        tokens.setTokens('access', 'refresh');
-        tokens.setUser(stale);
+        tokens.startSession(stale, 'access', 'refresh');
         const s = TestBed.runInInjectionContext(() => injectForumWriteState());
         TestBed.tick();
         await Promise.resolve();
@@ -149,8 +148,7 @@ describe('injectForumWriteState', () => {
       });
       http = TestBed.inject(HttpTestingController);
       const tokens = TestBed.inject(TokenService);
-      tokens.setTokens('access', 'refresh');
-      tokens.setUser(user('ROLE_STUDENT', { emailVerified: false }));
+      tokens.startSession(user('ROLE_STUDENT', { emailVerified: false }), 'access', 'refresh');
       const state = TestBed.runInInjectionContext(() => injectForumWriteState());
       TestBed.tick();
       await Promise.resolve();
@@ -177,8 +175,7 @@ describe('injectForumWriteState', () => {
       });
       http = TestBed.inject(HttpTestingController);
       const tokens = TestBed.inject(TokenService);
-      tokens.setTokens('access', 'refresh');
-      tokens.setUser(user('ROLE_STUDENT', { emailVerified: false }));
+      tokens.startSession(user('ROLE_STUDENT', { emailVerified: false }), 'access', 'refresh');
       const state = TestBed.runInInjectionContext(() => injectForumWriteState());
       TestBed.tick();
       await Promise.resolve();

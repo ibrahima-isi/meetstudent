@@ -5,6 +5,8 @@ import {
   writeResponseToNodeResponse,
 } from '@angular/ssr/node';
 import express from 'express';
+import { randomBytes } from 'node:crypto';
+import { isDevMode } from '@angular/core';
 import { join } from 'node:path';
 import { environment } from './environments/environment';
 import {
@@ -49,8 +51,17 @@ app.use((req, res, next) => {
 });
 
 /**
- * Serve static files from /browser
+ * Never serve the raw client shell as an asset. Express decodes route
+ * parameters, so encoded file extensions are covered too.
  */
+app.get<{ path: string[] }>('/*path', (req, res, next) => {
+  if (/\.html?(?:\/|$)/i.test(req.params.path.join('/'))) {
+    res.sendStatus(404);
+    return;
+  }
+  next();
+});
+
 app.use(
   express.static(browserDistFolder, {
     maxAge: '1y',
@@ -62,13 +73,44 @@ app.use(
 /**
  * Handle all other requests by rendering the Angular application.
  */
-app.use((req, res, next) => {
-  angularApp
-    .handle(req)
-    .then((response) =>
-      response ? writeResponseToNodeResponse(response, res) : next(),
-    )
-    .catch(next);
+app.use(async (req, res, next) => {
+  const nonce = randomBytes(18).toString('base64');
+  const context = { nonce, rendered: false };
+  let response = await angularApp.handle(req, context);
+  if (!response) return next();
+
+  res.set('Cache-Control', 'no-store');
+  res.set('Content-Security-Policy', [
+    "default-src 'self'",
+    `script-src 'nonce-${nonce}' 'strict-dynamic'`,
+    `style-src 'self' 'nonce-${nonce}'`,
+    "img-src 'self' data: blob:",
+    "connect-src 'self'",
+    "media-src 'self' blob:",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+    "frame-ancestors 'none'",
+    "report-uri /api/v1/csp-report",
+  ].join('; '));
+
+  // Client-only routes skip Angular bootstrap and return the CLI's static
+  // index.csr.html. Never substitute markers in a server-rendered document.
+  if (!context.rendered && response.headers.get('content-type')?.startsWith('text/html')) {
+    const shell = await response.text();
+    const html = shell.replaceAll(/(\s(?:ngcsp)?nonce=)"APP_NONCE"/gi, `$1"${nonce}"`);
+    response = new Response(html, response);
+  }
+  if (isDevMode() && response.headers.get('content-type')?.startsWith('text/html')) {
+    // The CLI inserts its trusted client before SSR. Keep this exception exact
+    // and development-only; never authorize arbitrary scripts in rendered HTML.
+    const html = (await response.text()).replace(
+      '<script type="module" src="/@vite/client"></script>',
+      `<script type="module" src="/@vite/client" nonce="${nonce}"></script>`,
+    );
+    response = new Response(html, response);
+  }
+  return writeResponseToNodeResponse(response, res);
 });
 
 /**

@@ -1,22 +1,27 @@
 package com.bowe.meetstudent.services;
 
+import com.bowe.meetstudent.entities.Media;
+import com.bowe.meetstudent.entities.Program;
 import com.bowe.meetstudent.entities.School;
 import com.bowe.meetstudent.exceptions.FieldValidationException;
-import com.bowe.meetstudent.entities.Program;
+import com.bowe.meetstudent.repositories.MediaRepository;
 import com.bowe.meetstudent.repositories.ProgramRepository;
-import com.bowe.meetstudent.repositories.TagRepository;
 import com.bowe.meetstudent.repositories.SchoolRepository;
+import com.bowe.meetstudent.repositories.TagRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 
 @Service
@@ -24,6 +29,7 @@ import java.util.Optional;
 public class SchoolService {
 
     private final SchoolRepository schoolRepository;
+    private final MediaRepository mediaRepository;
     private final MediaService mediaService;
     private final TagRepository tagRepository;
     private final ProgramRepository programRepository;
@@ -39,8 +45,44 @@ public class SchoolService {
         return this.schoolRepository.findAll();
     }
 
-    public Page<School> findAll(Pageable pageable){
-        return this.schoolRepository.findAll(pageable);
+    // A page shares one image index. Mapping nested DTOs never needs another database lookup.
+    public record CatalogueEntry(School school, Double averageRate, Map<Integer, Media> images) {}
+
+    @Transactional(readOnly = true)
+    public Page<CatalogueEntry> findAll(Pageable pageable) {
+        // A Spring Data Page omits the count on a partial page. Keep the same query budget for both.
+        var schools = schoolRepository.findAllBy(pageable);
+        return catalogue(schools, pageable, schoolRepository.count());
+    }
+
+    private Page<CatalogueEntry> catalogue(List<School> schools, Pageable pageable, long total) {
+        var averages = new HashMap<Integer, Double>();
+        if (!schools.isEmpty()) {
+            var ids = schools.stream().map(School::getId).toList();
+            schoolRepository.averages(ids).forEach(row -> averages.put(row.getSchoolId(), row.getAverageRate()));
+        }
+        return catalogue(schools, pageable, total, averages);
+    }
+
+    private Page<CatalogueEntry> ranking(List<SchoolRepository.RankedSchool> rows, Pageable pageable) {
+        var averages = new HashMap<Integer, Double>();
+        rows.forEach(row -> averages.put(row.getSchool().getId(), row.getAverageRate()));
+        var schools = rows.stream().map(SchoolRepository.RankedSchool::getSchool).toList();
+        return catalogue(schools, pageable, schoolRepository.count(), averages);
+    }
+
+    private Page<CatalogueEntry> catalogue(List<School> schools, Pageable pageable, long total,
+                                           Map<Integer, Double> averages) {
+        if (schools.isEmpty()) return new PageImpl<>(List.of(), pageable, total);
+        var ids = schools.stream().map(School::getId).toList();
+        schoolRepository.fetchTags(ids);
+        schoolRepository.fetchPrograms(ids);
+        schoolRepository.fetchCourses(ids);
+        var images = new HashMap<Integer, Media>();
+        mediaRepository.catalogueImages(ids).forEach(image -> images.put(image.getId(), image));
+        var entries = schools.stream()
+                .map(school -> new CatalogueEntry(school, averages.get(school.getId()), images)).toList();
+        return new PageImpl<>(entries, pageable, total);
     }
 
     public Optional<School> getSchoolById(int id){
@@ -74,19 +116,25 @@ public class SchoolService {
         return this.schoolRepository.existsById(id);
     }
 
-    public Page<School> getSchoolByName(String name, Pageable pageable) {
+    @Transactional(readOnly = true)
+    public Page<CatalogueEntry> getSchoolByName(String name, Pageable pageable) {
         String safeName = (name == null) ? "" : name;
-        return this.schoolRepository.findSchoolByNameContainingIgnoreCase(safeName, pageable);
+        return catalogue(schoolRepository.findSchoolByNameContainingIgnoreCase(safeName, pageable),
+                pageable, schoolRepository.countByNameContainingIgnoreCase(safeName));
     }
 
-    public Page<School> findSchoolByCity(String city, Pageable pageable) {
+    @Transactional(readOnly = true)
+    public Page<CatalogueEntry> findSchoolByCity(String city, Pageable pageable) {
         String safeCity = (city == null) ? "" : city;
-        return this.schoolRepository.findSchoolByAddress_City(safeCity, pageable);
+        return catalogue(schoolRepository.findSchoolByAddress_City(safeCity, pageable),
+                pageable, schoolRepository.countByAddress_City(safeCity));
     }
 
-    public Page<School> findSchoolByCountry(String country, Pageable pageable) {
+    @Transactional(readOnly = true)
+    public Page<CatalogueEntry> findSchoolByCountry(String country, Pageable pageable) {
         String safeCountry = (country == null) ? "" : country;
-        return this.schoolRepository.findSchoolByAddress_Country(safeCountry, pageable);
+        return catalogue(schoolRepository.findSchoolByAddress_Country(safeCountry, pageable),
+                pageable, schoolRepository.countByAddress_Country(safeCountry));
     }
 
     public enum CatalogueStatus {
@@ -124,7 +172,8 @@ public class SchoolService {
         return List.copyOf(labels.values());
     }
 
-    public Page<School> searchSchools(SearchCriteria criteria, Pageable pageable) {
+    @Transactional(readOnly = true)
+    public Page<CatalogueEntry> searchSchools(SearchCriteria criteria, Pageable pageable) {
         var filter = new SchoolRepository.SearchFilter(
                 criteria.city(),
                 criteria.country(),
@@ -133,23 +182,26 @@ public class SchoolService {
                 criteria.name(),
                 criteria.status() != null,
                 criteria.status() == null ? List.of() : criteria.status().normalizedTags());
-        return this.schoolRepository.searchSchools(filter, pageable);
+        return catalogue(schoolRepository.searchSchools(filter, pageable),
+                pageable, schoolRepository.countMatchingSchools(filter));
     }
 
-    public Page<School> findAllOrderByRateDesc(Pageable pageable) {
-        return schoolRepository.findAllByOrderByAverageRateDesc(pageable);
+    @Transactional(readOnly = true)
+    public Page<CatalogueEntry> findAllOrderByRateDesc(Pageable pageable) {
+        return ranking(schoolRepository.findAllByOrderByAverageRateDesc(pageable), pageable);
     }
 
-    public Page<School> findAllOrderByRateAsc(Pageable pageable) {
-        return schoolRepository.findAllByOrderByAverageRateAsc(pageable);
+    @Transactional(readOnly = true)
+    public Page<CatalogueEntry> findAllOrderByRateAsc(Pageable pageable) {
+        return ranking(schoolRepository.findAllByOrderByAverageRateAsc(pageable), pageable);
     }
 
     @Transactional
     public School patch(Integer id, School updates) {
         return schoolRepository.findById(id).map(existing -> {
             requireExistingTags(updates);
-            imageValidator.requireSchoolLogo(updates.getLogoMediaId(), existing.getLogoMediaId(), id);
-            imageValidator.requireSchoolCover(updates.getCoverMediaId(), existing.getCoverMediaId(), id);
+            imageValidator.requireSchoolLogo(updates.getLogoMediaId(), existing.getLogoMediaId());
+            imageValidator.requireSchoolCover(updates.getCoverMediaId(), existing.getCoverMediaId());
             // Check for media changes before updating
             if (updates.getLogoMediaId() != null
                     && !updates.getLogoMediaId().equals(existing.getLogoMediaId())) {

@@ -1,4 +1,4 @@
-import { Component, signal, OnInit, inject, computed } from '@angular/core';
+import { ChangeDetectionStrategy, Component, signal, OnInit, inject, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -27,6 +27,7 @@ type FormField = (typeof FORM_FIELDS)[number];
 type SaveStatus = 'saved' | 'fieldErrors' | 'failed' | 'locked' | null;
 
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-profile-page',
   imports: [
     CommonModule,

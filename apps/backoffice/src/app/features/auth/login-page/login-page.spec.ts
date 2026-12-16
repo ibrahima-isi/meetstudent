@@ -97,14 +97,14 @@ describe('LoginPage', () => {
     expect(alertText()).toContain('Impossible de joindre le serveur');
   });
 
-  it('refuses a non-admin with a clear message and logs them out', async () => {
+  it('refuses a non-admin with a clear message without publishing the session', async () => {
     await setup();
     await submit();
     backend.expectOne(`${api}/auth`).flush({ accessToken: 'a', refreshToken: 'r' });
-    backend.expectOne(`${api}/users/email/a%40x.io`).flush({
+    backend.expectOne(`${api}/users/email?email=a%40x.io`).flush({
       id: 2, firstname: 'S', lastname: 'T', email: 'a@x.io', role: { name: 'ROLE_STUDENT' },
     });
-    backend.expectOne(`${api}/auth/logout`).flush(null, { status: 204, statusText: 'No Content' });
+    backend.expectNone(`${api}/auth/logout`);
     fixture.detectChanges();
 
     expect(alertText()).toContain('réservé aux administrateurs');
@@ -116,7 +116,7 @@ describe('LoginPage', () => {
     await setup({ returnUrl: '/schools' });
     await submit();
     backend.expectOne(`${api}/auth`).flush({ accessToken: 'a', refreshToken: 'r' });
-    backend.expectOne(`${api}/users/email/a%40x.io`).flush({
+    backend.expectOne(`${api}/users/email?email=a%40x.io`).flush({
       id: 1, firstname: 'A', lastname: 'B', email: 'a@x.io', role: { name: 'ROLE_ADMIN' },
     });
 
@@ -127,7 +127,7 @@ describe('LoginPage', () => {
     await setup({ returnUrl: '//evil.example' });
     await submit();
     backend.expectOne(`${api}/auth`).flush({ accessToken: 'a', refreshToken: 'r' });
-    backend.expectOne(`${api}/users/email/a%40x.io`).flush({
+    backend.expectOne(`${api}/users/email?email=a%40x.io`).flush({
       id: 1, firstname: 'A', lastname: 'B', email: 'a@x.io', role: { name: 'ROLE_ADMIN' },
     });
 

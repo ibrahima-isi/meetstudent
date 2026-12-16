@@ -9,6 +9,8 @@ import org.junit.jupiter.api.io.TempDir;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 
 import static java.nio.charset.StandardCharsets.US_ASCII;
 import static org.junit.jupiter.api.Assertions.*;
@@ -58,6 +60,43 @@ class DiskMediaStorageTest {
         storage.delete(key);
         storage.delete(key);
         assertThrows(MediaStorage.MissingObjectException.class, () -> storage.open(key));
+    }
+
+    @Test
+    void concurrentInventoriesStayIndependentAndReleaseTheirSlotsWhenDone() throws IOException {
+        storage.write("private/doc.pdf", new byte[]{1}, "application/pdf");
+        var cursors = new ArrayList<String>();
+        for (int i = 0; i < 4; i++) {
+            cursors.add(storage.listKeys("private/", "private/", 1).nextCursor());
+        }
+        assertThrows(MediaStorage.UnavailableException.class,
+                () -> storage.listKeys("private/", "private/", 1));
+        for (String cursor : cursors) {
+            assertNull(storage.listKeys("private/", cursor, 1).nextCursor());
+        }
+        var fresh = storage.listKeys("private/", "private/", 2);
+        assertEquals(List.of("private/doc.pdf"), fresh.keys());
+        assertNull(fresh.nextCursor());
+    }
+
+    @Test
+    void inventoryNeverFollowsAMediaRootReplacedWithASymlink() throws IOException {
+        var root = tempDir.resolve("uploads/public");
+        Files.createDirectories(root.resolve("archive/year"));
+        storage.write("private/archive/year/doc.pdf", new byte[]{1}, "application/pdf");
+
+        var page = storage.listKeys("public/", "public/", 1);
+        assertEquals(1, page.inspected());
+        assertNotNull(page.nextCursor());
+        Files.move(root, tempDir.resolve("original"));
+        Files.createSymbolicLink(root, tempDir.resolve("storage/private"));
+
+        var resumed = storage.listKeys("public/", page.nextCursor(), 10);
+        assertTrue(resumed.keys().isEmpty());
+        assertNull(resumed.nextCursor());
+        var fresh = storage.listKeys("public/", "public/", 10);
+        assertTrue(fresh.keys().isEmpty());
+        assertNull(fresh.nextCursor());
     }
 
     @Test

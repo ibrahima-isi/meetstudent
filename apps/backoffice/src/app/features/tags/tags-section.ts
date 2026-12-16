@@ -1,4 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { distinctUntilChanged, map } from 'rxjs';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Tag } from '@models/school';
@@ -125,6 +127,11 @@ export class TagsSection {
   private readonly service = inject(TagService);
 
   readonly name = new FormControl('', { nonNullable: true });
+  private readonly draft = toSignal(this.name.valueChanges.pipe(
+    map(value => value.trim()),
+    distinctUntilChanged(),
+    map(() => crypto.randomUUID()),
+  ));
   readonly tags = signal<Tag[]>([]);
   readonly loading = signal(false);
   readonly loadFailed = signal(false);
@@ -172,7 +179,7 @@ export class TagsSection {
     if (this.nameError()) return;
 
     this.saving.set(true);
-    this.service.create(value).subscribe({
+    this.service.create(value, this.draft()).subscribe({
       next: () => {
         this.saving.set(false);
         this.name.setValue('');

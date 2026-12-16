@@ -2,6 +2,7 @@ package com.bowe.meetstudent.controllers;
 
 import com.bowe.meetstudent.dto.AccreditationDTO;
 import com.bowe.meetstudent.entities.Accreditation;
+import com.bowe.meetstudent.exceptions.ResourceNotFoundException;
 import com.bowe.meetstudent.mappers.implementations.AccreditationMapper;
 import com.bowe.meetstudent.services.AccreditationService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -42,6 +43,7 @@ public class AccreditationController {
     @ApiResponse(responseCode = "409", description = "Accreditation code already exists")
     public ResponseEntity<AccreditationDTO> create(@RequestBody @Validated({Default.class, OnCreate.class}) AccreditationDTO accreditationDTO) {
         Accreditation accreditation = accreditationMapper.toEntity(accreditationDTO);
+        accreditation.setId(null);
         Accreditation saved = accreditationService.save(accreditation);
         return new ResponseEntity<>(accreditationMapper.toDTO(saved), HttpStatus.CREATED);
     }
@@ -62,7 +64,7 @@ public class AccreditationController {
             @Parameter(description = "ID of the accreditation to retrieve") @PathVariable int id) {
         return accreditationService.findById(id)
                 .map(acc -> new ResponseEntity<>(accreditationMapper.toDTO(acc), HttpStatus.OK))
-                .orElse(new ResponseEntity<>(HttpStatus.NOT_FOUND));
+                .orElseThrow(() -> new ResourceNotFoundException("Accreditation not found"));
     }
 
     @GetMapping(path = "/name/{name}")
@@ -86,7 +88,7 @@ public class AccreditationController {
         
         Optional<Accreditation> existingOpt = accreditationService.findById(id);
         if (existingOpt.isEmpty()) {
-            return new ResponseEntity<>(HttpStatus.NOT_FOUND);
+            throw new ResourceNotFoundException("Accreditation not found");
         }
 
         Accreditation mappedUpdate = accreditationMapper.toEntity(newAccDTO);
@@ -106,10 +108,11 @@ public class AccreditationController {
         
         Optional<Accreditation> existingOpt = accreditationService.findById(id);
         if (existingOpt.isEmpty()) {
-            return new ResponseEntity<>(HttpStatus.NOT_FOUND);
+            throw new ResourceNotFoundException("Accreditation not found");
         }
 
         Accreditation existingAcc = existingOpt.get();
+        accDTO.setId(id);
         modelMapper.map(accDTO, existingAcc);
 
         return new ResponseEntity<>(accreditationMapper.toDTO(accreditationService.save(existingAcc)), HttpStatus.OK);
@@ -124,6 +127,6 @@ public class AccreditationController {
         return accreditationService.findById(id).map(toDelete -> {
             accreditationService.delete(toDelete.getId());
             return new ResponseEntity<>(accreditationMapper.toDTO(toDelete), HttpStatus.OK);
-        }).orElse(new ResponseEntity<>(HttpStatus.NOT_FOUND));
+        }).orElseThrow(() -> new ResourceNotFoundException("Accreditation not found"));
     }
 }

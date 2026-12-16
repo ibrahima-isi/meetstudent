@@ -2,15 +2,15 @@ package com.bowe.meetstudent.controllers.rates;
 
 import com.bowe.meetstudent.dto.ProgramRateDTO;
 import com.bowe.meetstudent.entities.rates.ProgramRate;
+import com.bowe.meetstudent.exceptions.ResourceNotFoundException;
 import com.bowe.meetstudent.mappers.Mapper;
 import com.bowe.meetstudent.security.RequiresApprovedExpert;
 import com.bowe.meetstudent.security.UserPrincipal;
 import com.bowe.meetstudent.services.ProgramRateService;
 import com.bowe.meetstudent.services.ProgramService;
-import com.bowe.meetstudent.services.UserService;
+import com.bowe.meetstudent.services.RateService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
-import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -26,7 +26,6 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
-import java.util.Optional;
 
 @RestController
 @RequiredArgsConstructor
@@ -37,7 +36,7 @@ public class ProgramRateController {
     private final ProgramRateService service;
     private final Mapper<ProgramRate, ProgramRateDTO> mapper;
     private final ProgramService programService;
-    private final UserService userService;
+    private final RateService ratings;
 
     @PostMapping
     @Operation(summary = "Rate a program", description = "Allows experts to post a rating and comment for an educational program.")
@@ -45,44 +44,9 @@ public class ProgramRateController {
     public ResponseEntity<ProgramRateDTO> create(
             @AuthenticationPrincipal UserPrincipal principal,
             @RequestBody @Valid ProgramRateDTO dto) {
-        ProgramRate rate = mapper.toEntity(dto);
-        // Never trust client-supplied identity/audit fields: a copied id would make save() merge into someone else's row.
-        rate.setId(null);
-        rate.setCreatedAt(null);
-        rate.setCreatedBy(null);
-        rate.setModifiedAt(null);
-        rate.setModifiedBy(null);
-        
-        if (dto.getProgramId() != null) {
-            var program = programService.findById(dto.getProgramId());
-            if (program.isEmpty()) return ResponseEntity.badRequest().build();
-            rate.setProgram(program.get());
-        }
-
-        rate.setUserEntity(userService.resolveAuthenticatedUser(
-                principal == null ? null : principal.getId(),
-                dto.getUserId()
-        ));
-
-        // One rating per user per target: rating again updates it in place (200) instead of adding a row.
-        var existing = rate.getProgram() == null ? Optional.<ProgramRate>empty()
-                : service.findByUserAndProgram(rate.getUserEntity().getId(), rate.getProgram().getId());
-        try {
-            if (existing.isPresent()) {
-                var current = existing.get();
-                current.setNote(rate.getNote());
-                // null = keep the previous comment (PUT convention); an empty string clears it.
-                if (rate.getComment() != null) current.setComment(rate.getComment());
-                return ResponseEntity.ok(mapper.toDTO(this.service.save(current)));
-            }
-            return new ResponseEntity<>(mapper.toDTO(this.service.save(rate)), HttpStatus.CREATED);
-        } catch (org.springframework.dao.DataIntegrityViolationException ex) {
-            // A concurrent request created the same pair between the lookup and the insert.
-            if (UniqueRateViolation.matches(ex)) {
-                throw new com.bowe.meetstudent.exceptions.ConflictException("Vous avez déjà noté cet élément");
-            }
-            throw ex;
-        }
+        var result = ratings.rateProgram(principal == null ? null : principal.getId(), dto);
+        return ResponseEntity.status(result.created() ? HttpStatus.CREATED : HttpStatus.OK)
+                .body(mapper.toDTO(result.rate()));
     }
 
     @GetMapping
@@ -101,7 +65,7 @@ public class ProgramRateController {
             @PathVariable Integer id,
             @Parameter(description = "Sort: 'newest', 'oldest', 'highest', 'lowest'") @RequestParam(required = false) String sort) {
         
-        if (!programService.exists(id)) return ResponseEntity.notFound().build();
+        if (!programService.exists(id)) throw new ResourceNotFoundException("Program not found");
         
         Sort sorting = getSort(sort);
         List<ProgramRateDTO> rates = service.findByProgramId(id, sorting)
@@ -115,7 +79,7 @@ public class ProgramRateController {
     public ResponseEntity<ProgramRateDTO> getById(@PathVariable Integer id) {
         return service.findById(id)
                 .map(rate -> ResponseEntity.ok(mapper.toDTO(rate)))
-                .orElse(ResponseEntity.notFound().build());
+                .orElseThrow(() -> new ResourceNotFoundException("Program rating not found"));
     }
 
     @DeleteMapping("/{id}")
