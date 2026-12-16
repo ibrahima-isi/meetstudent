@@ -22,4 +22,6 @@ jobs:
       - name: Verify current PR and signed commits
         env:
           GITHUB_TOKEN: ${{ github.token }}
-        run: node scripts/validate-jira.mjs --metadata
+        run: node scripts/validate-jira.mjs
+      - name: Run validator tests
+        run: node --test infra/tests/validate-jira.test.mjs
