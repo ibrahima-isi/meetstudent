@@ -83,6 +83,9 @@ describe('TokenService', () => {
 
     it('signs in a tab that had no session when another tab signs in', () => {
       tokens.clear();
+      TestBed.resetTestingModule();
+      TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection()] });
+      tokens = TestBed.inject(TokenService);
       otherTabWrites('auth_token', 'access-9');
       otherTabWrites('refresh_token', 'refresh-9');
       expect(tokens.isAuthenticated()).toBeTrue();

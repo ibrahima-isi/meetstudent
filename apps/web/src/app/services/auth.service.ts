@@ -1,6 +1,7 @@
-import { Injectable, inject } from '@angular/core';
+import { isPlatformBrowser } from '@angular/common';
+import { Injectable, PLATFORM_ID, inject } from '@angular/core';
 import { HttpBackend, HttpClient, HttpParams } from '@angular/common/http';
-import { Observable, tap, switchMap, map, catchError, of, shareReplay, EMPTY } from 'rxjs';
+import { Observable, tap, switchMap, map, catchError, of, shareReplay, EMPTY, filter, defer, finalize, firstValueFrom } from 'rxjs';
 import { TokenService } from './token.service';
 import { User, LoginResponse } from '@models/entities';
 import { environment } from '../../environments/environment';
@@ -45,7 +46,7 @@ export class AuthService {
     const previousRefresh = this.tokenService.refreshToken();
     const sessionUnchanged = () => {
       this.tokenService.syncFromStorage();
-      return this.tokenService.token() === previousAccess && this.tokenService.refreshToken() === previousRefresh;
+      return !this.tokenService.transition() && this.tokenService.token() === previousAccess && this.tokenService.refreshToken() === previousRefresh;
     };
     const profile = `${this.usersUrl}/email?email=${encodeURIComponent(username)}`;
     return this.loginClient.post<LoginResponse>(this.apiUrl, { username, password }).pipe(
@@ -56,8 +57,7 @@ export class AuthService {
             if (!user?.id || user.email?.toLowerCase() !== username.toLowerCase()) {
               throw new Error('Unexpected login profile');
             }
-            this.tokenService.setTokens(accessToken, refreshToken);
-            this.tokenService.setUser(user);
+            this.tokenService.startSession(user, accessToken, refreshToken);
           }),
           catchError(error => {
             if (sessionUnchanged()) this.tokenService.clear();
@@ -73,12 +73,44 @@ export class AuthService {
     return this.http.post<User>(this.usersUrl, userData);
   }
 
+  private readonly browser = isPlatformBrowser(inject(PLATFORM_ID));
+  private pending?: { secret: string; response: Observable<LoginResponse> };
+
   refreshToken(refreshToken: string): Observable<LoginResponse> {
-    return this.http.post<LoginResponse>(`${this.apiUrl}/refresh`, { refreshToken }).pipe(
-      tap(res => {
-        this.tokenService.setTokens(res.accessToken, res.refreshToken);
-      })
+    if (!this.browser) return EMPTY;
+    if (this.pending?.secret === refreshToken) return this.pending.response;
+    const session = this.tokenService.sessionId();
+    const current = () => this.tokenService.syncFromStorage() && this.tokenService.sessionId() === session;
+    const rotate = defer(() => {
+      if (!current()) return EMPTY;
+      // A tab ahead of us in the queue may already have spent this secret.
+      const access = this.tokenService.token();
+      const stored = this.tokenService.refreshToken();
+      if (!stored || !access) return EMPTY;
+      if (stored !== refreshToken) return of({ accessToken: access, refreshToken: stored });
+
+      return this.http.post<LoginResponse>(`${this.apiUrl}/refresh`, { refreshToken }).pipe(
+        filter(() => current() && this.tokenService.refreshToken() === refreshToken),
+        tap(res => this.tokenService.setTokens(res.accessToken, res.refreshToken)),
+      );
+    });
+
+    // Keep the lock until the new credentials are visible in storage.
+    const locks = navigator.locks;
+    const name = `meetstudent:web:refresh:${session ?? 'legacy'}`;
+    const response = (locks
+      ? defer(async () => locks.request(name, () => firstValueFrom(rotate, { defaultValue: null }))).pipe(
+          filter(res => res !== null),
+        )
+      : rotate
+    ).pipe(
+      finalize(() => {
+        if (this.pending?.secret === refreshToken) this.pending = undefined;
+      }),
+      shareReplay({ bufferSize: 1, refCount: false }),
     );
+    this.pending = { secret: refreshToken, response };
+    return response;
   }
 
   /** Always 202 for a well-formed address, whether or not an account exists. */
@@ -132,15 +164,17 @@ export class AuthService {
     return this.capabilities$;
   }
 
-  /**
-   * Ends this device's session on the server, then forgets it locally right away.
-   * The call is fire-and-forget: offline or failing, the local sign-out still happens.
-   */
+  /** Forget the session immediately. Never keep credentials to retry an offline logout. */
   logout() {
+    if (!this.tokenService.syncFromStorage()) return;
     const refreshToken = this.tokenService.refreshToken();
-    if (refreshToken) {
-      this.http.post<void>(`${this.apiUrl}/logout`, { refreshToken }).pipe(catchError(() => EMPTY)).subscribe();
-    }
     this.tokenService.clear();
+    this.tokenService.transition.set('signed-out');
+    this.pending = undefined;
+    if (refreshToken) {
+      this.http.post<void>(`${this.apiUrl}/logout`, { refreshToken }).subscribe({
+        error: () => this.tokenService.logoutUnconfirmed.set(true),
+      });
+    }
   }
 }

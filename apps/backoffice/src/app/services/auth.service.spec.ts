@@ -14,6 +14,7 @@ describe('AuthService', () => {
   let backend: HttpTestingController;
 
   beforeEach(() => {
+    spyOnProperty(navigator, 'locks').and.stub();
     localStorage.clear();
     TestBed.configureTestingModule({
       providers: [

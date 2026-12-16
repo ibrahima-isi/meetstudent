@@ -54,6 +54,11 @@ export class TokenService {
     inject(DestroyRef).onDestroy(() => window.removeEventListener('storage', onStorage));
   }
 
+  /** Even a successful HTTP response can precede the cross-tab storage event. */
+  ownsSession(session: string | null): boolean {
+    return !this.transition() && this.sessionId() === session && read(SESSION_KEY) === session;
+  }
+
   /** A tab may adopt a rotation, but must never give its pending actions another identity. */
   syncFromStorage(): boolean {
     const token = read(TOKEN_KEY);

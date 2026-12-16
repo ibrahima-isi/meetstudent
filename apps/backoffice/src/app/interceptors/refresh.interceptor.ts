@@ -34,11 +34,14 @@ export const refreshInterceptor: HttpInterceptorFn = (req, next) => {
   const injector = inject(Injector);
 
   if (isAuthEndpoint(req, apiUrl)) return next(req);
-  if (tokens.transition()) return EMPTY;
 
   const sessionId = tokens.sessionId();
   const sentRefresh = tokens.refreshToken();
-  const active = () => !tokens.transition() && sessionId === tokens.sessionId();
+  const active = () => tokens.ownsSession(sessionId);
+  if (!active()) {
+    tokens.syncFromStorage();
+    return EMPTY;
+  }
   return next(req).pipe(
     catchError((error: unknown) => {
       if (!(error instanceof HttpErrorResponse) || error.status !== 401 || !active()) {

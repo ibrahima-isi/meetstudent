@@ -13,7 +13,7 @@ import { refreshInterceptor } from './refresh.interceptor';
 const api = 'http://api.test/api/v1';
 const unauthorized = { status: 401, statusText: 'Unauthorized' };
 
-describe('refreshInterceptor', () => {
+describe('refreshInterceptor without Web Locks', () => {
   let http: HttpClient;
   let backend: HttpTestingController;
   let tokens: TokenService;
@@ -22,6 +22,7 @@ describe('refreshInterceptor', () => {
   const refreshUrl = `${api}/auth/refresh`;
 
   beforeEach(() => {
+    spyOnProperty(navigator, 'locks').and.stub();
     localStorage.clear();
     TestBed.configureTestingModule({
       providers: [
@@ -43,6 +44,25 @@ describe('refreshInterceptor', () => {
   afterEach(() => {
     backend.verify();
     localStorage.clear();
+  });
+
+  it('blocks an outgoing draft after another login, even before the storage event', () => {
+    localStorage.setItem('auth_session_id', 'new-session');
+    localStorage.setItem('auth_token', 'other-access');
+    http.post('/api/draft', {}).subscribe({ next: fail, error: fail });
+    backend.expectNone('/api/draft');
+    expect(tokens.token()).toBeNull();
+    expect(localStorage.getItem('auth_token')).toBe('other-access');
+  });
+
+  it('does not deliver a profile update after another login, even before the storage event', () => {
+    const received = jasmine.createSpy('profile');
+    http.put('/api/profile', {}).subscribe(received);
+    localStorage.setItem('auth_session_id', 'new-session');
+    localStorage.setItem('auth_token', 'other-access');
+    backend.expectOne('/api/profile').flush({ id: 1 });
+    expect(received).not.toHaveBeenCalled();
+    expect(localStorage.getItem('auth_token')).toBe('other-access');
   });
 
   it('attaches the bearer token', () => {
@@ -289,6 +309,9 @@ describe('refreshInterceptor during server rendering', () => {
       ],
     });
     const auth = TestBed.inject(AuthService);
+    const locks = spyOnProperty(navigator, 'locks').and.throwError('server has no navigator');
+    auth.refreshToken('unused').subscribe({ next: fail, error: fail });
+    expect(locks).not.toHaveBeenCalled();
     const logout = spyOn(auth, 'logout').and.callThrough();
     const backend = TestBed.inject(HttpTestingController);
     let status = 0;

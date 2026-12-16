@@ -1,4 +1,15 @@
 {
+  "session": {
+    "changed": "Le compte a changé. Continuer avec le nouveau compte ?",
+    "continue": "Continuer avec le nouveau compte",
+    "close": "Fermer cet onglet",
+    "manualClose": "Si le navigateur bloque la fermeture, fermez cet onglet manuellement.",
+    "decline": "Refuser",
+    "unconfirmed": "Session fermée sur cet appareil. Le serveur n’a pas confirmé la déconnexion.",
+    "closed": "Session fermée.",
+    "signIn": "Se connecter",
+    "interrupted": "Connexion interrompue. Rechargez la page, puis relancez votre action."
+  },
   "common": {
     "retry": "Réessayer",
     "defaultSchoolType": "Établissement",

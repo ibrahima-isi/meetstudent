@@ -1,6 +1,7 @@
-import { Injectable, inject } from '@angular/core';
+import { isPlatformBrowser } from '@angular/common';
+import { Injectable, PLATFORM_ID, inject } from '@angular/core';
 import { HttpBackend, HttpClient } from '@angular/common/http';
-import { EMPTY, Observable, filter, finalize, shareReplay, switchMap, tap } from 'rxjs';
+import { EMPTY, Observable, defer, filter, finalize, firstValueFrom, of, shareReplay, switchMap, tap } from 'rxjs';
 import { LoginResponse, ROLE_ADMIN, User } from '@models/entities';
 import { API_URL } from './api-config';
 import { TokenService } from './token.service';
@@ -41,17 +42,37 @@ export class AuthService {
     );
   }
 
+  private readonly browser = isPlatformBrowser(inject(PLATFORM_ID));
   private pending?: { secret: string; response: Observable<LoginResponse> };
 
   refreshToken(refreshToken: string): Observable<LoginResponse> {
+    if (!this.browser) return EMPTY;
     if (this.pending?.secret === refreshToken) return this.pending.response;
+    const session = this.tokens.sessionId();
+    const current = () => this.tokens.syncFromStorage() && this.tokens.sessionId() === session;
+    const rotate = defer(() => {
+      if (!current()) return EMPTY;
+      // A tab ahead of us in the queue may already have spent this secret.
+      const access = this.tokens.token();
+      const stored = this.tokens.refreshToken();
+      if (!stored || !access) return EMPTY;
+      if (stored !== refreshToken) return of({ accessToken: access, refreshToken: stored });
 
-    const response = this.http.post<LoginResponse>(`${this.apiUrl}/auth/refresh`, { refreshToken }).pipe(
-      switchMap((res) => {
-        if (!this.tokens.syncFromStorage() || this.tokens.refreshToken() !== refreshToken) return EMPTY;
-        this.tokens.setTokens(res.accessToken, res.refreshToken);
-        return [res];
-      }),
+      return this.http.post<LoginResponse>(`${this.apiUrl}/auth/refresh`, { refreshToken }).pipe(
+        filter(() => current() && this.tokens.refreshToken() === refreshToken),
+        tap(res => this.tokens.setTokens(res.accessToken, res.refreshToken)),
+      );
+    });
+
+    // Keep the lock until the new credentials are visible in storage.
+    const locks = navigator.locks;
+    const name = `meetstudent:backoffice:refresh:${session ?? 'legacy'}`;
+    const response = (locks
+      ? defer(async () => locks.request(name, () => firstValueFrom(rotate, { defaultValue: null }))).pipe(
+          filter(res => res !== null),
+        )
+      : rotate
+    ).pipe(
       finalize(() => {
         if (this.pending?.secret === refreshToken) this.pending = undefined;
       }),
