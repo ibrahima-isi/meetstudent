@@ -137,6 +137,48 @@ class UserControllerIntegrationTests {
     }
 
     @Test
+    void profileIncludesTheCurrentPhotoAfterReload() throws Exception {
+        UserDTO dto = TestDataUtil.createUserDto();
+        dto.setRole(ensureRole("ROLE_STUDENT"));
+        UserEntity user = userService.saveUser(userMapper.toEntity(dto), passwordEncoder);
+        jdbc.update("insert into media(storage_key, category, visibility, owner_id) values (?, 'USER_PHOTO', 'PUBLIC', ?)",
+                "public/avatar.png", user.getId());
+
+        mockMvc.perform(MockMvcRequestBuilders.get("/api/v1/users/id/" + user.getId())
+                        .with(TestDataUtil.mockUser(user.getId(), "ROLE_STUDENT")))
+                .andExpect(MockMvcResultMatchers.status().isOk())
+                .andExpect(MockMvcResultMatchers.jsonPath("$.photoUrl").value("/uploads/public/avatar.png"));
+    }
+
+    @Test
+    void phoneIsOptionalValidatedAndOnlyEditableByTheOwnerOrAnAdmin() throws Exception {
+        UserDTO dto = TestDataUtil.createUserDto();
+        dto.setRole(ensureRole("ROLE_STUDENT"));
+        UserEntity user = userService.saveUser(userMapper.toEntity(dto), passwordEncoder);
+        var owner = TestDataUtil.mockUser(user.getId(), "ROLE_STUDENT");
+        String url = "/api/v1/users/" + user.getId();
+
+        mockMvc.perform(MockMvcRequestBuilders.patch(url).with(owner)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"phone\":\"+221771234567\"}"))
+                .andExpect(MockMvcResultMatchers.status().isOk())
+                .andExpect(MockMvcResultMatchers.jsonPath("$.phone").value("+221771234567"));
+        mockMvc.perform(MockMvcRequestBuilders.patch(url).with(owner)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"phone\":\"bad\"}"))
+                .andExpect(MockMvcResultMatchers.status().isBadRequest())
+                .andExpect(MockMvcResultMatchers.jsonPath("$.phone").isNotEmpty());
+        mockMvc.perform(MockMvcRequestBuilders.patch(url).with(TestDataUtil.mockUser(user.getId() + 1, "ROLE_STUDENT"))
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"phone\":\"\"}"))
+                .andExpect(MockMvcResultMatchers.status().isForbidden());
+        mockMvc.perform(MockMvcRequestBuilders.patch(url).with(owner)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"firstname\":\"Awa\"}"))
+                .andExpect(MockMvcResultMatchers.jsonPath("$.phone").value("+221771234567"));
+        mockMvc.perform(MockMvcRequestBuilders.patch(url).with(owner)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"phone\":\"\"}"))
+                .andExpect(MockMvcResultMatchers.status().isOk())
+                .andExpect(MockMvcResultMatchers.jsonPath("$.phone").doesNotExist());
+    }
+
+    @Test
     void testThatUserPatchUpdatesNewFields() throws Exception {
         UserDTO userDTO = TestDataUtil.createUserDto();
         userDTO.setRole(ensureRole("ROLE_STUDENT"));

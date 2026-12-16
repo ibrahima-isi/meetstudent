@@ -35,6 +35,8 @@ public class UserMapper implements Mapper<UserEntity, UserDTO> {
 
         Integer ownerId = userEntity.getId();
         if (ownerId != null) {
+            List<MediaDTO> photos = toMediaDTOs(ownerId, MediaCategory.USER_PHOTO);
+            if (!photos.isEmpty()) dto.setPhotoUrl(photos.get(0).getPublicUrl());
             dto.setDiplomas(toMediaDTOs(ownerId, MediaCategory.DIPLOMA));
             dto.setCertificates(toMediaDTOs(ownerId, MediaCategory.CERTIFICATE));
             List<MediaDTO> videos = toMediaDTOs(ownerId, MediaCategory.PRESENTATION_VIDEO);

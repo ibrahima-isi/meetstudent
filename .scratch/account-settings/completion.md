@@ -1,0 +1,1 @@
+- [x] Regrouper la gestion du compte dans les paramètres

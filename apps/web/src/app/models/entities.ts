@@ -65,6 +65,7 @@ export interface User extends AbstractEntity {
   firstname: string;
   lastname: string;
   birthday?: string;
+  phone?: string | null;
   email: string;
   /** Absent from older payloads; only an explicit `false` means "to confirm". */
   emailVerified?: boolean;
@@ -78,7 +79,7 @@ export interface User extends AbstractEntity {
   diplomas?: Media[];
   certificates?: Media[];
   presentationVideo?: Media | null;
-  /** Still a plain URL string on the backend; not migrated to the media FK model. */
+  /** Public URL of the current USER_PHOTO. */
   photoUrl?: string;
   wishlist?: School[];
 }

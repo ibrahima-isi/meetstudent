@@ -59,6 +59,10 @@ public class UserEntity extends AbstractEntity {
     @Column(length = 100)
     private String qualification;
 
+    @JsonIgnore
+    @Column(length = 16)
+    private String phone;
+
     /** Approval status of an Expert; null for every other role. */
     @Enumerated(EnumType.STRING)
     @Column(name = "expert_status", length = 10)

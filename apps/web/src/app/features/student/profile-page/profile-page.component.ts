@@ -1,13 +1,14 @@
-import { ChangeDetectionStrategy, Component, signal, OnInit, inject, computed } from '@angular/core';
+import { ChangeDetectionStrategy, Component, signal, input, OnInit, inject, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormControl, NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { LucideAngularModule, ArrowLeft, User as UserIcon, Phone, MapPin, GraduationCap, Book, Save, Heart, Briefcase, BadgeCheck, CircleX, Hourglass } from 'lucide-angular';
 import { pluralKey } from '@i18n/plural';
 import { LocaleService } from '@services/locale.service';
 import { TokenService } from '@services/token.service';
 import { ProfileUpdate, UserService } from '@services/user.service';
+import { MediaService } from '@services/media.service';
 import { WishlistService } from '@services/wishlist.service';
 import { User } from '@models/entities';
 import { ROLE_EXPERT, ROLE_STUDENT } from '@models/roles';
@@ -20,7 +21,7 @@ import { TranslocoDirective } from '@jsverse/transloco';
 import { isTooManyRequests, retryAfterMinutes } from '@shared/retry-after';
 
 /** The fields of the API's 400 body (`{ field: message }`) this form can show. */
-const FORM_FIELDS = ['firstname', 'lastname', 'qualification', 'password', 'currentPassword'] as const;
+const FORM_FIELDS = ['firstname', 'lastname', 'phone', 'qualification', 'password', 'currentPassword'] as const;
 type FormField = (typeof FORM_FIELDS)[number];
 
 /** A translation key, so a language switch re-renders the message. */
@@ -44,6 +45,15 @@ type SaveStatus = 'saved' | 'fieldErrors' | 'failed' | 'locked' | null;
   templateUrl: './profile-page.component.html'
 })
 export class ProfilePageComponent implements OnInit {
+  readonly settings = input(false);
+  private readonly media = inject(MediaService);
+  protected readonly avatar = computed(() => this.media.resolveUrl({ publicUrl: this.profile().photoUrl ?? null }));
+  protected readonly uploadingPhoto = signal(false);
+  protected readonly photoError = signal(false);
+  protected readonly confirmingDelete = signal(false);
+  protected readonly deleting = signal(false);
+  protected readonly deleteError = signal(false);
+  protected readonly deletePassword = new FormControl('', { nonNullable: true, validators: Validators.required });
   private tokenService = inject(TokenService);
   private readonly userService = inject(UserService);
   private readonly router = inject(Router);
@@ -92,6 +102,7 @@ export class ProfilePageComponent implements OnInit {
   protected readonly form = inject(NonNullableFormBuilder).group({
     firstname: ['', Validators.required],
     lastname: ['', Validators.required],
+    phone: ['', Validators.pattern(/^\+?(?:[0-9][ -]?){6,14}[0-9]$/)],
     qualification: [''],
     password: ['', Validators.minLength(8)],
     currentPassword: [''],
@@ -126,10 +137,14 @@ export class ProfilePageComponent implements OnInit {
     if (currentUser) {
       this.profile.set(currentUser);
       this.resetForm();
-      this.refreshExpertStatus(currentUser);
+      if (!this.settings()) this.refreshExpertStatus(currentUser);
     }
 
-    if (this.canWishlist()) this.wishlist.load();
+    if (this.settings()) {
+      this.isEditing.set(true);
+    } else if (this.canWishlist()) {
+      this.wishlist.load();
+    }
   }
 
   /** An admin decides while the expert is away: reading the account again brings the decision in. */
@@ -157,6 +172,7 @@ export class ProfilePageComponent implements OnInit {
       return null;
     }
     if (control.errors['required']) return 'profile.errors.required';
+    if (control.errors['pattern']) return 'settings.invalidPhone';
     if (control.errors['minlength']) return 'profile.errors.passwordMin';
     return null;
   }
@@ -173,9 +189,10 @@ export class ProfilePageComponent implements OnInit {
       return;
     }
 
-    const { password, currentPassword, ...fields } = this.form.getRawValue();
+    const { password, currentPassword, phone, ...fields } = this.form.getRawValue();
     const changes: ProfileUpdate = password ? { ...fields, password, currentPassword } : fields;
 
+    if (this.form.controls.phone.dirty) changes.phone = phone.replace(/[ -]/g, '');
     this.serverErrors.set({});
     this.isSaving.set(true);
     this.userService.updateProfile(id, changes).subscribe({
@@ -205,6 +222,61 @@ export class ProfilePageComponent implements OnInit {
         }
         const mapped = err instanceof HttpErrorResponse && err.status === 400 && this.applyFieldErrors(err.error);
         this.saveStatus.set(mapped ? 'fieldErrors' : 'failed');
+      },
+    });
+  }
+
+  protected editProfile(): void {
+    if (!this.settings()) {
+      void this.router.navigate(['/', this.locale.active(), 'settings'], { fragment: 'identity' });
+      return;
+    }
+    this.saveStatus.set(null);
+    this.isEditing.set(true);
+  }
+
+  protected uploadPhoto(input: HTMLInputElement): void {
+    const file = input.files?.[0];
+    if (!file || this.uploadingPhoto()) return;
+    input.value = '';
+    this.photoError.set(false);
+    this.uploadingPhoto.set(true);
+    this.media.upload(file, 'USER_PHOTO').subscribe({
+      next: (photo) => {
+        this.uploadingPhoto.set(false);
+        const current = this.tokenService.user();
+        if (!current || current.id !== this.profile().id) return;
+        const updated = { ...current, photoUrl: photo.publicUrl ?? undefined };
+        this.tokenService.setUser(updated);
+        this.profile.update(profile => ({ ...profile, photoUrl: updated.photoUrl }));
+      },
+      error: () => {
+        this.uploadingPhoto.set(false);
+        this.photoError.set(true);
+      },
+    });
+  }
+
+  protected closeDelete(): void {
+    this.deletePassword.reset();
+    this.confirmingDelete.set(false);
+    this.deleteError.set(false);
+  }
+
+  protected deleteAccount(): void {
+    const id = this.profile().id;
+    if (!id || !this.confirmingDelete() || this.deletePassword.invalid || this.deleting()) return;
+    this.deleting.set(true);
+    this.deleteError.set(false);
+    this.userService.deleteAccount(id, this.deletePassword.value).subscribe({
+      next: () => {
+        this.tokenService.clear();
+        this.goTo('login');
+      },
+      error: () => {
+        this.deleting.set(false);
+        this.deletePassword.reset();
+        this.deleteError.set(true);
       },
     });
   }
@@ -243,6 +315,7 @@ export class ProfilePageComponent implements OnInit {
       firstname: firstname ?? '',
       lastname: lastname ?? '',
       qualification: qualification ?? '',
+      phone: this.profile().phone ?? '',
       password: '',
       currentPassword: '',
     });

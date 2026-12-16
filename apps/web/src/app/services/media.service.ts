@@ -32,7 +32,7 @@ export class MediaService {
    * never the API's in-network address, even during SSR.
    * Absolute inputs are passed through so seeded/mock data keeps working.
    */
-  resolveUrl(media?: Media | null): string | null {
+  resolveUrl(media?: Pick<Media, 'publicUrl'> | null): string | null {
     const path = media?.publicUrl;
     if (!path) return null;
     if (/^https?:\/\//i.test(path)) return path;

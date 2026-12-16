@@ -18,6 +18,7 @@ export interface ProfileUpdate {
   firstname?: string;
   lastname?: string;
   birthday?: string;
+  phone?: string;
   password?: string;
   currentPassword?: string;
   qualification?: string;
@@ -82,6 +83,10 @@ export class UserService {
       // The session stays as it was: the API remains the judge of every action.
       catchError(() => of(null)),
     );
+  }
+
+  deleteAccount(id: number, currentPassword: string): Observable<void> {
+    return this.http.delete<void>(`${this.apiUrl}/${id}`, { body: { currentPassword } });
   }
 
   /** Self-service profile save: `PATCH /users/{id}` (the owner or an admin). */

@@ -168,7 +168,7 @@ for (const failure of ['503', 'network']) {
     const reloaded = page.waitForEvent('load');
     await page.getByRole('alert').filter({ hasText: 'Connexion interrompue' }).getByRole('button', { name: 'Réessayer' }).click();
     await reloaded;
-    await expect(page.locator(site.ready)).toBeAttached();
+    await expect(page.getByTestId('profile-firstname')).toBeVisible();
     expect(writes).toBe(1);
   });
 }
