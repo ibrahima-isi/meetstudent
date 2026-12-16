@@ -125,12 +125,17 @@ describe('ProfileEmailSectionComponent', () => {
       expect(text()).toContain('Too many attempts');
     });
 
-    it('does not offer a resend, nor a change, while the server cannot send email', async () => {
+    it('only reports unavailable email changes on demand and keeps resend hidden', async () => {
       await render({ verified: false, emailEnabled: false });
 
       expect(button(/resend the confirmation email/i)).toBeUndefined();
-      expect(button(/change email address/i)).toBeUndefined();
-      expect(text()).toContain('not available');
+      expect(text()).not.toContain('temporarily unavailable');
+      expect(text()).not.toContain('not available');
+      button(/change email address/i)!.click();
+      await settle();
+      expect(text()).toContain('Changing your email address is temporarily unavailable.');
+      expect(fixture.nativeElement.querySelector('#email-new')).toBeNull();
+      httpMock.expectNone((request) => request.method === 'POST');
     });
   });
 
@@ -199,7 +204,7 @@ describe('ProfileEmailSectionComponent', () => {
       await settle();
       httpMock.expectOne((r) => r.method === 'POST' && r.url === changeUrl).flush({}, { status: 503, statusText: 'Unavailable' });
       await settle();
-      expect(text()).toContain('not available');
+      expect(text()).toContain('Changing your email address is temporarily unavailable.');
     });
 
     it('says how long to wait when the current password is locked out (429 with Retry-After)', async () => {
