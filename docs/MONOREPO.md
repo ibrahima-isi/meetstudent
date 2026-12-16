@@ -57,6 +57,14 @@ No `.env` or CI changes are needed. Add `*.spec.mjs` journeys in `e2e/` using
 [the shared login helpers](../e2e/fixtures.mjs). Run one with
 `./e2e/run.sh moderation.spec.mjs`.
 
+The command also checks credential redaction against a real Playwright failure
+and checks the development CSP on SSR and client-rendered pages with a temporary
+`ng serve`. Run those checks separately with
+`node --test e2e/credentials.test.mjs e2e/dev-csp.test.mjs` after installing the
+locked dependencies in `e2e/` and `apps/web/`.
+The launcher disables `DEBUG` and `PWDEBUG` for Playwright and filters both output
+streams, including URL-encoded test identifiers.
+
 ## How each subtree was added
 
 Values below are read from the `git-subtree-*` trailers on the merge commits,

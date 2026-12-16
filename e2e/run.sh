@@ -6,4 +6,5 @@ npm ci --no-audit --no-fund
 for app in web backoffice; do
   (cd "../apps/$app" && npm ci --no-audit --no-fund && npm run build -- --progress=false)
 done
+env -u DEBUG -u PWDEBUG node --test credentials.test.mjs dev-csp.test.mjs
 exec node run.mjs "$@"

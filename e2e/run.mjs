@@ -8,15 +8,17 @@ import { tmpdir } from 'node:os';
 import { resolve } from 'node:path';
 import { createInterface } from 'node:readline';
 import { setTimeout as sleep } from 'node:timers/promises';
+import { createCredentials, redactOutput, playwrightEnvironment } from './credentials.mjs';
+
+// The launcher itself loads Express and SSR outside the child-output filter.
+delete process.env.DEBUG;
+delete process.env.PWDEBUG;
 
 // Reuse the web server's own Express dependency.
 const express = createRequire(resolve('../apps/web/package.json'))('express');
 const host = '127.0.0.1';
 const secret = () => randomBytes(24).toString('hex');
-const credentials = {
-  ADMIN_EMAIL: secret() + '@example.test', ADMIN_PASSWORD: secret(),
-  STUDENT_EMAIL: secret() + '@example.test', STUDENT_PASSWORD: secret(),
-};
+const credentials = createCredentials();
 const directory = mkdtempSync(resolve(tmpdir(), 'meetstudent-e2e-'));
 const servers = [];
 const abort = new AbortController();
@@ -105,15 +107,21 @@ async function run() {
   const web = await listen(site);
   const backoffice = await listen(admin);
   const origin = await startApi(web, backoffice);
-  const created = await fetch(origin + '/api/v1/users', {
-    method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      firstname: 'Awa', lastname: 'Ndiaye', email: credentials.STUDENT_EMAIL,
-      password: credentials.STUDENT_PASSWORD, confirmedPassword: credentials.STUDENT_PASSWORD,
-    }),
-    signal: AbortSignal.timeout(15_000),
-  });
-  if (created.status !== 201) throw new Error('Student registration returned ' + created.status);
+  // Create once per stack, so retries and --repeat-each reuse the same test accounts.
+  let switchAdminId;
+  for (const role of ['STUDENT', 'SWITCH_STUDENT', 'SWITCH_ADMIN']) {
+    const created = await fetch(origin + '/api/v1/users', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        firstname: role === 'STUDENT' ? 'Awa' : 'Aminata',
+        lastname: role === 'STUDENT' ? 'Ndiaye' : 'Fall', email: credentials[role + '_EMAIL'],
+        password: credentials[role + '_PASSWORD'], confirmedPassword: credentials[role + '_PASSWORD'],
+      }),
+      signal: AbortSignal.timeout(15_000),
+    });
+    if (created.status !== 201) throw new Error(role + ' registration returned ' + created.status);
+    if (role === 'SWITCH_ADMIN') switchAdminId = String((await created.json()).id);
+  }
 
   process.env.API_URL = origin + '/api/v1';
   process.env.SERVER_URL = origin;
@@ -132,16 +140,12 @@ async function run() {
     'node_modules/@playwright/test/cli.js', 'test', ...process.argv.slice(2),
     '--output', resolve(directory, 'results'),
   ], {
-    env: { ...process.env, ...credentials, E2E_WEB: web, E2E_BACKOFFICE: backoffice },
+    env: playwrightEnvironment({ ...process.env, ...credentials, SWITCH_ADMIN_ID: switchAdminId, E2E_WEB: web, E2E_BACKOFFICE: backoffice }),
   });
   // Even a failing fill() may include its argument in Playwright's diagnostics.
-  for (const input of [tests.stdout, tests.stderr]) {
-    createInterface({ input }).on('line', line => {
-      for (const value of Object.values(credentials)) line = line.replaceAll(value, '[redacted]');
-      console.log(line);
-    });
-  }
+  const output = redactOutput([tests.stdout, tests.stderr], credentials, line => console.log(line));
   const [status] = await once(tests, 'exit');
+  await output;
   process.exitCode = status ?? 1;
 }
 
