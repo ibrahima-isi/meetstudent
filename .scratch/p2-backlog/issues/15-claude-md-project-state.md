@@ -6,14 +6,14 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 Spec : [p2-backlog](../spec.md), « Problem Statement » (dernier point). Suivre la skill `writing-for-agents`.
 
-- [ ] Section « Project state » réécrite avec la date et le commit de référence
-- [ ] « Known gaps » : chaque point revérifié dans le code ; les points résolus sont retirés, les nouveaux ajoutés (CSP web en Report-Only tant que 13 n'est pas fait, limites des sessions entre onglets, etc.)
-- [ ] Les liens vers `docs/DEPLOY.md`, les ADR et les specs pointent vers des fichiers existants
-- [ ] `apps/api/CLAUDE.md` vérifié pour les mêmes affirmations périmées
+- [x] Section « Project state » réécrite avec la date et le commit de référence
+- [x] « Known gaps » : chaque point revérifié dans le code ; les points résolus sont retirés, les nouveaux ajoutés (CSP web en Report-Only tant que 13 n'est pas fait, limites des sessions entre onglets, etc.)
+- [x] Les liens vers `docs/DEPLOY.md`, les ADR et les specs pointent vers des fichiers existants
+- [x] `apps/api/CLAUDE.md` vérifié pour les mêmes affirmations périmées
 
 ## Comments
 

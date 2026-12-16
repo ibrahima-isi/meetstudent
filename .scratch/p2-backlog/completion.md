@@ -12,4 +12,4 @@
 - [ ] Permettre la déconnexion avec un ancien refresh token
 - [x] Activer la CSP bloquante du site web
 - [x] Produire un rapport des médias orphelins et hérités
-- [ ] Actualiser la documentation de l’état du projet
+- [x] Actualiser la documentation de l’état du projet
