@@ -33,6 +33,7 @@ export class SchoolDetailPageComponent {
    */
   id = input.required<string>();
   private readonly retries = new Subject<string>();
+  private loadGeneration = 0;
 
   private readonly schoolService = inject(SchoolService);
   private readonly tokenService = inject(TokenService);
@@ -102,6 +103,7 @@ export class SchoolDetailPageComponent {
 
     merge(toObservable(this.id), this.retries).pipe(
       switchMap(segment => {
+        this.loadGeneration++;
         if (this.school()) this.closeCoursesModal();
         this.school.set(null);
         this.schoolStatus.set('loading');
@@ -123,11 +125,13 @@ export class SchoolDetailPageComponent {
    */
   protected refreshAggregate(): void {
     const id = this.school()?.id;
+    const generation = this.loadGeneration;
     if (id === undefined) {
       return;
     }
     this.schoolService.getSchool(id).subscribe({
-      next: (fresh) => this.school.update(current => current?.id === id ? { ...current, rating: fresh.rating } : current),
+      next: (fresh) => this.school.update(current =>
+        generation === this.loadGeneration && current?.id === id ? { ...current, rating: fresh.rating } : current),
       // The rating itself was saved; a stale aggregate is acceptable.
       error: () => undefined,
     });

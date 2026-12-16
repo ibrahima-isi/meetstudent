@@ -19,11 +19,15 @@
       root.style.colorScheme = dark ? 'dark' : 'light';
     })();
   </script>
-  <!-- Marks <html> when a session exists, before first paint: the server cannot read localStorage, so sign-up actions it renders are hidden by CSS until Angular takes over. Keep in sync with TokenService: key "auth_token". -->
+  <!-- Marks <html> when a session exists, before first paint: the server cannot read localStorage, so sign-up actions it renders are hidden by CSS until Angular takes over. Keep in sync with TokenService: key "meetstudent:web:session". -->
   <script>
     (function () {
       try {
-        if (localStorage.getItem('auth_token')) document.documentElement.classList.add('has-session');
+        var session = localStorage.getItem('meetstudent:web:session');
+        var token = session === null && !localStorage.getItem('meetstudent:web:session:migrated')
+          ? localStorage.getItem('auth_token')
+          : session && JSON.parse(session).token;
+        if (token) document.documentElement.classList.add('has-session');
       } catch (e) {}
     })();
   </script>

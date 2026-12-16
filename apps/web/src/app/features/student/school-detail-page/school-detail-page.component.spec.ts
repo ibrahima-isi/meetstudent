@@ -172,6 +172,32 @@ describe('SchoolDetailPageComponent', () => {
     http.verify();
   });
 
+  it('ignores an old aggregate after leaving and returning to the same school', async () => {
+    TestBed.overrideProvider(SchoolService, { useFactory: () => new SchoolService() });
+    TestBed.overrideProvider(RatingService, { useFactory: () => new RatingService() });
+    const http = TestBed.inject(HttpTestingController);
+    await firstValueFrom(TestBed.inject(TranslocoService).load('fr'));
+    await renderAt('/schools/7');
+    http.expectOne('/api/v1/schools/7').flush({ ...mockSchool, averageRate: 2 });
+    await harness.fixture.whenStable();
+    const page = harness.routeNativeElement!;
+    page.querySelectorAll<HTMLButtonElement>('[data-testid="school-rating"] app-star-rating button')[3].click();
+    await harness.fixture.whenStable();
+    page.querySelector<HTMLButtonElement>('[data-testid="school-rating"] textarea + button')!.click();
+    http.expectOne('/api/v1/school-rates').flush({ note: 4 });
+    const oldAggregate = http.expectOne('/api/v1/schools/7');
+
+    await harness.navigateByUrl('/schools/8', SchoolDetailPageComponent);
+    http.expectOne('/api/v1/schools/8').flush({ ...mockSchool, id: 8, name: 'School Eight' });
+    await harness.navigateByUrl('/schools/7', SchoolDetailPageComponent);
+    http.expectOne('/api/v1/schools/7').flush({ ...mockSchool, averageRate: 4.6 });
+    if (!oldAggregate.cancelled) oldAggregate.flush({ ...mockSchool, averageRate: 3.5 });
+    await harness.fixture.whenStable();
+
+    expect(page.querySelector('[data-testid="school-aggregate"]')?.textContent?.trim()).toBe('4.6');
+    http.verify();
+  });
+
   it('puts the school name in the page title', async () => {
     await renderAt('/schools/7');
 

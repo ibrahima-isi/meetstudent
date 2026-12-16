@@ -1,4 +1,4 @@
-import { HttpErrorResponse, HttpInterceptorFn, HttpRequest } from '@angular/common/http';
+import { HttpErrorResponse, HttpInterceptorFn, HttpRequest, HttpResponse } from '@angular/common/http';
 import { isPlatformBrowser } from '@angular/common';
 import { Injector, PLATFORM_ID, inject } from '@angular/core';
 import { Router } from '@angular/router';
@@ -22,16 +22,42 @@ const isAuthEndpoint = (req: HttpRequest<unknown>): boolean =>
   req.url === `${AUTH_URL}/logout` ||
   req.url.startsWith(`${AUTH_URL}/password-reset/`);
 
+// Keep only a route and a non-sensitive target, never a draft, file, or query string.
+function target(req: HttpRequest<unknown>, path: string) {
+  const route = `${req.method} ${path}`;
+  const body = req.body;
+  if (body && typeof body === 'object') {
+    for (const field of ['programId', 'courseId', 'schoolId'] as const) {
+      const id = (body as Record<string, unknown>)[field];
+      if (Number.isSafeInteger(id)) return `${route} ${field}=${id}`;
+    }
+  }
+  const category = req.params.get('category');
+  return category ? `${route} ${category}` : route;
+}
+
+function temporary(error: unknown): boolean {
+  if (!(error instanceof HttpErrorResponse)) return false;
+  // The profile form explains disabled email delivery. Reloading cannot enable it.
+  if (error.status === 503 && error.error?.message === 'Email delivery is not available') return false;
+  return error.status === 0 || error.status >= 500;
+}
+
 /** Expiration is local. Only an explicit logout may revoke a session. */
 function endSession(tokens: TokenService, injector: Injector): void {
   tokens.clear();
   const router = injector.get(Router);
   const locale = injector.get(LocaleService).active();
   const onAuthScreen = /\/(login|register)(\?|$)/.test(router.url);
-  void router.navigate(
-    ['/', locale, 'login'],
-    { queryParams: { reason: 'expired', ...(onAuthScreen ? {} : { returnUrl: router.url }) } },
-  );
+  const commands = ['/', locale, 'login'];
+  const queryParams = { reason: 'expired', ...(onAuthScreen ? {} : { returnUrl: router.url }) };
+  const transition = { expired: router.serializeUrl(router.createUrlTree(commands, { queryParams })) };
+  tokens.transition.set(transition);
+  void router.navigate(commands, { queryParams }).then(() => {
+    if (router.url === transition.expired && tokens.transition() === transition) {
+      tokens.transition.set(null);
+    }
+  }).catch(() => { /* The neutral screen retains a full-page login link. */ });
 }
 
 /**
@@ -48,13 +74,15 @@ export const refreshInterceptor: HttpInterceptorFn = (req, next) => {
 
   if (isAuthEndpoint(req)) return next(req);
 
-  const sessionId = tokens.sessionId();
   const sentRefresh = tokens.refreshToken();
-  const active = () => tokens.ownsSession(sessionId);
-  if (!active()) {
-    tokens.syncFromStorage();
-    return EMPTY;
-  }
+  const active = tokens.captureSession();
+  const path = req.url.split('?')[0];
+  const operation = tokens.beginRequest(target(req, path));
+  const protectedWrite = ['POST', 'PATCH', 'PUT', 'DELETE'].includes(req.method) &&
+    path.startsWith(`${environment.apiUrl}/`) && path !== `${environment.apiUrl}/contact` &&
+    path !== `${environment.apiUrl}/users` &&
+    (!path.startsWith(`${AUTH_URL}/`) || path === `${AUTH_URL}/email-verification/resend`);
+  if (!active()) return EMPTY;
   return next(req).pipe(
     catchError((error: unknown) => {
       if (!(error instanceof HttpErrorResponse) || error.status !== 401 || !active()) {
@@ -83,7 +111,7 @@ export const refreshInterceptor: HttpInterceptorFn = (req, next) => {
           if (refused) {
             endSession(tokens, injector);
           } else {
-            tokens.interrupted.set(true);
+            operation.failed();
           }
           return throwError(() => refreshError);
         }),
@@ -106,16 +134,17 @@ export const refreshInterceptor: HttpInterceptorFn = (req, next) => {
         }),
       );
     }),
-    // Observe both the original upload and a retry after a successful rotation.
+    // Observe the original operation and any single retry after a successful rotation.
+    filter(active),
     tap({
+      next: event => {
+        if (event instanceof HttpResponse) operation.completed();
+      },
       error: (error: unknown) => {
-        if (req.method === 'POST' && req.url === `${environment.apiUrl}/media` &&
-            error instanceof HttpErrorResponse && (error.status === 0 || error.status >= 500) &&
-            active() && tokens.token()) {
-          tokens.interrupted.set(true);
+        if (protectedWrite && temporary(error) && active() && tokens.token()) {
+          operation.failed();
         }
       },
     }),
-    filter(active),
   );
 };

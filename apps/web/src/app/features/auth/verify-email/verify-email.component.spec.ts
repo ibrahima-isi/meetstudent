@@ -1,3 +1,4 @@
+import { User } from '@models/entities';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideZonelessChangeDetection } from '@angular/core';
 import { provideHttpClient } from '@angular/common/http';
@@ -57,6 +58,7 @@ describe('VerifyEmailComponent', () => {
   afterEach(() => {
     httpMock.verify();
     localStorage.clear();
+    sessionStorage.clear();
   });
 
   describe('the token', () => {
@@ -158,7 +160,7 @@ describe('VerifyEmailComponent', () => {
 
     it('sends a signed-in visitor home, not to the login, when the link is expired or invalid', async () => {
       const tokens = TestBed.inject(TokenService);
-      tokens.setTokens('access', 'refresh');
+      tokens.startSession({ id: 7 } as User, 'access', 'refresh');
       await render('en');
       httpMock.expectOne(url).flush({ token: 'x' }, { status: 400, statusText: 'Bad Request' });
       await settle();
@@ -185,8 +187,7 @@ describe('VerifyEmailComponent', () => {
 
     it('refreshes the cached user after success when someone is signed in', async () => {
       const tokens = TestBed.inject(TokenService);
-      tokens.setTokens('access', 'refresh');
-      tokens.user.set({ id: 7, email: 'awa@example.com', emailVerified: false } as never);
+      tokens.startSession({ id: 7, email: 'awa@example.com', emailVerified: false } as never, 'access', 'refresh');
       await render('en');
 
       httpMock.expectOne(url).flush(null, ok());
@@ -254,8 +255,7 @@ describe('VerifyEmailComponent', () => {
     for (const lang of ['fr', 'en'] as const) {
       it(`ends the local session and invites re-login after an email change in ${lang}`, async () => {
         const tokens = TestBed.inject(TokenService);
-        tokens.setTokens('access', 'refresh');
-        tokens.setUser({ id: 7, email: 'old@example.com' } as never);
+        tokens.startSession({ id: 7, email: 'old@example.com' } as never, 'access', 'refresh');
         await render(lang, fragment);
         httpMock.expectOne(changeUrl).flush(null, ok());
         httpMock.expectNone((r) => r.url.includes('/users/'));
@@ -264,9 +264,7 @@ describe('VerifyEmailComponent', () => {
         expect(tokens.isAuthenticated()).toBeFalse();
         expect(tokens.refreshToken()).toBeNull();
         expect(tokens.user()).toBeNull();
-        expect(localStorage.getItem('auth_token')).toBeNull();
-        expect(localStorage.getItem('refresh_token')).toBeNull();
-        expect(localStorage.getItem('auth_user')).toBeNull();
+        expect(localStorage.getItem('meetstudent:web:session')).toBeNull();
         expect(el().querySelector(`a[href="/${lang}/login"]`)).not.toBeNull();
         expect(el().querySelector(`a[href="/${lang}/home"]`)).toBeNull();
       });
@@ -274,8 +272,7 @@ describe('VerifyEmailComponent', () => {
 
     it('keeps the session on network failure and clears it only after a successful retry', async () => {
       const tokens = TestBed.inject(TokenService);
-      tokens.setTokens('access', 'refresh');
-      tokens.setUser({ id: 7, email: 'old@example.com' } as never);
+      tokens.startSession({ id: 7, email: 'old@example.com' } as never, 'access', 'refresh');
       await render('en', fragment);
       httpMock.expectOne(changeUrl).error(new ProgressEvent('error'));
       await settle();
@@ -291,16 +288,15 @@ describe('VerifyEmailComponent', () => {
 
     it('drops the old identity when confirmation in another tab removes the shared session', async () => {
       const tokens = TestBed.inject(TokenService);
-      tokens.setTokens('access', 'refresh');
-      tokens.setUser({ id: 7, email: 'old@example.com' } as never);
+      tokens.startSession({ id: 7, email: 'old@example.com' } as never, 'access', 'refresh');
       await render('en', 'type=change');
       expect(el().querySelector('a[href="/en/home"]')).not.toBeNull();
       // Browser boundary: another tab removes the shared keys and emits storage here.
-      localStorage.removeItem('auth_token');
-      localStorage.removeItem('refresh_token');
-      localStorage.removeItem('auth_user');
+      const key = 'meetstudent:web:session';
+      const oldValue = localStorage.getItem(key);
+      localStorage.removeItem(key);
       window.dispatchEvent(new StorageEvent('storage', {
-        key: 'auth_token', oldValue: 'access', newValue: null, storageArea: localStorage,
+        key, oldValue, newValue: null, storageArea: localStorage,
       }));
       await settle();
       expect(tokens.user()).toBeNull();

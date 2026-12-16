@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, effect, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, effect, inject } from '@angular/core';
 import { Router, RouterOutlet } from '@angular/router';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { TokenService } from '@services/token.service';
@@ -12,7 +12,6 @@ import { TokenService } from '@services/token.service';
 })
 export class App {
   protected readonly tokens = inject(TokenService);
-  protected readonly declined = signal(false);
   private readonly router = inject(Router);
 
   constructor() {
@@ -49,6 +48,8 @@ export class App {
   }
 
   protected loginUrl() {
+    const transition = this.tokens.transition();
+    if (transition && typeof transition === 'object') return transition.expired;
     return this.router.url.startsWith('/en/') ? '/en/login' : '/fr/login';
   }
 }

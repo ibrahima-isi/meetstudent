@@ -1,3 +1,4 @@
+import { User } from '@models/entities';
 import { provideZonelessChangeDetection, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
@@ -52,6 +53,7 @@ describe('SiteFooterComponent', () => {
   afterEach(() => {
     jasmine.clock().uninstall();
     localStorage.clear();
+    sessionStorage.clear();
     document.querySelector('[data-test-server-marker]')?.remove();
   });
 
@@ -154,7 +156,7 @@ describe('SiteFooterComponent', () => {
     const account = () => root().querySelector<HTMLElement>('footer nav:last-of-type');
     const signIn = () => {
       const tokens = TestBed.inject(TokenService);
-      tokens.setTokens('access', 'refresh');
+      tokens.startSession({ id: 7 } as User, 'access', 'refresh');
     };
 
     it('shows profile and log out, and no login or register, to a signed-in user', async () => {

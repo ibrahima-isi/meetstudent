@@ -6,6 +6,7 @@ import {
 } from '@angular/ssr/node';
 import express from 'express';
 import { randomBytes } from 'node:crypto';
+import { isDevMode } from '@angular/core';
 import { join } from 'node:path';
 import { environment } from './environments/environment';
 import {
@@ -98,6 +99,15 @@ app.use(async (req, res, next) => {
   if (!context.rendered && response.headers.get('content-type')?.startsWith('text/html')) {
     const shell = await response.text();
     const html = shell.replaceAll(/(\s(?:ngcsp)?nonce=)"APP_NONCE"/gi, `$1"${nonce}"`);
+    response = new Response(html, response);
+  }
+  if (isDevMode() && response.headers.get('content-type')?.startsWith('text/html')) {
+    // The CLI inserts its trusted client before SSR. Keep this exception exact
+    // and development-only; never authorize arbitrary scripts in rendered HTML.
+    const html = (await response.text()).replace(
+      '<script type="module" src="/@vite/client"></script>',
+      `<script type="module" src="/@vite/client" nonce="${nonce}"></script>`,
+    );
     response = new Response(html, response);
   }
   return writeResponseToNodeResponse(response, res);

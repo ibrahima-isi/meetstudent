@@ -304,11 +304,19 @@ describe('ForumComposerComponent', () => {
   });
 
   describe('a 403 on a write', () => {
-    const account = (emailVerified?: boolean) =>
+    const account = (emailVerified?: boolean) => {
+      localStorage.setItem('auth_session_id', 'forum-session');
+      localStorage.setItem('auth_token', 'access');
+      localStorage.setItem('refresh_token', 'refresh');
       localStorage.setItem('auth_user', JSON.stringify({ id: 1, firstname: 'A', lastname: 'B', email: 'a@b.c', role: { id: 1, name: 'ROLE_STUDENT' }, emailVerified }));
+    };
 
-    beforeEach(() => localStorage.clear());
-    afterEach(() => localStorage.clear());
+    function clearSession() {
+      localStorage.clear();
+      sessionStorage.clear();
+    }
+    beforeEach(clearSession);
+    afterEach(clearSession);
 
     async function refused() {
       await type('forum-title', 'T');

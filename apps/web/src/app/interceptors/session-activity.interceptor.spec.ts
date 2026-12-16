@@ -3,6 +3,7 @@ import { PLATFORM_ID, inject, provideEnvironmentInitializer, provideZonelessChan
 import { TestBed } from '@angular/core/testing';
 import { HttpClient, provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { User } from '@models/entities';
 import { TokenService } from '@services/token.service';
 import { SessionActivityService } from '@services/session-activity.service';
 import { sessionActivityInterceptor } from './session-activity.interceptor';
@@ -34,7 +35,7 @@ describe('session activity at the HTTP boundary', () => {
     });
     http = TestBed.inject(HttpClient);
     backend = TestBed.inject(HttpTestingController);
-    TestBed.inject(TokenService).setTokens('access', 'refresh');
+    if (platform === 'browser') TestBed.inject(TokenService).startSession({ id: 7 } as User, 'access', 'refresh');
   }
 
   function read(url = resource): string | null {
@@ -52,6 +53,7 @@ describe('session activity at the HTTP boundary', () => {
 
   afterEach(() => {
     backend?.verify();
+    sessionStorage.clear();
     localStorage.clear();
   });
 
