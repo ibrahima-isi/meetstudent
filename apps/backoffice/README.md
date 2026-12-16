@@ -40,4 +40,4 @@ Serve `dist/backoffice/browser` as static files with a fallback to `index.html` 
 
 ## Conventions
 
-Same rules as `apps/web/.claude/CLAUDE.md` (signals, `inject()`, `OnPush`, native control flow, zoneless). Layout: `features/<area>/` pages (lazy-loaded in `app.routes.ts`, children of the `Shell` route behind `adminGuard`), `services/` one per backend resource, `shared/components/` reusable UI (`app-alert`), aliases `@services/*`, `@models/*`, `@shared/*`, `@guards/*`. Use `API_URL` (never `environment.apiUrl` directly) to build request URLs.
+Same rules as `apps/web/AGENTS.md` (signals, `inject()`, `OnPush`, native control flow, zoneless). Layout: `features/<area>/` pages (lazy-loaded in `app.routes.ts`, children of the `Shell` route behind `adminGuard`), `services/` one per backend resource, `shared/components/` reusable UI (`app-alert`), aliases `@services/*`, `@models/*`, `@shared/*`, `@guards/*`. Use `API_URL` (never `environment.apiUrl` directly) to build request URLs.

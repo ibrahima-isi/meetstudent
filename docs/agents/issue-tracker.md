@@ -3,28 +3,27 @@
 ## Before any implementation
 
 1. Search [MS](https://groupeisi-ibrahimadiallo.atlassian.net/jira/software/projects/MS/boards/7) by key if supplied, then by summary, synonyms, Epic and spec path, including closed work. Check scope, duplicates, delivery evidence on `main` and blockers. If work already shipped, identify the actual gap first.
-2. Reuse the matching active ticket. For missing work, choose the correct Epic and create the work item in Jira. Retrieve the saved issue and verify its exact key, project, parent and scope. Stop on missing access or ambiguity. Never guess a key, implement an Epic directly, reopen Done automatically or rewrite historical tickets.
+2. Reuse the matching active ticket. For missing work, choose the correct Epic and create the work item in Jira in English (title and description). Retrieve the saved issue and verify its exact key, project, parent and scope. Stop on missing access or ambiguity. Never guess a key, implement an Epic directly, reopen Done automatically or rewrite historical tickets.
 3. Claim the ticket in Jira. Follow [GitHub Flow](../../AGENTS.md) for the isolated worktree, signed commits, PR authorization and delivery. Use a single primary `MS-[1-9][0-9]*` key throughout. For example, [MS-109](https://groupeisi-ibrahimadiallo.atlassian.net/browse/MS-109) tracks the Jira integration. Preserve TDD and review the diff and tests before reporting.
 4. Jira owns progress, blockers, discussion and delivery links. Use the code on `main` to verify what is implemented. A checked task can still await merge. Only identify a PR as final after verifying the full scope and other PRs under [native automation](#native-jira-automation).
 
-## Versioned specifications and ticket progress
+## Ticket tracking and historical records
 
-- Keep `.scratch/<feature>/spec.md`, `issues/<NN>-<slug>.md` and `completion.md` together in Git. Link the verified Epic or ticket in the spec and the precise Jira issue near the top of each numbered ticket. Keep local identities, decisions, comments and relative `Blocked by` links. Mirror dependencies in Jira. Preserve the original records for GitHub #99 and #100–#129. New implementation against them still requires Jira.
-- For each ticket, save its local file and immediately save its checklist entry before creating the next ticket. Use one `completion.md` per spec, only one Markdown checkbox and the exact Jira title per line, e.g. `- [ ] Rendre obligatoire la traçabilité Jira dans le workflow GitHub`. No headings, keys, links, evidence or status notes in the checklist. Match by the linked ticket file on reruns to avoid duplicates. Reconcile any failed write before continuing.
-- Read the ticket, spec and checklist on resume. Check the box only after implementation and required verification. Keep verification evidence in unit, integration and smoke tests. Uncheck reopened work and explain in Jira. After all deliveries are confirmed, freeze the file for owner review. Only the owner deletes it.
-- For wayfinding, keep notes, decisions and open questions in `map.md`. Select an unclaimed, unblocked Jira ticket by priority and dependency order. Keep [triage labels](triage-labels.md) separate from workflow statuses.
+- Jira MS is the sole work tracker; `.scratch/` is local-only and untracked in Git. Mirror dependencies and acceptance criteria directly in Jira tickets.
+- Select an unclaimed, unblocked Jira ticket by priority and dependency order. Keep verification evidence in unit, integration and smoke tests, and keep [triage labels](triage-labels.md) separate from workflow statuses.
+- Preserve historical records for GitHub #99 and #100–#129. Any new work against them still requires a Jira MS ticket.
 
-### Existing spec and checklist references
+### Historical spec-to-Jira index
 
-This index links each original spec and its adjacent checklist without rewriting history. Ranges correspond in order. For retrospective records only the listed scope is supported.
+The former `.scratch/` specifications were migrated to Jira MS (original files remain in Git history):
 
-| Spec | Checklist | Jira correspondence |
-| --- | --- | --- |
-| [p2-backlog](../../.scratch/p2-backlog/spec.md) | [01–15](../../.scratch/p2-backlog/completion.md) | [MS-89](https://groupeisi-ibrahimadiallo.atlassian.net/browse/MS-89) through [MS-103](https://groupeisi-ibrahimadiallo.atlassian.net/browse/MS-103) |
-| [s3-production-cutover](../../.scratch/s3-production-cutover/spec.md) | [01–04](../../.scratch/s3-production-cutover/completion.md) | [MS-104](https://groupeisi-ibrahimadiallo.atlassian.net/browse/MS-104) through [MS-107](https://groupeisi-ibrahimadiallo.atlassian.net/browse/MS-107) |
-| [coolify-deploy](../../.scratch/coolify-deploy/spec.md) | [Tracking](../../.scratch/coolify-deploy/completion.md) | [MS-65](https://groupeisi-ibrahimadiallo.atlassian.net/browse/MS-65) deployment, [MS-66](https://groupeisi-ibrahimadiallo.atlassian.net/browse/MS-66) backups |
-| [portable-media-storage](../../.scratch/portable-media-storage/spec.md) | [Tracking](../../.scratch/portable-media-storage/completion.md) | [MS-61](https://groupeisi-ibrahimadiallo.atlassian.net/browse/MS-61) storage, MS-66 backups, [MS-62](https://groupeisi-ibrahimadiallo.atlassian.net/browse/MS-62) transfer and rollback |
-| [prod-cleanup](../../.scratch/prod-cleanup/spec.md) | [Tracking](../../.scratch/prod-cleanup/completion.md) | [MS-67](https://groupeisi-ibrahimadiallo.atlassian.net/browse/MS-67) covers Dependabot (#263). No confirmed one-to-one mapping for the remaining historical cleanup. |
+| Former spec | Jira correspondence |
+| --- | --- |
+| `p2-backlog` (01–15) | [MS-89](https://groupeisi-ibrahimadiallo.atlassian.net/browse/MS-89) through [MS-103](https://groupeisi-ibrahimadiallo.atlassian.net/browse/MS-103) |
+| `s3-production-cutover` (01–04) | [MS-104](https://groupeisi-ibrahimadiallo.atlassian.net/browse/MS-104) through [MS-107](https://groupeisi-ibrahimadiallo.atlassian.net/browse/MS-107) |
+| `coolify-deploy` | [MS-65](https://groupeisi-ibrahimadiallo.atlassian.net/browse/MS-65) deployment, [MS-66](https://groupeisi-ibrahimadiallo.atlassian.net/browse/MS-66) backups, [MS-125](https://groupeisi-ibrahimadiallo.atlassian.net/browse/MS-125) remaining production checks |
+| `portable-media-storage` | [MS-61](https://groupeisi-ibrahimadiallo.atlassian.net/browse/MS-61) storage, MS-66 backups, [MS-62](https://groupeisi-ibrahimadiallo.atlassian.net/browse/MS-62) transfer and rollback |
+| `prod-cleanup` | [MS-67](https://groupeisi-ibrahimadiallo.atlassian.net/browse/MS-67) covers Dependabot (#263). No confirmed one-to-one mapping for the remaining historical cleanup. |
 
 ## Native Jira automation
 

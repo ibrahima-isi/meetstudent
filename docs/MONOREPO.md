@@ -126,7 +126,7 @@ directory and add a job to `.github/workflows/ci.yml`.
 
 ## Branches and project memory
 
-[AGENTS.md](../AGENTS.md) defines the GitHub Flow branch, commit, authorization and cleanup policy. [CLAUDE.md](../CLAUDE.md) holds the rest of the shared project memory. Working branches start from `origin/main`, and an authorized PR targets `main`. A merge into `main` starts the production workflow described in [DEPLOY.md](DEPLOY.md#9-coolify-production-on-the-hetzner-vps).
+[AGENTS.md](../AGENTS.md) is the single source of truth for the GitHub Flow policy and shared project memory (`CLAUDE.md` and `GEMINI.md` import it). Working branches start from `origin/main`, and an authorized PR targets `main`. A merge into `main` starts the production workflow described in [DEPLOY.md](DEPLOY.md#9-coolify-production-on-the-hetzner-vps).
 
 ### Retiring the legacy integration branch
 
@@ -146,11 +146,11 @@ Any question to the owner goes through the `AskUserQuestion` tool, with the
 recommended option first and at most 4 questions per call. No wall of questions
 in prose, no numbered question lists in a message, even when a skill prescribes
 them: the tool wins over the skill. Prose is for reporting results only. The
-same rule is stated in the root `CLAUDE.md` (Working agreement → Sessions).
+same rule is stated in the root `AGENTS.md` (Working agreement → Sessions).
 
-## Ticket completion tracking: one file per spec
+## Ticket tracking
 
-Jira MS tracks work. Keep only one checkbox and the exact ticket title per line in `.scratch/<spec-folder>/completion.md`, one file per spec, stored in the spec's own folder, created the moment the spec's tickets are created. When every ticket of a spec is merged and confirmed, the file is final and agents move on; the owner reads it to check the tickets were implemented, then deletes it. Details: `docs/agents/issue-tracker.md`.
+Jira MS is the sole work tracker (`.scratch/` is local-only and ignored by Git). Details: [docs/agents/issue-tracker.md](agents/issue-tracker.md).
 
 ## CI and branch protection
 

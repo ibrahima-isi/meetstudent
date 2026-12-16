@@ -1,1 +1,0 @@
-- [x] Traduire les rôles affichés sur le profil

@@ -19,7 +19,7 @@ Swagger UI: `http://localhost:8080/swagger-ui.html`.
 
 ## More
 
-- Agent guide (architecture, media, Flyway, tests): [CLAUDE.md](CLAUDE.md)
+- Agent guide (architecture, media, Flyway, tests): [AGENTS.md](AGENTS.md)
 - API reference: [docs/reference.md](docs/reference.md)
 - Production environment variables: [docs/production.md](docs/production.md)
 - Deployment: [docs/DEPLOY.md](../../docs/DEPLOY.md)

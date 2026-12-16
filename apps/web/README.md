@@ -18,6 +18,6 @@ npm test -- --no-watch --browsers=ChromeHeadless      # as in CI
 
 ## More
 
-- Agent guide and Angular/TypeScript rules: [.claude/CLAUDE.md](.claude/CLAUDE.md)
+- Agent guide and Angular/TypeScript rules: [AGENTS.md](AGENTS.md)
 - API contract changes in flight: [docs/backend-api-integration.md](docs/backend-api-integration.md)
 - Deployment: [docs/DEPLOY.md](../../docs/DEPLOY.md)
