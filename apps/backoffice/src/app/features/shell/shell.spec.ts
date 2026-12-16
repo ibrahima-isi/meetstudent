@@ -1,3 +1,4 @@
+import { admin } from '@services/session.fixture';
 import { Component, provideZonelessChangeDetection } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
@@ -140,10 +141,10 @@ describe('Shell (responsive menu)', () => {
       expect(el().querySelectorAll('[data-theme-toggle]').length).toBe(1);
     });
 
-    afterEach(() => localStorage.removeItem('auth_user'));
+    afterEach(() => TestBed.inject(TokenService).clear());
 
     it('shows the signed-in admin identity', () => {
-      TestBed.inject(TokenService).setUser({ firstname: 'Awa', lastname: 'Diop' } as never);
+      TestBed.inject(TokenService).startSession({ ...admin, firstname: 'Awa', lastname: 'Diop' }, 'a', 'r');
       fixture.detectChanges();
       expect(navbar().textContent).toContain('Awa Diop');
     });

@@ -23,8 +23,7 @@ describe('routes', () => {
 
   const signInAdmin = () => {
     const tokens = TestBed.inject(TokenService);
-    tokens.setTokens('a', 'r');
-    tokens.setUser({ id: 1, firstname: 'Ada', lastname: 'Admin', email: 'a@x.io', role: { name: 'ROLE_ADMIN' } });
+    tokens.startSession({ id: 1, firstname: 'Ada', lastname: 'Admin', email: 'a@x.io', role: { name: 'ROLE_ADMIN' } }, 'a', 'r');
   };
 
   it('redirects anonymous visitors to the login', async () => {

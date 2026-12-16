@@ -32,8 +32,7 @@ describe('adminGuard', () => {
     );
 
   const signIn = (roleName: string) => {
-    tokens.setTokens('a', 'r');
-    tokens.setUser({ id: 1, firstname: 'A', lastname: 'B', email: 'a@x.io', role: { name: roleName } });
+    tokens.startSession({ id: 1, firstname: 'A', lastname: 'B', email: 'a@x.io', role: { name: roleName } }, 'a', 'r');
   };
 
   it('lets an admin in', () => {

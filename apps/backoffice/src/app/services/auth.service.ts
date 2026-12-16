@@ -24,14 +24,14 @@ export class AuthService {
   private readonly loginClient = new HttpClient(inject(HttpBackend));
 
   login(username: string, password: string): Observable<User> {
-    const previous = this.tokens.sessionId();
+    const active = this.tokens.captureSession();
     const profile = `${this.apiUrl}/users/email?email=${encodeURIComponent(username)}`;
     return this.loginClient.post<LoginResponse>(`${this.apiUrl}/auth`, { username, password }).pipe(
       switchMap(({ accessToken, refreshToken }) =>
         this.loginClient.get<User>(profile, { headers: { Authorization: `Bearer ${accessToken}` } }).pipe(
           filter(() => {
             this.tokens.syncFromStorage();
-            return !this.tokens.transition() && this.tokens.sessionId() === previous;
+            return active();
           }),
           tap((user) => {
             if (user.role?.name !== ROLE_ADMIN || !user.id) throw new NotAdminError();

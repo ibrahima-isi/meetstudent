@@ -3,7 +3,15 @@ import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Observable, catchError, map, of, throwError } from 'rxjs';
 import { API_URL } from './api-config';
 
-const API_STATUSES = ['SENT', 'LOGGED', 'DISABLED', 'AUTH_FAILED', 'CONNECTION_FAILED', 'TLS_FAILED', 'REJECTED', 'FAILED'] as const;
+const SMTP_ERRORS = ['AUTH_FAILED', 'CONNECTION_FAILED', 'TLS_FAILED', 'REJECTED', 'FAILED'] as const;
+const API_STATUSES = ['SENT', 'LOGGED', 'DISABLED', ...SMTP_ERRORS] as const;
+
+export function isMailDiagnostic(error: HttpErrorResponse): boolean {
+  const status: unknown = error.error?.status;
+  return (error.status === 503 && status === 'DISABLED') ||
+    (error.status === 502 && SMTP_ERRORS.some(value => value === status));
+}
+
 export type MailTestStatus = (typeof API_STATUSES)[number] | 'COOLDOWN';
 
 export interface MailTestResult {

@@ -1,23 +1,42 @@
-import { HttpErrorResponse, HttpInterceptorFn, HttpRequest } from '@angular/common/http';
+import { HttpErrorResponse, HttpInterceptorFn, HttpRequest, HttpResponse } from '@angular/common/http';
 import { isPlatformBrowser } from '@angular/common';
 import { Injector, PLATFORM_ID, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { EMPTY, catchError, filter, map, of, switchMap, tap, throwError } from 'rxjs';
 import { API_URL } from '@services/api-config';
+import { isMailDiagnostic } from '@services/mail-test.service';
 import { AuthService } from '@services/auth.service';
+import { TAG_DRAFT } from '@services/tag.service';
 import { TokenService } from '@services/token.service';
 
 /** Login and refresh answer 401 for bad credentials; refreshing there would loop. */
 const isAuthEndpoint = (req: HttpRequest<unknown>, apiUrl: string): boolean =>
   req.url === `${apiUrl}/auth` || req.url.startsWith(`${apiUrl}/auth/`);
 
+function actionTargets(req: HttpRequest<unknown>, apiUrl: string): string[] {
+  const action = `${req.method} ${req.urlWithParams}`;
+  const draft = req.context.get(TAG_DRAFT);
+  if (draft) return [`${action}#${draft}`];
+  if (req.method === 'PATCH' && req.url === `${apiUrl}/site-settings` && req.body && typeof req.body === 'object') {
+    const keys = Object.keys(req.body);
+    if (keys.length) return keys.map(key => `${action}#${key}`);
+  }
+  return [action];
+}
+
+function expectedMailResponse(req: HttpRequest<unknown>, apiUrl: string, error: HttpErrorResponse): boolean {
+  if (req.method !== 'POST' || !req.url.startsWith(apiUrl)) return false;
+  const path = req.url.slice(apiUrl.length);
+  if (path === '/admin/mail/test') return isMailDiagnostic(error);
+  return /^\/admin\/messages\/\d+\/resend$/.test(path) &&
+    error.status === 503 && error.error?.message === 'Email delivery is not available';
+}
+
 function endSession(tokens: TokenService, injector: Injector): void {
   tokens.clear();
   const router = injector.get(Router);
   const onLogin = /^\/login(?:\?|$)/.test(router.url);
-  void router.navigate(['/login'], {
-    queryParams: { reason: 'expired', ...(onLogin ? {} : { returnUrl: router.url }) },
-  });
+  tokens.showLogin(router, { reason: 'expired', ...(onLogin ? {} : { returnUrl: router.url }) });
 }
 
 /**
@@ -35,16 +54,21 @@ export const refreshInterceptor: HttpInterceptorFn = (req, next) => {
 
   if (isAuthEndpoint(req, apiUrl)) return next(req);
 
-  const sessionId = tokens.sessionId();
   const sentRefresh = tokens.refreshToken();
-  const active = () => tokens.ownsSession(sessionId);
+  const active = tokens.captureSession();
+  const attempt = tokens.trackRequest(actionTargets(req, apiUrl));
+  const write = ['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method) && req.url !== `${apiUrl}/contact`;
   if (!active()) {
     tokens.syncFromStorage();
     return EMPTY;
   }
   return next(req).pipe(
     catchError((error: unknown) => {
-      if (!(error instanceof HttpErrorResponse) || error.status !== 401 || !active()) {
+      if (!active()) {
+        tokens.syncFromStorage();
+        return throwError(() => error);
+      }
+      if (!(error instanceof HttpErrorResponse) || error.status !== 401) {
         return throwError(() => error);
       }
 
@@ -70,7 +94,7 @@ export const refreshInterceptor: HttpInterceptorFn = (req, next) => {
           if (refused) {
             endSession(tokens, injector);
           } else {
-            tokens.interrupted.set(true);
+            attempt.failed();
           }
           return throwError(() => refreshError);
         }),
@@ -93,16 +117,23 @@ export const refreshInterceptor: HttpInterceptorFn = (req, next) => {
         }),
       );
     }),
-    // Observe both the original upload and a retry after a successful rotation.
+    // A successful retry of the same action dismisses its warning. Never retain the draft.
+    filter(active),
     tap({
+      next: event => {
+        if (event instanceof HttpResponse) attempt.recovered();
+      },
       error: (error: unknown) => {
-        if (req.method === 'POST' && req.url === `${apiUrl}/media` &&
+        if (write &&
             error instanceof HttpErrorResponse && (error.status === 0 || error.status >= 500) &&
             active() && tokens.token()) {
-          tokens.interrupted.set(true);
+          if (expectedMailResponse(req, apiUrl, error)) {
+            attempt.recovered();
+          } else {
+            attempt.failed();
+          }
         }
       },
     }),
-    filter(active),
   );
 };

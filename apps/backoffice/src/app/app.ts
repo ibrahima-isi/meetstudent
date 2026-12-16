@@ -1,5 +1,5 @@
 import { TokenService } from '@services/token.service';
-import { ChangeDetectionStrategy, Component, effect, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, effect, inject } from '@angular/core';
 import { Router, RouterOutlet } from '@angular/router';
 
 @Component({
@@ -20,23 +20,23 @@ import { Router, RouterOutlet } from '@angular/router';
     }
     @if (tokens.transition() === 'switch') {
       <main class="flex min-h-screen flex-col items-center justify-center gap-4 p-6 text-foreground">
-        @if (!declined()) {
+        @if (!tokens.declined()) {
           <h1 class="text-lg font-semibold">Le compte a changé. Continuer avec le nouveau compte ?</h1>
         }
         <button type="button" class="btn btn-primary" (click)="continueWithAccount()">
           Continuer avec le nouveau compte
         </button>
-        @if (declined()) {
+        @if (tokens.declined()) {
           <button type="button" class="btn btn-secondary" (click)="closeTab()">Fermer cet onglet</button>
           <p class="text-sm">Si le navigateur bloque la fermeture, fermez cet onglet manuellement.</p>
         } @else {
-          <button type="button" class="btn btn-secondary" (click)="declined.set(true)">Refuser</button>
+          <button type="button" class="btn btn-secondary" (click)="tokens.declineAccount()">Refuser</button>
         }
       </main>
     } @else if (tokens.transition() === 'signed-out' || tokens.transition() === 'closing') {
       <main class="p-6 text-center text-foreground">
         <p>Session fermée.</p>
-        <a href="/login" class="btn btn-secondary mt-4">Se connecter</a>
+        <a [href]="tokens.loginUrl()" class="btn btn-secondary mt-4">Se connecter</a>
       </main>
     } @else if (!tokens.transition()) {
       <router-outlet />
@@ -45,8 +45,6 @@ import { Router, RouterOutlet } from '@angular/router';
 })
 export class App {
   protected readonly tokens = inject(TokenService);
-
-  protected readonly declined = signal(false);
 
   constructor() {
     const router = inject(Router);
@@ -65,7 +63,7 @@ export class App {
   }
 
   protected continueWithAccount() {
-    window.location.replace('/moderation');
+    if (this.tokens.acceptAccount()) window.location.replace('/moderation');
   }
 
   protected closeTab() {

@@ -1,3 +1,4 @@
+import { admin, publish, sessionKey, stored } from '@services/session.fixture';
 import { TestBed } from '@angular/core/testing';
 import { provideZonelessChangeDetection } from '@angular/core';
 import { provideHttpClient } from '@angular/common/http';
@@ -16,6 +17,7 @@ describe('AuthService', () => {
   beforeEach(() => {
     spyOnProperty(navigator, 'locks').and.stub();
     localStorage.clear();
+    sessionStorage.clear();
     TestBed.configureTestingModule({
       providers: [
         provideZonelessChangeDetection(),
@@ -32,6 +34,7 @@ describe('AuthService', () => {
   afterEach(() => {
     backend.verify();
     localStorage.clear();
+    sessionStorage.clear();
   });
 
   const loginAs = (roleName: string) => {
@@ -43,7 +46,7 @@ describe('AuthService', () => {
     expect(req.request.body).toEqual({ username: 'a+%#?@x.io', password: 'pw' });
     req.flush({ accessToken: 'acc', refreshToken: 'ref' });
     expect(tokens.isAuthenticated()).toBeFalse();
-    expect(localStorage.length).toBe(0);
+    expect(stored()).toBeNull();
     const lookup = backend.expectOne(`${api}/users/email?email=a%2B%25%23%3F%40x.io`);
     expect(lookup.request.headers.get('Authorization')).toBe('Bearer acc');
     lookup.flush({
@@ -60,20 +63,77 @@ describe('AuthService', () => {
     expect(tokens.token()).toBe('acc');
     expect(tokens.refreshToken()).toBe('ref');
     expect(tokens.isAdmin()).toBeTrue();
-    expect(localStorage.getItem('auth_token')).toBe('acc');
+    expect(stored()?.token).toBe('acc');
+  });
+
+  it('stays anonymous after reload if the browser cannot persist the session', () => {
+    const original = Storage.prototype.setItem;
+    spyOn(Storage.prototype, 'setItem').and.callFake(function (this: Storage, key, value) {
+      if (this === localStorage && key === sessionKey) {
+        throw new DOMException('Quota exceeded', 'QuotaExceededError');
+      }
+      original.call(this, key, value);
+    });
+    const { user, error } = loginAs('ROLE_ADMIN');
+    expect(error).toBeInstanceOf(DOMException);
+    expect(user).toBeUndefined();
+    expect(tokens.user()).toBeNull();
+    expect(stored()).toBeNull();
+    const reloaded = TestBed.runInInjectionContext(() => new TokenService());
+    expect(reloaded.isAuthenticated()).toBeFalse();
+    expect(reloaded.user()).toBeNull();
+  });
+
+  it('keeps a concurrent login intact when rolling back a failed write', () => {
+    const original = Storage.prototype.setItem;
+    spyOn(Storage.prototype, 'setItem').and.callFake(function (this: Storage, key, value) {
+      if (this === localStorage && key === sessionKey) {
+        original.call(this, sessionKey, JSON.stringify({
+          sessionId: 'other', user: { ...admin, id: 2 }, token: 'winner', refreshToken: 'winner-secret',
+        }));
+        throw new DOMException('Quota exceeded', 'QuotaExceededError');
+      }
+      original.call(this, key, value);
+    });
+    const { error } = loginAs('ROLE_ADMIN');
+    expect(error).toBeInstanceOf(DOMException);
+    expect(tokens.isAuthenticated()).toBeFalse();
+    expect(stored()?.token).toBe('winner');
+    expect(stored()?.refreshToken).toBe('winner-secret');
+    expect(stored()?.sessionId).toBe('other');
+  });
+
+  it('restores the complete winning profile when another tab logs in just before publication fails', () => {
+    const otherTab = TestBed.runInInjectionContext(() => new TokenService());
+    const winner = { id: 2, firstname: 'W', lastname: 'B', email: 'w@x.io', role: { name: 'ROLE_ADMIN' } };
+    const original = Storage.prototype.setItem;
+    let won = false;
+    spyOn(Storage.prototype, 'setItem').and.callFake(function (this: Storage, key, value) {
+      if (this === localStorage && !won && key === sessionKey) {
+        won = true;
+        otherTab.startSession(winner, 'winner', 'winner-secret');
+        throw new DOMException('Full', 'QuotaExceededError');
+      }
+      original.call(this, key, value);
+    });
+    expect(loginAs('ROLE_ADMIN').error).toBeInstanceOf(DOMException);
+    sessionStorage.clear();
+    const reloaded = TestBed.runInInjectionContext(() => new TokenService());
+    expect(reloaded.user()).toEqual(winner);
+    expect(reloaded.token()).toBe('winner');
+    expect(reloaded.refreshToken()).toBe('winner-secret');
+    expect(reloaded.sessionId()).toBe(otherTab.sessionId());
   });
 
   it('never publishes a late profile over another tab’s login', () => {
     auth.login('a@x.io', 'pw').subscribe({ next: () => fail('obsolete login'), error: () => undefined });
     backend.expectOne(`${api}/auth`).flush({ accessToken: 'late', refreshToken: 'late-refresh' });
-    localStorage.setItem('auth_token', 'winner');
-    localStorage.setItem('auth_refresh_token', 'winner-secret');
-    localStorage.setItem('auth_session_id', 'winner-session');
+    publish({ user: { ...admin, id: 2 }, token: 'winner', refreshToken: 'winner-secret', sessionId: 'winner-session' });
     backend.expectOne(`${api}/users/email?email=a%40x.io`).flush({
       id: 1, firstname: 'A', lastname: 'B', email: 'a@x.io', role: { name: 'ROLE_ADMIN' },
     });
-    expect(localStorage.getItem('auth_token')).toBe('winner');
-    expect(localStorage.getItem('auth_refresh_token')).toBe('winner-secret');
+    expect(stored()?.token).toBe('winner');
+    expect(stored()?.refreshToken).toBe('winner-secret');
   });
 
   it('refuses a non-admin and leaves nothing stored', () => {
@@ -83,7 +143,7 @@ describe('AuthService', () => {
     backend.expectNone(`${api}/auth/logout`);
     expect(tokens.token()).toBeNull();
     expect(tokens.user()).toBeNull();
-    expect(localStorage.length).toBe(0);
+    expect(stored()).toBeNull();
   });
 
   it('passes bad credentials through and stores nothing', () => {
@@ -96,7 +156,7 @@ describe('AuthService', () => {
   });
 
   it('refreshToken posts the token and stores the rotated pair', () => {
-    tokens.setTokens('access', 'old');
+    tokens.startSession(admin, 'access', 'old');
     auth.refreshToken('old').subscribe();
     const req = backend.expectOne(`${api}/auth/refresh`);
     expect(req.request.body).toEqual({ refreshToken: 'old' });
@@ -107,7 +167,7 @@ describe('AuthService', () => {
   });
 
   it('logout ends the session on the server and clears it locally', () => {
-    tokens.setTokens('a', 'r');
+    tokens.startSession(admin, 'a', 'r');
     auth.logout();
     expect(tokens.isAuthenticated()).toBeFalse();
     const req = backend.expectOne(`${api}/auth/logout`);
@@ -117,7 +177,7 @@ describe('AuthService', () => {
   });
 
   it('logout still clears locally when the server call fails', () => {
-    tokens.setTokens('a', 'r');
+    tokens.startSession(admin, 'a', 'r');
     auth.logout();
     backend.expectOne(`${api}/auth/logout`).error(new ProgressEvent('offline'));
     expect(tokens.isAuthenticated()).toBeFalse();
