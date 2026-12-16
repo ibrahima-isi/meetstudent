@@ -14,7 +14,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 
 @Service
@@ -87,12 +89,51 @@ public class SchoolService {
         return this.schoolRepository.findSchoolByAddress_Country(safeCountry, pageable);
     }
 
-    public Page<School> searchSchools(String city, String country, String programName, String tag, Pageable pageable) {
-        String safeCity = (city == null) ? "" : city;
-        String safeCountry = (country == null) ? "" : country;
-        String safeProgramName = (programName == null) ? "" : programName;
-        String safeTag = (tag == null) ? "" : tag;
-        return this.schoolRepository.searchSchools(safeCity, safeCountry, safeProgramName, safeTag, pageable);
+    public enum CatalogueStatus {
+        PUBLIC(List.of("public", "etablissement public")),
+        PRIVATE(List.of("private", "prive", "etablissement prive"));
+
+        private final List<String> normalizedTags;
+
+        CatalogueStatus(List<String> normalizedTags) {
+            this.normalizedTags = normalizedTags;
+        }
+
+        public List<String> normalizedTags() {
+            return normalizedTags;
+        }
+    }
+
+    public record SearchCriteria(
+            String city,
+            String country,
+            String programName,
+            String tag,
+            String name,
+            CatalogueStatus status
+    ) {}
+
+    public List<String> getCatalogueCities() {
+        var labels = new LinkedHashMap<String, String>();
+        for (var city : schoolRepository.findCityLabels()) {
+            var key = city.getCityKey();
+            // Prefer the spelling with accents when both variants exist.
+            labels.merge(key, city.getLabel(),
+                    (current, candidate) -> current.toLowerCase(Locale.ROOT).equals(key) ? candidate : current);
+        }
+        return List.copyOf(labels.values());
+    }
+
+    public Page<School> searchSchools(SearchCriteria criteria, Pageable pageable) {
+        var filter = new SchoolRepository.SearchFilter(
+                criteria.city(),
+                criteria.country(),
+                criteria.programName(),
+                criteria.tag(),
+                criteria.name(),
+                criteria.status() != null,
+                criteria.status() == null ? List.of() : criteria.status().normalizedTags());
+        return this.schoolRepository.searchSchools(filter, pageable);
     }
 
     public Page<School> findAllOrderByRateDesc(Pageable pageable) {

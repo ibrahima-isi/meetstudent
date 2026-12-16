@@ -303,6 +303,9 @@ describe('Footer product journeys through the public routes', () => {
         await settle();
         expect(TestBed.inject(Router).url).toBe(`/${lang}/${resource}`);
         expect(root().querySelector(`app-${resource}-page`)).withContext(resource).not.toBeNull();
+        if (resource === 'schools') {
+          http.expectOne((r) => r.url === '/api/v1/schools/cities').flush([]);
+        }
         const request = http.expectOne((r) => r.url === `/api/v1/${resource}`);
         expect(request.request.method).toBe('GET');
         request.flush({ content: [], last: true, totalElements: 0 });
