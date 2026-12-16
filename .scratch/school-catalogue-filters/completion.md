@@ -1,0 +1,1 @@
+- [x] Corriger les filtres Ville et Public / Privé du catalogue des établissements

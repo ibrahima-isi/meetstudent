@@ -34,7 +34,9 @@
         <!-- Filter and Sort Controls -->
         <div class="flex items-center gap-3 flex-wrap">
           <button
-            (click)="showFilters.set(!showFilters())"
+            (click)="toggleFilters()"
+            aria-controls="catalogue-filters"
+            [attr.aria-expanded]="showFilters()"
             class="flex items-center gap-2 px-4 py-2 text-foreground border border-gray-300 dark:border-gray-600 rounded-lg hover:bg-accent transition-colors cursor-pointer"
           >
             <lucide-icon [img]="Filter" class="w-4 h-4"></lucide-icon>
@@ -61,11 +63,13 @@
 
         <!-- Filters -->
         @if (showFilters()) {
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
+          <div id="catalogue-filters" class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
             <div>
-              <label class="block text-foreground mb-2">{{ t('schools.city') }}</label>
+              <label for="catalogue-city" class="block text-foreground mb-2">{{ t('schools.city') }}</label>
               <select
+                id="catalogue-city"
                 [(ngModel)]="selectedCity"
+                [disabled]="loadingCities()"
                 class="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-card text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
               >
                 <option value="">{{ t('schools.allCities') }}</option>
@@ -73,17 +77,25 @@
                   <option [value]="city">{{ city }}</option>
                 }
               </select>
+              @if (loadingCities()) {
+                <p class="mt-2 text-sm text-muted-foreground" role="status">{{ t('common.loading') }}</p>
+              } @else if (citiesLoadFailed()) {
+                <p class="mt-2 text-sm text-muted-foreground" role="status">
+                  {{ t('schools.citiesLoadError') }}
+                  <button type="button" class="underline" (click)="loadCities()">{{ t('common.retry') }}</button>
+                </p>
+              }
             </div>
             <div>
-              <label class="block text-foreground mb-2">{{ t('schools.type') }}</label>
+              <label for="catalogue-status" class="block text-foreground mb-2">{{ t('schools.status') }}</label>
               <select
-                [(ngModel)]="selectedType"
+                id="catalogue-status"
+                [(ngModel)]="selectedStatus"
                 class="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-card text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
               >
-                <option value="">{{ t('schools.allTypes') }}</option>
-                @for (type of types(); track type) {
-                  <option [value]="type">{{ type }}</option>
-                }
+                <option value="">{{ t('schools.allStatuses') }}</option>
+                <option value="PUBLIC">{{ t('schools.publicStatus') }}</option>
+                <option value="PRIVATE">{{ t('schools.privateStatus') }}</option>
               </select>
             </div>
           </div>
@@ -166,7 +178,7 @@
 
     <!-- School Cards -->
     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-      @for (school of sortedSchools(); track school.id) {
+      @for (school of schools(); track school.id) {
         <div
           class="bg-card rounded-xl shadow-sm border border-border overflow-hidden hover:shadow-md transition-shadow cursor-pointer flex flex-col"
           (click)="openSchool(school)"
@@ -270,7 +282,7 @@
       </div>
     }
 
-    @if (sortedSchools().length === 0) {
+    @if (schools().length === 0) {
       <div class="text-center py-12">
         <p class="text-muted-foreground text-lg">{{ t(schools().length === 0 && !hasFilters() ? 'schools.empty' : 'schools.noResults') }}</p>
       </div>

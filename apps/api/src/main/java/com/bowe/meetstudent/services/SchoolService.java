@@ -14,7 +14,10 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 
 @Service
@@ -87,12 +90,39 @@ public class SchoolService {
         return this.schoolRepository.findSchoolByAddress_Country(safeCountry, pageable);
     }
 
-    public Page<School> searchSchools(String city, String country, String programName, String tag, Pageable pageable) {
-        String safeCity = (city == null) ? "" : city;
+    public enum CatalogueStatus {
+        PUBLIC("Établissement public"),
+        PRIVATE("Établissement privé");
+
+        private final String tagLabel;
+
+        CatalogueStatus(String tagLabel) {
+            this.tagLabel = tagLabel;
+        }
+    }
+
+    public List<String> getCatalogueCities() {
+        Map<String, String> labels = new LinkedHashMap<>();
+        for (var city : schoolRepository.findCityLabels()) {
+            String key = city.getCityKey();
+            // Prefer the spelling with accents when both variants exist.
+            labels.merge(key, city.getLabel(),
+                    (current, candidate) -> current.toLowerCase(Locale.ROOT).equals(key) ? candidate : current);
+        }
+        return List.copyOf(labels.values());
+    }
+
+    public Page<School> searchSchools(String city, String country, String programName, String tag,
+                                      String name, CatalogueStatus status, Pageable pageable) {
+        String safeCity = (city == null) ? "" : city.trim();
         String safeCountry = (country == null) ? "" : country;
         String safeProgramName = (programName == null) ? "" : programName;
         String safeTag = (tag == null) ? "" : tag;
-        return this.schoolRepository.searchSchools(safeCity, safeCountry, safeProgramName, safeTag, pageable);
+        String safeName = (name == null) ? "" : name.trim();
+        String statusCode = (status == null) ? "" : status.name();
+        String statusLabel = (status == null) ? "" : status.tagLabel;
+        return this.schoolRepository.searchSchools(
+                safeCity, safeCountry, safeProgramName, safeTag, safeName, statusCode, statusLabel, pageable);
     }
 
     public Page<School> findAllOrderByRateDesc(Pageable pageable) {

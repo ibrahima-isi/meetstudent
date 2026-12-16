@@ -113,7 +113,7 @@ describe('SchoolsPageComponent translations', () => {
       (fixture.nativeElement as HTMLElement).querySelectorAll('option'),
     ).map((o) => o.textContent?.trim());
     expect(options).toContain('All cities');
-    expect(options).toContain('All types');
+    expect(options).toContain('All statuses');
     expect(options).not.toContain('Toutes les villes');
     expect(fixture.componentInstance.activeFiltersCount()).toBe(0);
   });
@@ -248,32 +248,12 @@ describe('SchoolsPageComponent data states', () => {
     expect(q('app-error-state')).toBeNull();
     expect(text()).toContain('No schools are listed yet');
   });
-
-  it('builds the city and type filters from the loaded schools', async () => {
-    await render(
-      of({
-        content: [
-          { id: 1, name: 'A', type: 'Public', address: { city: 'Thiès' } },
-          { id: 2, name: 'B', type: 'Public', address: { city: 'Thiès' } },
-        ],
-      }),
-    );
-    fixture.componentInstance.showFilters.set(true);
-    fixture.detectChanges();
-
-    const options = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('option')).map((o) =>
-      o.textContent?.trim(),
-    );
-    expect(options.filter((o) => o === 'Thiès').length).toBe(1);
-    expect(options).not.toContain('Dakar');
-  });
 });
 
 describe('SchoolsPageComponent server search', () => {
   let harness: RouterTestingHarness;
   let router: Router;
   let getSchools: jasmine.Spy;
-  let searchSchools: jasmine.Spy;
   let searchSchoolsByName: jasmine.Spy;
 
   const school = (id: number, name: string, city = 'Dakar', type = 'Public') => ({
@@ -313,7 +293,7 @@ describe('SchoolsPageComponent server search', () => {
     harness.detectChanges();
   }
 
-  async function open(url: string, service: Partial<Record<'getSchools' | 'searchSchools' | 'searchSchoolsByName', unknown>> = {}) {
+  async function open(url: string) {
     TestBed.configureTestingModule({
       providers: [
         provideZonelessChangeDetection(),
@@ -321,7 +301,7 @@ describe('SchoolsPageComponent server search', () => {
         provideHttpClientTesting(),
         provideRouter([{ path: 'schools', component: SchoolsPageComponent }]),
         provideTransloco(translocoOptions),
-        { provide: SchoolService, useValue: { getSchools, searchSchools, searchSchoolsByName, ...service } },
+        { provide: SchoolService, useValue: { getSchools, searchSchoolsByName } },
       ],
     });
     await firstValueFrom(TestBed.inject(LocaleService).use('en'));
@@ -336,7 +316,6 @@ describe('SchoolsPageComponent server search', () => {
     jasmine.clock().install();
     jasmine.clock().mockDate();
     getSchools = jasmine.createSpy('getSchools').and.returnValue(of(page([school(1, 'Alpha'), school(2, 'Beta', 'Thiès')])));
-    searchSchools = jasmine.createSpy('searchSchools').and.returnValue(of(page([])));
     searchSchoolsByName = jasmine.createSpy('searchSchoolsByName').and.returnValue(of(page([school(3, 'Dakar Tech')])));
   });
 
@@ -512,6 +491,68 @@ describe('SchoolsPageComponent server search', () => {
     expect(q('[data-testid="load-more"]')).toBeNull();
   });
 
+  it('shows catalogue cities before loading more and sends both filters with the name search', async () => {
+    TestBed.configureTestingModule({
+      providers: [
+        provideZonelessChangeDetection(),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideRouter([{ path: 'schools', component: SchoolsPageComponent }]),
+        provideTransloco(translocoOptions),
+      ],
+    });
+    await firstValueFrom(TestBed.inject(LocaleService).use('fr'));
+    harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl('/schools?q=zenith', SchoolsPageComponent);
+    await settle();
+
+    const http = TestBed.inject(HttpTestingController);
+    http.expectOne((request) => request.url.endsWith('/schools/name/zenith'))
+      .flush(page([school(1, 'Premier résultat')], 0, false, 25));
+    (q('button[aria-controls="catalogue-filters"]') as HTMLButtonElement).click();
+    http.expectOne((request) => request.url.endsWith('/schools/cities')).flush(['Dakar', 'Thiès']);
+    await settle();
+
+    const optionText = (id: string) =>
+      Array.from(el().querySelectorAll(`#${id} option`)).map((option) => option.textContent?.trim());
+    expect(optionText('catalogue-city')).toEqual(['Toutes les villes', 'Dakar', 'Thiès']);
+    expect(optionText('catalogue-status')).toEqual(['Tous les statuts', 'Public', 'Privé']);
+
+    pick('#catalogue-city', 'Thiès');
+    await settle();
+    const cityRequest = http.expectOne((request) => request.url.endsWith('/schools/search'));
+    expect(cityRequest.request.params.get('name')).toBe('zenith');
+    expect(cityRequest.request.params.get('city')).toBe('Thiès');
+    cityRequest.flush(page([school(2, 'Résultat de Thiès', 'Thiès')]));
+
+    pick('#catalogue-status', 'PRIVATE');
+    await settle();
+    const combined = http.expectOne((request) => request.url.endsWith('/schools/search'));
+    expect(combined.request.params.get('name')).toBe('zenith');
+    expect(combined.request.params.get('city')).toBe('Thiès');
+    expect(combined.request.params.get('status')).toBe('PRIVATE');
+    expect(combined.request.params.get('page')).toBe('0');
+    combined.flush(page([school(3, 'École privée', 'Thiès')], 0, false, 14));
+    await settle();
+
+    expect(text()).toContain('École privée');
+    expect(text()).toContain('14 établissements trouvés');
+    expect(optionText('catalogue-city')).toContain('Dakar');
+
+    (q('[data-testid="load-more"]') as HTMLButtonElement).click();
+    await settle();
+    const more = http.expectOne((request) => request.url.endsWith('/schools/search'));
+    expect(more.request.params.get('page')).toBe('1');
+    expect(more.request.params.get('name')).toBe('zenith');
+    expect(more.request.params.get('city')).toBe('Thiès');
+    expect(more.request.params.get('status')).toBe('PRIVATE');
+    more.flush(page([school(4, 'Autre école privée', 'Thiès')], 1, true, 14));
+    await settle();
+    expect(text()).toContain('Autre école privée');
+    expect(text()).toContain('14 établissements trouvés');
+    http.verify();
+  });
+
   it('a failed load more keeps the cards and offers a retry that works', async () => {
     let fail = true;
     getSchools.and.callFake((n: number) =>
@@ -552,24 +593,6 @@ describe('SchoolsPageComponent server search', () => {
     expect(text()).toContain('Alpha');
   });
 
-  it('a city alone is sent to /search, paged and sorted', async () => {
-    const component = await open('/schools');
-    component.selectedCity.set('Thiès');
-    await settle();
-
-    expect(searchSchools).toHaveBeenCalledWith('Thiès', undefined, undefined, undefined, 0, 12, 'name,asc');
-  });
-
-  it('a term wins over a city: the name endpoint is used', async () => {
-    const component = await open('/schools?q=dakar');
-    searchSchoolsByName.calls.reset();
-    component.selectedCity.set('Thiès');
-    await settle();
-
-    expect(searchSchools).not.toHaveBeenCalled();
-    expect(searchSchoolsByName).toHaveBeenCalledTimes(1);
-  });
-
   it('changing the sort restarts at page 0 with the server sort', async () => {
     getSchools.and.callFake((n: number) => of(page([school(1, 'Alpha')], n, false, 30)));
     const component = await open('/schools');
@@ -585,31 +608,11 @@ describe('SchoolsPageComponent server search', () => {
     expect(component.schools().length).toBe(1);
   });
 
-  it('keeps every city seen as a choice after a city narrows the list', async () => {
-    const component = await open('/schools');
-    searchSchools.and.returnValue(of(page([school(2, 'Beta', 'Thiès')])));
-    component.selectedCity.set('Thiès');
-    component.showFilters.set(true);
-    await settle();
-
-    expect(component.cities()).toEqual(['Dakar', 'Thiès']);
-  });
-
   it('shows the server total, not the loaded count', async () => {
     getSchools.and.returnValue(of(page([school(1, 'Alpha')], 0, false, 40)));
     await open('/schools');
 
     expect(text()).toContain('40 schools found');
-  });
-
-  it('filters by type on the pages already loaded', async () => {
-    const component = await open('/schools');
-    getSchools.calls.reset();
-    component.selectedType.set('Private');
-    await settle();
-
-    expect(getSchools).not.toHaveBeenCalled();
-    expect(component.sortedSchools()).toEqual([]);
   });
 
   it('says nothing is listed without a term, and "no results" with one', async () => {
@@ -633,28 +636,6 @@ describe('SchoolsPageComponent server search', () => {
 
     expect(component.schools().map((x) => x.id)).toEqual([1, 2]);
     expect(el().querySelectorAll('h3').length).toBe(2);
-  });
-
-  it('explains an empty client-side filter while more pages remain, and keeps Load more', async () => {
-    getSchools.and.returnValue(of(page([school(1, 'Alpha')], 0, false, 40)));
-    const component = await open('/schools');
-    component.selectedType.set('Private');
-    await settle();
-
-    expect(text()).toContain('No school matches');
-    expect(q('[data-testid="load-more"]')).not.toBeNull();
-    expect(text()).not.toContain('40 schools found');
-  });
-
-  it('resets a type that the new search no longer offers', async () => {
-    const component = await open('/schools');
-    component.selectedType.set('Public');
-    searchSchoolsByName.and.returnValue(of(page([school(3, 'Other', 'Dakar', 'Private')])));
-    await router.navigateByUrl('/schools?q=other');
-    await settle();
-
-    expect(component.selectedType()).toBe('');
-    expect(text()).toContain('Other');
   });
 
   it('limits the input to 50 characters and names it for assistive technology', async () => {

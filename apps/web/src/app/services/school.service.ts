@@ -6,6 +6,8 @@ import { School, Page } from '@models/entities';
 import { programCover, schoolCover } from './catalogue-covers';
 import { MediaService } from './media.service';
 
+export type CatalogueStatus = 'PUBLIC' | 'PRIVATE';
+
 @Injectable({
   providedIn: 'root'
 })
@@ -56,7 +58,20 @@ export class SchoolService {
     );
   }
 
-  searchSchools(city?: string, country?: string, tag?: string, program?: string, page: number = 0, size: number = 10, sort?: string): Observable<Page<School>> {
+  getCatalogueCities(): Observable<string[]> {
+    return this.http.get<string[]>(`${this.apiUrl}/cities`);
+  }
+
+  searchSchools(
+    city?: string,
+    country?: string,
+    tag?: string,
+    program?: string,
+    page: number = 0,
+    size: number = 10,
+    sort?: string,
+    filters?: { name?: string; status?: CatalogueStatus | '' },
+  ): Observable<Page<School>> {
     let params = new HttpParams()
       .set('page', page.toString())
       .set('size', size.toString());
@@ -65,6 +80,8 @@ export class SchoolService {
     if (country) params = params.set('country', country);
     if (tag) params = params.set('tag', tag);
     if (program) params = params.set('program', program);
+    if (filters?.name) params = params.set('name', filters.name);
+    if (filters?.status) params = params.set('status', filters.status);
     params = this.withSort(params, sort);
 
     return this.http.get<Page<School>>(`${this.apiUrl}/search`, { params }).pipe(

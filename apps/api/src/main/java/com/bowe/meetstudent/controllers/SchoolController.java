@@ -24,6 +24,7 @@ import com.bowe.meetstudent.dto.validation.OnCreate;
 import jakarta.validation.groups.Default;
 
 
+import java.util.List;
 import java.util.Optional;
 
 @RestController
@@ -140,8 +141,14 @@ public class SchoolController {
                 });
     }
 
+    @GetMapping(path = "/cities")
+    @Operation(summary = "List distinct cities in the school catalogue")
+    public List<String> getCatalogueCities() {
+        return schoolService.getCatalogueCities();
+    }
+
     @GetMapping(path = "/search")
-    @Operation(summary = "Search schools by city, country, tag, and/or program name (paginated)", 
+    @Operation(summary = "Search schools by name, city, country, tag, status and/or program name (paginated)",
                description = "Allows complex filtering of schools by their location, classification, and offered programs.")
     @ApiResponse(responseCode = "200", description = "Search results retrieved")
     public Page<SchoolDTO> searchSchools(
@@ -149,10 +156,12 @@ public class SchoolController {
         @Parameter(description = "Country to filter by") @RequestParam(required = false) String country,
         @Parameter(description = "Tag to filter by (e.g., PUBLIC, PRIVATE, GRANDE_ECOLE)") @RequestParam(required = false) String tag,
         @Parameter(description = "Program name to filter by (partial match)") @RequestParam(required = false) String program,
+        @Parameter(description = "School name to filter by (partial match)") @RequestParam(required = false) String name,
+        @Parameter(description = "School status") @RequestParam(required = false) SchoolService.CatalogueStatus status,
         @ParameterObject Pageable pageable) {
         SORTABLE.check(pageable);
 
-        return this.schoolService.searchSchools(city, country, program, tag, pageable)
+        return this.schoolService.searchSchools(city, country, program, tag, name, status, pageable)
                 .map(school -> {
                     SchoolDTO dto = schoolMapper.toDTO(school);
                     dto.setAverageRate(schoolRateService.getAverageNoteBySchoolId(school.getId()));
