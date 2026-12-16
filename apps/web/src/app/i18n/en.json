@@ -676,7 +676,8 @@
     "notProvided": "Not provided",
     "profileType": "Profile type",
     "roleStudent": "Student",
-    "roleExpert": "Expert / Teacher",
+    "roleAdmin": "Administrator",
+    "roleExpert": "Expert",
     "expertStatus": {
       "title": "Teacher account approval",
       "pending": "Awaiting approval",

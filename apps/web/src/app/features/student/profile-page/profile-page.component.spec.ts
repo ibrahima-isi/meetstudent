@@ -109,7 +109,7 @@ describe('ProfilePageComponent translations', () => {
 
     user.set({ firstname: 'Awa', lastname: '', email: '', role: { name: 'ROLE_EXPERT' } });
     await render('en');
-    expect(text()).toContain('Expert / Teacher');
+    expect(q('[data-testid="profile-role"]')?.textContent?.trim()).toBe('Expert');
     expect(text()).not.toContain('ROLE_EXPERT');
   });
 
@@ -199,6 +199,21 @@ describe('ProfilePageComponent translations', () => {
     (fixture.nativeElement.querySelector('[data-testid="wishlist-remove"]') as HTMLButtonElement).click();
 
     expect(toggle).toHaveBeenCalledWith(school);
+  });
+
+  for (const [lang, label] of [['fr', 'Administrateur'], ['en', 'Administrator']] as const) {
+    it(`translates the administrator badge in ${lang}`, async () => {
+      user.set({ role: { name: 'ROLE_ADMIN' } });
+      await render(lang);
+      expect(q('[data-testid="profile-role"]')?.textContent?.trim()).toBe(label);
+    });
+  }
+
+  it('keeps unknown role codes private', async () => {
+    user.set({ role: { name: 'ROLE_INTERNAL' } });
+    await render('fr');
+    expect(text()).not.toContain('ROLE_INTERNAL');
+    expect(q('[data-testid="profile-role"]')).toBeNull();
   });
 
   it('introduces the user in the header: initials, full name and role', async () => {
