@@ -676,7 +676,8 @@
     "notProvided": "Non renseigné",
     "profileType": "Type de profil",
     "roleStudent": "Étudiant",
-    "roleExpert": "Expert / Enseignant",
+    "roleAdmin": "Administrateur",
+    "roleExpert": "Expert",
     "expertStatus": {
       "title": "Validation du compte enseignant",
       "pending": "En attente de validation",
