@@ -11,12 +11,25 @@
         <option [value]="cat">{{ categoryLabel(cat) | transloco }}</option>
       }
     </select>
-    <input
-      type="file"
-      (change)="onFileSelected($event)"
-      [disabled]="uploading()"
-      class="field-input flex-1 py-2.5 leading-none"
-    />
+    <label
+      class="field-input relative flex h-auto min-h-11.5 min-w-0 cursor-pointer flex-wrap items-center gap-x-3 gap-y-1 px-2 py-1.5 sm:flex-1
+             focus-within:border-brand focus-within:ring-3 focus-within:ring-brand/25
+             has-disabled:cursor-not-allowed has-disabled:opacity-60"
+    >
+      <input
+        type="file"
+        class="sr-only"
+        (change)="onFileSelected($event)"
+        [disabled]="uploading()"
+        [accept]="acceptedFileTypes"
+      />
+      <span class="rounded-lg bg-brand-soft px-3 py-1.5 text-sm font-medium text-brand-soft-foreground">
+        {{ 'documents.chooseFile' | transloco }}
+      </span>
+      <span class="text-sm text-muted-foreground">
+        {{ 'documents.uploadHint' | transloco }}
+      </span>
+    </label>
   </div>
 
   @if (uploadProgress() !== null) {
