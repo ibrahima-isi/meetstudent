@@ -81,8 +81,29 @@ class SeedDataFileTest {
                 for (var c : p.courses()) {
                     assertTrue(c.name() != null && !c.name().isBlank() && c.name().length() <= 50, "course name: " + c.name());
                     assertTrue(seenCourses.add(c.name().toLowerCase()), "duplicate course in " + p.name() + ": " + c.name());
-                    assertTrue(c.description() == null || c.description().length() <= 1000,
-                            "course description too long on " + c.name());
+                    assertTrue(c.description() != null && !c.description().isBlank() && c.description().length() <= 1000,
+                            "course description missing or too long on " + c.name());
+                }
+            }
+        }
+    }
+
+    @Test
+    void coursesMatchProgramDomainsWithoutGenericPlaceholders() {
+        var aiProgramKeywords = java.util.List.of("big data", "data science", "intelligence", "intelligences");
+        for (var s : data.schools()) {
+            for (var p : s.programs()) {
+                var programLower = p.name().toLowerCase();
+                var courseNames = p.courses().stream().map(SeedData.CourseSeed::name).collect(Collectors.toSet());
+                assertFalse(courseNames.contains("Fondamentaux de la discipline"),
+                        "generic placeholder course on " + s.name() + " / " + p.name());
+                if (aiProgramKeywords.stream().noneMatch(programLower::contains)) {
+                    assertFalse(courseNames.contains("Apprentissage automatique"),
+                            "AI course misassigned to " + s.name() + " / " + p.name());
+                }
+                if (programLower.contains("éducation") || programLower.startsWith("série ")) {
+                    assertFalse(courseNames.contains("Mathématiques pour l'ingénieur"),
+                            "engineering course misassigned to " + s.name() + " / " + p.name());
                 }
             }
         }
