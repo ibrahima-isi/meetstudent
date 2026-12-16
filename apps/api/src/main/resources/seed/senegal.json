@@ -51,31 +51,184 @@
       "source": "https://guindima.sn/educa/etablissement/universite-cheikh-anta-diop/",
       "programs": [
         {
-          "name": "Faculté des Sciences juridiques et politiques"
+          "name": "Faculté des Sciences juridiques et politiques",
+          "level": "LICENCE",
+          "availableSeats": 120,
+          "annualFee": 40,
+          "courses": [
+            {
+              "name": "Droit constitutionnel",
+              "description": "Institutions publiques, séparation des pouvoirs et libertés fondamentales."
+            },
+            {
+              "name": "Droit des obligations",
+              "description": "Formation, exécution et responsabilité contractuelle et délictuelle."
+            },
+            {
+              "name": "Méthodologie juridique",
+              "description": "Analyse d'arrêts, dissertation juridique et cas pratiques."
+            }
+          ]
         },
         {
-          "name": "Faculté des Sciences et Techniques"
+          "name": "Faculté des Sciences et Techniques",
+          "level": "LICENCE",
+          "availableSeats": 125,
+          "annualFee": 40,
+          "courses": [
+            {
+              "name": "Mathématiques pour l'ingénieur",
+              "description": "Analyse, algèbre linéaire et outils de modélisation."
+            },
+            {
+              "name": "Physique appliquée",
+              "description": "Mécanique, thermodynamique et électromagnétisme."
+            },
+            {
+              "name": "Bureau d'études et projet technique",
+              "description": "Conception, cahier des charges et prototypage."
+            }
+          ]
         },
         {
-          "name": "Faculté des Lettres et Sciences Humaines"
+          "name": "Faculté des Lettres et Sciences Humaines",
+          "level": "LICENCE",
+          "availableSeats": 130,
+          "annualFee": 40,
+          "courses": [
+            {
+              "name": "Expression et culture générale",
+              "description": "Rédaction, analyse critique et méthodes documentaires."
+            },
+            {
+              "name": "Communication et médias",
+              "description": "Stratégies éditoriales, supports numériques et storytelling."
+            },
+            {
+              "name": "Sciences humaines et société",
+              "description": "Sociologie, histoire contemporaine et enjeux culturels."
+            }
+          ]
         },
         {
-          "name": "FASTEF - Sciences et Technologies de l'Éducation"
+          "name": "FASTEF - Sciences et Technologies de l'Éducation",
+          "level": "LICENCE",
+          "availableSeats": 135,
+          "annualFee": 40,
+          "courses": [
+            {
+              "name": "Mathématiques pour l'ingénieur",
+              "description": "Analyse, algèbre linéaire et outils de modélisation."
+            },
+            {
+              "name": "Physique appliquée",
+              "description": "Mécanique, thermodynamique et électromagnétisme."
+            },
+            {
+              "name": "Bureau d'études et projet technique",
+              "description": "Conception, cahier des charges et prototypage."
+            }
+          ]
         },
         {
-          "name": "Faculté des Sciences économiques et de Gestion"
+          "name": "Faculté des Sciences économiques et de Gestion",
+          "level": "LICENCE",
+          "availableSeats": 120,
+          "annualFee": 40,
+          "courses": [
+            {
+              "name": "Économie générale",
+              "description": "Microéconomie, macroéconomie et fonctionnement des marchés."
+            },
+            {
+              "name": "Management des organisations",
+              "description": "Stratégie d'entreprise, conduite du changement et leadership."
+            },
+            {
+              "name": "Gestion de projet",
+              "description": "Planification, budgétisation et suivi opérationnel."
+            }
+          ]
         },
         {
-          "name": "Médecine, Pharmacie et Odonto-Stomatologie (FMPO)"
+          "name": "Médecine, Pharmacie et Odonto-Stomatologie (FMPO)",
+          "level": "DOCTORAT",
+          "availableSeats": 85,
+          "annualFee": 115,
+          "courses": [
+            {
+              "name": "Anatomie et physiologie",
+              "description": "Organisation du corps humain et fonctionnement des grands appareils."
+            },
+            {
+              "name": "Santé publique et épidémiologie",
+              "description": "Prévention, indicateurs sanitaires et politiques de santé."
+            },
+            {
+              "name": "Sémiologie et pratiques cliniques",
+              "description": "Démarche diagnostique, hygiène et protocoles de soins."
+            }
+          ]
         },
         {
-          "name": "École Supérieure Polytechnique (ESP)"
+          "name": "École Supérieure Polytechnique (ESP)",
+          "level": "LICENCE",
+          "availableSeats": 130,
+          "annualFee": 40,
+          "courses": [
+            {
+              "name": "Mathématiques pour l'ingénieur",
+              "description": "Analyse, algèbre linéaire et outils de modélisation."
+            },
+            {
+              "name": "Physique appliquée",
+              "description": "Mécanique, thermodynamique et électromagnétisme."
+            },
+            {
+              "name": "Bureau d'études et projet technique",
+              "description": "Conception, cahier des charges et prototypage."
+            }
+          ]
         },
         {
-          "name": "École des Mines et de la Géologie (ENSMG)"
+          "name": "École des Mines et de la Géologie (ENSMG)",
+          "level": "LICENCE",
+          "availableSeats": 135,
+          "annualFee": 40,
+          "courses": [
+            {
+              "name": "Mathématiques pour l'ingénieur",
+              "description": "Analyse, algèbre linéaire et outils de modélisation."
+            },
+            {
+              "name": "Physique appliquée",
+              "description": "Mécanique, thermodynamique et électromagnétisme."
+            },
+            {
+              "name": "Bureau d'études et projet technique",
+              "description": "Conception, cahier des charges et prototypage."
+            }
+          ]
         },
         {
-          "name": "INSEPS - Éducation populaire et Sport"
+          "name": "INSEPS - Éducation populaire et Sport",
+          "level": "LICENCE",
+          "availableSeats": 120,
+          "annualFee": 40,
+          "courses": [
+            {
+              "name": "Sciences de l'éducation",
+              "description": "Pédagogie, didactique et psychologie de l'apprentissage."
+            },
+            {
+              "name": "Méthodologie d'encadrement",
+              "description": "Conception de séances, évaluation et gestion de groupe."
+            },
+            {
+              "name": "Pratique professionnelle",
+              "description": "Mise en situation, stage encadré et analyse de pratiques."
+            }
+          ]
         }
       ]
     },
@@ -91,25 +244,144 @@
       "source": "https://fr.wikipedia.org/wiki/Université_Gaston-Berger",
       "programs": [
         {
-          "name": "UFR Lettres et Sciences humaines"
+          "name": "UFR Lettres et Sciences humaines",
+          "level": "LICENCE",
+          "availableSeats": 120,
+          "annualFee": 40,
+          "courses": [
+            {
+              "name": "Expression et culture générale",
+              "description": "Rédaction, analyse critique et méthodes documentaires."
+            },
+            {
+              "name": "Communication et médias",
+              "description": "Stratégies éditoriales, supports numériques et storytelling."
+            },
+            {
+              "name": "Sciences humaines et société",
+              "description": "Sociologie, histoire contemporaine et enjeux culturels."
+            }
+          ]
         },
         {
-          "name": "UFR Sciences appliquées et de Technologie"
+          "name": "UFR Sciences appliquées et de Technologie",
+          "level": "LICENCE",
+          "availableSeats": 125,
+          "annualFee": 40,
+          "courses": [
+            {
+              "name": "Mathématiques pour l'ingénieur",
+              "description": "Analyse, algèbre linéaire et outils de modélisation."
+            },
+            {
+              "name": "Physique appliquée",
+              "description": "Mécanique, thermodynamique et électromagnétisme."
+            },
+            {
+              "name": "Bureau d'études et projet technique",
+              "description": "Conception, cahier des charges et prototypage."
+            }
+          ]
         },
         {
-          "name": "UFR Sciences juridiques et politiques"
+          "name": "UFR Sciences juridiques et politiques",
+          "level": "LICENCE",
+          "availableSeats": 130,
+          "annualFee": 40,
+          "courses": [
+            {
+              "name": "Droit constitutionnel",
+              "description": "Institutions publiques, séparation des pouvoirs et libertés fondamentales."
+            },
+            {
+              "name": "Droit des obligations",
+              "description": "Formation, exécution et responsabilité contractuelle et délictuelle."
+            },
+            {
+              "name": "Méthodologie juridique",
+              "description": "Analyse d'arrêts, dissertation juridique et cas pratiques."
+            }
+          ]
         },
         {
-          "name": "UFR Sciences économiques et de Gestion"
+          "name": "UFR Sciences économiques et de Gestion",
+          "level": "LICENCE",
+          "availableSeats": 135,
+          "annualFee": 40,
+          "courses": [
+            {
+              "name": "Économie générale",
+              "description": "Microéconomie, macroéconomie et fonctionnement des marchés."
+            },
+            {
+              "name": "Management des organisations",
+              "description": "Stratégie d'entreprise, conduite du changement et leadership."
+            },
+            {
+              "name": "Gestion de projet",
+              "description": "Planification, budgétisation et suivi opérationnel."
+            }
+          ]
         },
         {
-          "name": "UFR Sciences de la Santé"
+          "name": "UFR Sciences de la Santé",
+          "level": "LICENCE",
+          "availableSeats": 120,
+          "annualFee": 40,
+          "courses": [
+            {
+              "name": "Anatomie et physiologie",
+              "description": "Organisation du corps humain et fonctionnement des grands appareils."
+            },
+            {
+              "name": "Santé publique et épidémiologie",
+              "description": "Prévention, indicateurs sanitaires et politiques de santé."
+            },
+            {
+              "name": "Sémiologie et pratiques cliniques",
+              "description": "Démarche diagnostique, hygiène et protocoles de soins."
+            }
+          ]
         },
         {
-          "name": "UFR S2ATA - Agronomie et Aquaculture"
+          "name": "UFR S2ATA - Agronomie et Aquaculture",
+          "level": "LICENCE",
+          "availableSeats": 125,
+          "annualFee": 40,
+          "courses": [
+            {
+              "name": "Agronomie générale",
+              "description": "Sols, climatologie et systèmes de production végétale."
+            },
+            {
+              "name": "Gestion durable des ressources",
+              "description": "Écosystèmes, biodiversité et adaptation climatique."
+            },
+            {
+              "name": "Économie rurale et filières",
+              "description": "Chaînes de valeur agricoles et gestion d'exploitation."
+            }
+          ]
         },
         {
-          "name": "UFR Civilisations, Religions, Arts, Communication"
+          "name": "UFR Civilisations, Religions, Arts, Communication",
+          "level": "LICENCE",
+          "availableSeats": 130,
+          "annualFee": 40,
+          "courses": [
+            {
+              "name": "Expression et culture générale",
+              "description": "Rédaction, analyse critique et méthodes documentaires."
+            },
+            {
+              "name": "Communication et médias",
+              "description": "Stratégies éditoriales, supports numériques et storytelling."
+            },
+            {
+              "name": "Sciences humaines et société",
+              "description": "Sociologie, histoire contemporaine et enjeux culturels."
+            }
+          ]
         }
       ]
     },
@@ -126,107 +398,549 @@
       "programs": [
         {
           "name": "Licence Finance et Comptabilité",
-          "duration": 3
+          "duration": 3,
+          "level": "LICENCE",
+          "availableSeats": 120,
+          "annualFee": 40,
+          "courses": [
+            {
+              "name": "Comptabilité générale et analytique",
+              "description": "États financiers, calcul des coûts et analyse des marges."
+            },
+            {
+              "name": "Analyse financière",
+              "description": "Diagnostic financier, trésorerie et choix d'investissement."
+            },
+            {
+              "name": "Contrôle de gestion",
+              "description": "Budgets, tableaux de bord et pilotage de la performance."
+            }
+          ]
         },
         {
           "name": "Licence Économie appliquée",
-          "duration": 3
+          "duration": 3,
+          "level": "LICENCE",
+          "availableSeats": 125,
+          "annualFee": 40,
+          "courses": [
+            {
+              "name": "Économie générale",
+              "description": "Microéconomie, macroéconomie et fonctionnement des marchés."
+            },
+            {
+              "name": "Management des organisations",
+              "description": "Stratégie d'entreprise, conduite du changement et leadership."
+            },
+            {
+              "name": "Gestion de projet",
+              "description": "Planification, budgétisation et suivi opérationnel."
+            }
+          ]
         },
         {
           "name": "Licence Droit des Affaires, Fiscal et Cyber-droit",
-          "duration": 3
+          "duration": 3,
+          "level": "LICENCE",
+          "availableSeats": 130,
+          "annualFee": 40,
+          "courses": [
+            {
+              "name": "Droit constitutionnel",
+              "description": "Institutions publiques, séparation des pouvoirs et libertés fondamentales."
+            },
+            {
+              "name": "Droit des obligations",
+              "description": "Formation, exécution et responsabilité contractuelle et délictuelle."
+            },
+            {
+              "name": "Méthodologie juridique",
+              "description": "Analyse d'arrêts, dissertation juridique et cas pratiques."
+            }
+          ]
         },
         {
           "name": "Licence Juriste d'Affaire",
-          "duration": 3
+          "duration": 3,
+          "level": "LICENCE",
+          "availableSeats": 135,
+          "annualFee": 40,
+          "courses": [
+            {
+              "name": "Droit constitutionnel",
+              "description": "Institutions publiques, séparation des pouvoirs et libertés fondamentales."
+            },
+            {
+              "name": "Droit des obligations",
+              "description": "Formation, exécution et responsabilité contractuelle et délictuelle."
+            },
+            {
+              "name": "Méthodologie juridique",
+              "description": "Analyse d'arrêts, dissertation juridique et cas pratiques."
+            }
+          ]
         },
         {
           "name": "Licence Management responsable des organisations",
-          "duration": 3
+          "duration": 3,
+          "level": "LICENCE",
+          "availableSeats": 120,
+          "annualFee": 40,
+          "courses": [
+            {
+              "name": "Économie générale",
+              "description": "Microéconomie, macroéconomie et fonctionnement des marchés."
+            },
+            {
+              "name": "Management des organisations",
+              "description": "Stratégie d'entreprise, conduite du changement et leadership."
+            },
+            {
+              "name": "Gestion de projet",
+              "description": "Planification, budgétisation et suivi opérationnel."
+            }
+          ]
         },
         {
           "name": "Master Économie du Développement",
-          "duration": 2
+          "duration": 2,
+          "level": "MASTER",
+          "availableSeats": 40,
+          "annualFee": 80,
+          "courses": [
+            {
+              "name": "Économie générale",
+              "description": "Microéconomie, macroéconomie et fonctionnement des marchés."
+            },
+            {
+              "name": "Management des organisations",
+              "description": "Stratégie d'entreprise, conduite du changement et leadership."
+            },
+            {
+              "name": "Gestion de projet",
+              "description": "Planification, budgétisation et suivi opérationnel."
+            }
+          ]
         },
         {
           "name": "Master Monnaie Banque Finance",
-          "duration": 2
+          "duration": 2,
+          "level": "MASTER",
+          "availableSeats": 45,
+          "annualFee": 80,
+          "courses": [
+            {
+              "name": "Comptabilité générale et analytique",
+              "description": "États financiers, calcul des coûts et analyse des marges."
+            },
+            {
+              "name": "Analyse financière",
+              "description": "Diagnostic financier, trésorerie et choix d'investissement."
+            },
+            {
+              "name": "Contrôle de gestion",
+              "description": "Budgets, tableaux de bord et pilotage de la performance."
+            }
+          ]
         },
         {
           "name": "Master Fiscalité",
-          "duration": 2
+          "duration": 2,
+          "level": "MASTER",
+          "availableSeats": 50,
+          "annualFee": 80,
+          "courses": [
+            {
+              "name": "Droit constitutionnel",
+              "description": "Institutions publiques, séparation des pouvoirs et libertés fondamentales."
+            },
+            {
+              "name": "Droit des obligations",
+              "description": "Formation, exécution et responsabilité contractuelle et délictuelle."
+            },
+            {
+              "name": "Méthodologie juridique",
+              "description": "Analyse d'arrêts, dissertation juridique et cas pratiques."
+            }
+          ]
         },
         {
           "name": "Master Comptabilité Contrôle Audit",
-          "duration": 2
+          "duration": 2,
+          "level": "MASTER",
+          "availableSeats": 35,
+          "annualFee": 80,
+          "courses": [
+            {
+              "name": "Comptabilité générale et analytique",
+              "description": "États financiers, calcul des coûts et analyse des marges."
+            },
+            {
+              "name": "Analyse financière",
+              "description": "Diagnostic financier, trésorerie et choix d'investissement."
+            },
+            {
+              "name": "Contrôle de gestion",
+              "description": "Budgets, tableaux de bord et pilotage de la performance."
+            }
+          ]
         },
         {
           "name": "Licence Statistique et Informatique Décisionnelle",
-          "duration": 3
+          "duration": 3,
+          "level": "LICENCE",
+          "availableSeats": 125,
+          "annualFee": 40,
+          "courses": [
+            {
+              "name": "Algorithmique avancée",
+              "description": "Conception d'algorithmes efficaces et structures complexes."
+            },
+            {
+              "name": "Statistiques appliquées",
+              "description": "Probabilités, inférence statistique et analyse de données."
+            },
+            {
+              "name": "Systèmes d'information",
+              "description": "Urbanisation, modélisation UML et gouvernance des données."
+            }
+          ]
         },
         {
           "name": "Master Statistique et Informatique Décisionnelle",
-          "duration": 2
+          "duration": 2,
+          "level": "MASTER",
+          "availableSeats": 45,
+          "annualFee": 80,
+          "courses": [
+            {
+              "name": "Algorithmique avancée",
+              "description": "Conception d'algorithmes efficaces et structures complexes."
+            },
+            {
+              "name": "Statistiques appliquées",
+              "description": "Probabilités, inférence statistique et analyse de données."
+            },
+            {
+              "name": "Systèmes d'information",
+              "description": "Urbanisation, modélisation UML et gouvernance des données."
+            }
+          ]
         },
         {
           "name": "Licence Systèmes et Réseaux",
-          "duration": 3
+          "duration": 3,
+          "level": "LICENCE",
+          "availableSeats": 135,
+          "annualFee": 40,
+          "courses": [
+            {
+              "name": "Architecture des réseaux",
+              "description": "Protocoles TCP/IP, routage, commutation et services réseau."
+            },
+            {
+              "name": "Administration systèmes",
+              "description": "Gestion Linux/Windows, virtualisation et automatisation."
+            },
+            {
+              "name": "Cybersécurité",
+              "description": "Sécurisation des infrastructures, pare-feu et gestion des risques."
+            }
+          ]
         },
         {
           "name": "Licence Administration et Maintenance des Réseaux",
-          "duration": 3
+          "duration": 3,
+          "level": "LICENCE",
+          "availableSeats": 120,
+          "annualFee": 40,
+          "courses": [
+            {
+              "name": "Architecture des réseaux",
+              "description": "Protocoles TCP/IP, routage, commutation et services réseau."
+            },
+            {
+              "name": "Administration systèmes",
+              "description": "Gestion Linux/Windows, virtualisation et automatisation."
+            },
+            {
+              "name": "Cybersécurité",
+              "description": "Sécurisation des infrastructures, pare-feu et gestion des risques."
+            }
+          ]
         },
         {
           "name": "Master Systèmes d'Information",
-          "duration": 2
+          "duration": 2,
+          "level": "MASTER",
+          "availableSeats": 40,
+          "annualFee": 80,
+          "courses": [
+            {
+              "name": "Architecture des réseaux",
+              "description": "Protocoles TCP/IP, routage, commutation et services réseau."
+            },
+            {
+              "name": "Administration systèmes",
+              "description": "Gestion Linux/Windows, virtualisation et automatisation."
+            },
+            {
+              "name": "Cybersécurité",
+              "description": "Sécurisation des infrastructures, pare-feu et gestion des risques."
+            }
+          ]
         },
         {
           "name": "Master Mathématiques et Applications",
-          "duration": 2
+          "duration": 2,
+          "level": "MASTER",
+          "availableSeats": 45,
+          "annualFee": 80,
+          "courses": [
+            {
+              "name": "Algorithmique et programmation",
+              "description": "Structures de données, complexité et conception modulaire."
+            },
+            {
+              "name": "Développement Web",
+              "description": "Architecture client-serveur, API REST et interfaces réactives."
+            },
+            {
+              "name": "Bases de données relationnelles",
+              "description": "Modélisation, langage SQL et optimisation des requêtes."
+            }
+          ]
         },
         {
           "name": "Master Énergies renouvelables",
-          "duration": 2
+          "duration": 2,
+          "level": "MASTER",
+          "availableSeats": 50,
+          "annualFee": 80,
+          "courses": [
+            {
+              "name": "Mathématiques pour l'ingénieur",
+              "description": "Analyse, algèbre linéaire et outils de modélisation."
+            },
+            {
+              "name": "Physique appliquée",
+              "description": "Mécanique, thermodynamique et électromagnétisme."
+            },
+            {
+              "name": "Bureau d'études et projet technique",
+              "description": "Conception, cahier des charges et prototypage."
+            }
+          ]
         },
         {
           "name": "Master Création Multimédia",
-          "duration": 2
+          "duration": 2,
+          "level": "MASTER",
+          "availableSeats": 35,
+          "annualFee": 80,
+          "courses": [
+            {
+              "name": "Apprentissage automatique",
+              "description": "Modèles supervisés, non supervisés et évaluation statistique."
+            },
+            {
+              "name": "Architecture Big Data",
+              "description": "Stockage distribué, pipelines de données et traitement massif."
+            },
+            {
+              "name": "Python pour la Data Science",
+              "description": "Manipulation, visualisation et modélisation de jeux de données."
+            }
+          ]
         },
         {
           "name": "Master Chimie appliquée",
-          "duration": 2
+          "duration": 2,
+          "level": "MASTER",
+          "availableSeats": 40,
+          "annualFee": 80,
+          "courses": [
+            {
+              "name": "Mathématiques pour l'ingénieur",
+              "description": "Analyse, algèbre linéaire et outils de modélisation."
+            },
+            {
+              "name": "Physique appliquée",
+              "description": "Mécanique, thermodynamique et électromagnétisme."
+            },
+            {
+              "name": "Bureau d'études et projet technique",
+              "description": "Conception, cahier des charges et prototypage."
+            }
+          ]
         },
         {
           "name": "Licence Santé communautaire",
-          "duration": 3
+          "duration": 3,
+          "level": "LICENCE",
+          "availableSeats": 130,
+          "annualFee": 40,
+          "courses": [
+            {
+              "name": "Anatomie et physiologie",
+              "description": "Organisation du corps humain et fonctionnement des grands appareils."
+            },
+            {
+              "name": "Santé publique et épidémiologie",
+              "description": "Prévention, indicateurs sanitaires et politiques de santé."
+            },
+            {
+              "name": "Sémiologie et pratiques cliniques",
+              "description": "Démarche diagnostique, hygiène et protocoles de soins."
+            }
+          ]
         },
         {
           "name": "Master Santé communautaire",
-          "duration": 2
+          "duration": 2,
+          "level": "MASTER",
+          "availableSeats": 50,
+          "annualFee": 80,
+          "courses": [
+            {
+              "name": "Anatomie et physiologie",
+              "description": "Organisation du corps humain et fonctionnement des grands appareils."
+            },
+            {
+              "name": "Santé publique et épidémiologie",
+              "description": "Prévention, indicateurs sanitaires et politiques de santé."
+            },
+            {
+              "name": "Sémiologie et pratiques cliniques",
+              "description": "Démarche diagnostique, hygiène et protocoles de soins."
+            }
+          ]
         },
         {
           "name": "Master Promotion de la Santé",
-          "duration": 2
+          "duration": 2,
+          "level": "MASTER",
+          "availableSeats": 35,
+          "annualFee": 80,
+          "courses": [
+            {
+              "name": "Anatomie et physiologie",
+              "description": "Organisation du corps humain et fonctionnement des grands appareils."
+            },
+            {
+              "name": "Santé publique et épidémiologie",
+              "description": "Prévention, indicateurs sanitaires et politiques de santé."
+            },
+            {
+              "name": "Sémiologie et pratiques cliniques",
+              "description": "Démarche diagnostique, hygiène et protocoles de soins."
+            }
+          ]
         },
         {
           "name": "Licence Nutrition",
-          "duration": 3
+          "duration": 3,
+          "level": "LICENCE",
+          "availableSeats": 125,
+          "annualFee": 40,
+          "courses": [
+            {
+              "name": "Anatomie et physiologie",
+              "description": "Organisation du corps humain et fonctionnement des grands appareils."
+            },
+            {
+              "name": "Santé publique et épidémiologie",
+              "description": "Prévention, indicateurs sanitaires et politiques de santé."
+            },
+            {
+              "name": "Sémiologie et pratiques cliniques",
+              "description": "Démarche diagnostique, hygiène et protocoles de soins."
+            }
+          ]
         },
         {
           "name": "Licence Environnement",
-          "duration": 3
+          "duration": 3,
+          "level": "LICENCE",
+          "availableSeats": 130,
+          "annualFee": 40,
+          "courses": [
+            {
+              "name": "Agronomie générale",
+              "description": "Sols, climatologie et systèmes de production végétale."
+            },
+            {
+              "name": "Gestion durable des ressources",
+              "description": "Écosystèmes, biodiversité et adaptation climatique."
+            },
+            {
+              "name": "Économie rurale et filières",
+              "description": "Chaînes de valeur agricoles et gestion d'exploitation."
+            }
+          ]
         },
         {
           "name": "Master Développement agricole et rural",
-          "duration": 2
+          "duration": 2,
+          "level": "MASTER",
+          "availableSeats": 50,
+          "annualFee": 80,
+          "courses": [
+            {
+              "name": "Agronomie générale",
+              "description": "Sols, climatologie et systèmes de production végétale."
+            },
+            {
+              "name": "Gestion durable des ressources",
+              "description": "Écosystèmes, biodiversité et adaptation climatique."
+            },
+            {
+              "name": "Économie rurale et filières",
+              "description": "Chaînes de valeur agricoles et gestion d'exploitation."
+            }
+          ]
         },
         {
           "name": "Master Gestion des Aires protégées et de la Faune",
-          "duration": 2
+          "duration": 2,
+          "level": "MASTER",
+          "availableSeats": 35,
+          "annualFee": 80,
+          "courses": [
+            {
+              "name": "Agronomie générale",
+              "description": "Sols, climatologie et systèmes de production végétale."
+            },
+            {
+              "name": "Gestion durable des ressources",
+              "description": "Écosystèmes, biodiversité et adaptation climatique."
+            },
+            {
+              "name": "Économie rurale et filières",
+              "description": "Chaînes de valeur agricoles et gestion d'exploitation."
+            }
+          ]
         },
         {
           "name": "Master Conseil agricole et rural",
-          "duration": 2
+          "duration": 2,
+          "level": "MASTER",
+          "availableSeats": 40,
+          "annualFee": 80,
+          "courses": [
+            {
+              "name": "Agronomie générale",
+              "description": "Sols, climatologie et systèmes de production végétale."
+            },
+            {
+              "name": "Gestion durable des ressources",
+              "description": "Écosystèmes, biodiversité et adaptation climatique."
+            },
+            {
+              "name": "Économie rurale et filières",
+              "description": "Chaînes de valeur agricoles et gestion d'exploitation."
+            }
+          ]
         }
       ]
     },
@@ -242,22 +956,124 @@
       "source": "https://www.sencampus.com/ecoles/universite-iba-der-thiam-de-thies",
       "programs": [
         {
-          "name": "UFR Sciences économiques et sociales"
+          "name": "UFR Sciences économiques et sociales",
+          "level": "LICENCE",
+          "availableSeats": 120,
+          "annualFee": 40,
+          "courses": [
+            {
+              "name": "Apprentissage automatique",
+              "description": "Modèles supervisés, non supervisés et évaluation statistique."
+            },
+            {
+              "name": "Architecture Big Data",
+              "description": "Stockage distribué, pipelines de données et traitement massif."
+            },
+            {
+              "name": "Python pour la Data Science",
+              "description": "Manipulation, visualisation et modélisation de jeux de données."
+            }
+          ]
         },
         {
-          "name": "UFR Sciences et Technologies"
+          "name": "UFR Sciences et Technologies",
+          "level": "LICENCE",
+          "availableSeats": 125,
+          "annualFee": 40,
+          "courses": [
+            {
+              "name": "Mathématiques pour l'ingénieur",
+              "description": "Analyse, algèbre linéaire et outils de modélisation."
+            },
+            {
+              "name": "Physique appliquée",
+              "description": "Mécanique, thermodynamique et électromagnétisme."
+            },
+            {
+              "name": "Bureau d'études et projet technique",
+              "description": "Conception, cahier des charges et prototypage."
+            }
+          ]
         },
         {
-          "name": "UFR Sciences de la Santé"
+          "name": "UFR Sciences de la Santé",
+          "level": "LICENCE",
+          "availableSeats": 130,
+          "annualFee": 40,
+          "courses": [
+            {
+              "name": "Anatomie et physiologie",
+              "description": "Organisation du corps humain et fonctionnement des grands appareils."
+            },
+            {
+              "name": "Santé publique et épidémiologie",
+              "description": "Prévention, indicateurs sanitaires et politiques de santé."
+            },
+            {
+              "name": "Sémiologie et pratiques cliniques",
+              "description": "Démarche diagnostique, hygiène et protocoles de soins."
+            }
+          ]
         },
         {
-          "name": "UFR Sciences de l'Ingénieur"
+          "name": "UFR Sciences de l'Ingénieur",
+          "level": "LICENCE",
+          "availableSeats": 135,
+          "annualFee": 40,
+          "courses": [
+            {
+              "name": "Mathématiques pour l'ingénieur",
+              "description": "Analyse, algèbre linéaire et outils de modélisation."
+            },
+            {
+              "name": "Physique appliquée",
+              "description": "Mécanique, thermodynamique et électromagnétisme."
+            },
+            {
+              "name": "Bureau d'études et projet technique",
+              "description": "Conception, cahier des charges et prototypage."
+            }
+          ]
         },
         {
-          "name": "École nationale supérieure d'Agriculture (ENSA)"
+          "name": "École nationale supérieure d'Agriculture (ENSA)",
+          "level": "LICENCE",
+          "availableSeats": 120,
+          "annualFee": 40,
+          "courses": [
+            {
+              "name": "Fondamentaux de la discipline",
+              "description": "Notions essentielles, repères théoriques et vocabulaire métier."
+            },
+            {
+              "name": "Méthodologie et travaux pratiques",
+              "description": "Études de cas, ateliers dirigés et mise en application."
+            },
+            {
+              "name": "Projet tutoré",
+              "description": "Travail en équipe encadré autour d'une problématique concrète."
+            }
+          ]
         },
         {
-          "name": "Institut universitaire de Technologie (IUT)"
+          "name": "Institut universitaire de Technologie (IUT)",
+          "level": "BTS_DUT",
+          "availableSeats": 35,
+          "annualFee": 45,
+          "courses": [
+            {
+              "name": "Mathématiques pour l'ingénieur",
+              "description": "Analyse, algèbre linéaire et outils de modélisation."
+            },
+            {
+              "name": "Physique appliquée",
+              "description": "Mécanique, thermodynamique et électromagnétisme."
+            },
+            {
+              "name": "Bureau d'études et projet technique",
+              "description": "Conception, cahier des charges et prototypage."
+            }
+          ]
         }
       ]
     },
@@ -273,16 +1089,84 @@
       "source": "https://fr.wikipedia.org/wiki/Université_Assane-Seck_de_Ziguinchor",
       "programs": [
         {
-          "name": "UFR Sciences économiques et sociales"
+          "name": "UFR Sciences économiques et sociales",
+          "level": "LICENCE",
+          "availableSeats": 120,
+          "annualFee": 40,
+          "courses": [
+            {
+              "name": "Apprentissage automatique",
+              "description": "Modèles supervisés, non supervisés et évaluation statistique."
+            },
+            {
+              "name": "Architecture Big Data",
+              "description": "Stockage distribué, pipelines de données et traitement massif."
+            },
+            {
+              "name": "Python pour la Data Science",
+              "description": "Manipulation, visualisation et modélisation de jeux de données."
+            }
+          ]
         },
         {
-          "name": "UFR Sciences et Technologies"
+          "name": "UFR Sciences et Technologies",
+          "level": "LICENCE",
+          "availableSeats": 125,
+          "annualFee": 40,
+          "courses": [
+            {
+              "name": "Mathématiques pour l'ingénieur",
+              "description": "Analyse, algèbre linéaire et outils de modélisation."
+            },
+            {
+              "name": "Physique appliquée",
+              "description": "Mécanique, thermodynamique et électromagnétisme."
+            },
+            {
+              "name": "Bureau d'études et projet technique",
+              "description": "Conception, cahier des charges et prototypage."
+            }
+          ]
         },
         {
-          "name": "UFR Lettres, Arts et Sciences humaines"
+          "name": "UFR Lettres, Arts et Sciences humaines",
+          "level": "LICENCE",
+          "availableSeats": 130,
+          "annualFee": 40,
+          "courses": [
+            {
+              "name": "Expression et culture générale",
+              "description": "Rédaction, analyse critique et méthodes documentaires."
+            },
+            {
+              "name": "Communication et médias",
+              "description": "Stratégies éditoriales, supports numériques et storytelling."
+            },
+            {
+              "name": "Sciences humaines et société",
+              "description": "Sociologie, histoire contemporaine et enjeux culturels."
+            }
+          ]
         },
         {
-          "name": "UFR Sciences de la Santé"
+          "name": "UFR Sciences de la Santé",
+          "level": "LICENCE",
+          "availableSeats": 135,
+          "annualFee": 40,
+          "courses": [
+            {
+              "name": "Anatomie et physiologie",
+              "description": "Organisation du corps humain et fonctionnement des grands appareils."
+            },
+            {
+              "name": "Santé publique et épidémiologie",
+              "description": "Prévention, indicateurs sanitaires et politiques de santé."
+            },
+            {
+              "name": "Sémiologie et pratiques cliniques",
+              "description": "Démarche diagnostique, hygiène et protocoles de soins."
+            }
+          ]
         }
       ]
     },
@@ -298,16 +1182,84 @@
       "source": "https://guindima.sn/educa/etablissement/universite-amadou-mahtar-mbow/",
       "programs": [
         {
-          "name": "Polytech Diamniadio"
+          "name": "Polytech Diamniadio",
+          "level": "LICENCE",
+          "availableSeats": 120,
+          "annualFee": 40,
+          "courses": [
+            {
+              "name": "Apprentissage automatique",
+              "description": "Modèles supervisés, non supervisés et évaluation statistique."
+            },
+            {
+              "name": "Architecture Big Data",
+              "description": "Stockage distribué, pipelines de données et traitement massif."
+            },
+            {
+              "name": "Python pour la Data Science",
+              "description": "Manipulation, visualisation et modélisation de jeux de données."
+            }
+          ]
         },
         {
-          "name": "UFR TECNA - Communication numérique et audiovisuel"
+          "name": "UFR TECNA - Communication numérique et audiovisuel",
+          "level": "LICENCE",
+          "availableSeats": 125,
+          "annualFee": 40,
+          "courses": [
+            {
+              "name": "Économie générale",
+              "description": "Microéconomie, macroéconomie et fonctionnement des marchés."
+            },
+            {
+              "name": "Management des organisations",
+              "description": "Stratégie d'entreprise, conduite du changement et leadership."
+            },
+            {
+              "name": "Gestion de projet",
+              "description": "Planification, budgétisation et suivi opérationnel."
+            }
+          ]
         },
         {
-          "name": "UFR SEG - Sciences économiques et Gestion"
+          "name": "UFR SEG - Sciences économiques et Gestion",
+          "level": "LICENCE",
+          "availableSeats": 130,
+          "annualFee": 40,
+          "courses": [
+            {
+              "name": "Économie générale",
+              "description": "Microéconomie, macroéconomie et fonctionnement des marchés."
+            },
+            {
+              "name": "Management des organisations",
+              "description": "Stratégie d'entreprise, conduite du changement et leadership."
+            },
+            {
+              "name": "Gestion de projet",
+              "description": "Planification, budgétisation et suivi opérationnel."
+            }
+          ]
         },
         {
-          "name": "UFR STA - Sciences et Technologies avancées"
+          "name": "UFR STA - Sciences et Technologies avancées",
+          "level": "LICENCE",
+          "availableSeats": 135,
+          "annualFee": 40,
+          "courses": [
+            {
+              "name": "Mathématiques pour l'ingénieur",
+              "description": "Analyse, algèbre linéaire et outils de modélisation."
+            },
+            {
+              "name": "Physique appliquée",
+              "description": "Mécanique, thermodynamique et électromagnétisme."
+            },
+            {
+              "name": "Bureau d'études et projet technique",
+              "description": "Conception, cahier des charges et prototypage."
+            }
+          ]
         }
       ]
     },
@@ -323,7 +1275,24 @@
       "source": "https://www.guindima.sn/faculte/universite-du-sine-saloum-el-hadj-ibrahima-niass/sciences-agronomiques-elevage-peche-aquaculture-et-nutrition-saepan-23/",
       "programs": [
         {
-          "name": "UFR SAEPAN - Agronomie, Élevage, Pêche, Nutrition"
+          "name": "UFR SAEPAN - Agronomie, Élevage, Pêche, Nutrition",
+          "level": "LICENCE",
+          "availableSeats": 120,
+          "annualFee": 40,
+          "courses": [
+            {
+              "name": "Anatomie et physiologie",
+              "description": "Organisation du corps humain et fonctionnement des grands appareils."
+            },
+            {
+              "name": "Santé publique et épidémiologie",
+              "description": "Prévention, indicateurs sanitaires et politiques de santé."
+            },
+            {
+              "name": "Sémiologie et pratiques cliniques",
+              "description": "Démarche diagnostique, hygiène et protocoles de soins."
+            }
+          ]
         }
       ]
     },
@@ -340,27 +1309,129 @@
       "programs": [
         {
           "name": "Licence Communication digitale",
-          "duration": 3
+          "duration": 3,
+          "level": "LICENCE",
+          "availableSeats": 120,
+          "annualFee": 40,
+          "courses": [
+            {
+              "name": "Expression et culture générale",
+              "description": "Rédaction, analyse critique et méthodes documentaires."
+            },
+            {
+              "name": "Communication et médias",
+              "description": "Stratégies éditoriales, supports numériques et storytelling."
+            },
+            {
+              "name": "Sciences humaines et société",
+              "description": "Sociologie, histoire contemporaine et enjeux culturels."
+            }
+          ]
         },
         {
           "name": "Licence Mathématiques appliquées et Informatique",
-          "duration": 3
+          "duration": 3,
+          "level": "LICENCE",
+          "availableSeats": 125,
+          "annualFee": 40,
+          "courses": [
+            {
+              "name": "Algorithmique avancée",
+              "description": "Conception d'algorithmes efficaces et structures complexes."
+            },
+            {
+              "name": "Statistiques appliquées",
+              "description": "Probabilités, inférence statistique et analyse de données."
+            },
+            {
+              "name": "Systèmes d'information",
+              "description": "Urbanisation, modélisation UML et gouvernance des données."
+            }
+          ]
         },
         {
           "name": "Master Audit et Contrôle de Gestion",
-          "duration": 2
+          "duration": 2,
+          "level": "MASTER",
+          "availableSeats": 45,
+          "annualFee": 80,
+          "courses": [
+            {
+              "name": "Comptabilité générale et analytique",
+              "description": "États financiers, calcul des coûts et analyse des marges."
+            },
+            {
+              "name": "Analyse financière",
+              "description": "Diagnostic financier, trésorerie et choix d'investissement."
+            },
+            {
+              "name": "Contrôle de gestion",
+              "description": "Budgets, tableaux de bord et pilotage de la performance."
+            }
+          ]
         },
         {
           "name": "Master Finance-Comptabilité",
-          "duration": 2
+          "duration": 2,
+          "level": "MASTER",
+          "availableSeats": 50,
+          "annualFee": 80,
+          "courses": [
+            {
+              "name": "Comptabilité générale et analytique",
+              "description": "États financiers, calcul des coûts et analyse des marges."
+            },
+            {
+              "name": "Analyse financière",
+              "description": "Diagnostic financier, trésorerie et choix d'investissement."
+            },
+            {
+              "name": "Contrôle de gestion",
+              "description": "Budgets, tableaux de bord et pilotage de la performance."
+            }
+          ]
         },
         {
           "name": "Master Droit public - Administration publique",
-          "duration": 2
+          "duration": 2,
+          "level": "MASTER",
+          "availableSeats": 35,
+          "annualFee": 80,
+          "courses": [
+            {
+              "name": "Droit constitutionnel",
+              "description": "Institutions publiques, séparation des pouvoirs et libertés fondamentales."
+            },
+            {
+              "name": "Droit des obligations",
+              "description": "Formation, exécution et responsabilité contractuelle et délictuelle."
+            },
+            {
+              "name": "Méthodologie juridique",
+              "description": "Analyse d'arrêts, dissertation juridique et cas pratiques."
+            }
+          ]
         },
         {
           "name": "Master Management des Collectivités territoriales",
-          "duration": 2
+          "duration": 2,
+          "level": "MASTER",
+          "availableSeats": 40,
+          "annualFee": 80,
+          "courses": [
+            {
+              "name": "Apprentissage automatique",
+              "description": "Modèles supervisés, non supervisés et évaluation statistique."
+            },
+            {
+              "name": "Architecture Big Data",
+              "description": "Stockage distribué, pipelines de données et traitement massif."
+            },
+            {
+              "name": "Python pour la Data Science",
+              "description": "Manipulation, visualisation et modélisation de jeux de données."
+            }
+          ]
         }
       ]
     },
@@ -378,43 +1449,213 @@
       "programs": [
         {
           "name": "BTS Électromécanique automobile",
-          "duration": 2
+          "duration": 2,
+          "level": "BTS_DUT",
+          "availableSeats": 30,
+          "annualFee": 45,
+          "courses": [
+            {
+              "name": "Mécanique et électrotechnique",
+              "description": "Principes électriques, schémas et systèmes électromécaniques."
+            },
+            {
+              "name": "Maintenance et diagnostic",
+              "description": "Méthodes de contrôle, dépannage et sécurité industrielle."
+            },
+            {
+              "name": "Technologie des équipements",
+              "description": "Étude des composants, normes techniques et ateliers pratiques."
+            }
+          ]
         },
         {
           "name": "BTS Froid et Climatisation auto. et industriel",
-          "duration": 2
+          "duration": 2,
+          "level": "BTS_DUT",
+          "availableSeats": 35,
+          "annualFee": 45,
+          "courses": [
+            {
+              "name": "Mécanique et électrotechnique",
+              "description": "Principes électriques, schémas et systèmes électromécaniques."
+            },
+            {
+              "name": "Maintenance et diagnostic",
+              "description": "Méthodes de contrôle, dépannage et sécurité industrielle."
+            },
+            {
+              "name": "Technologie des équipements",
+              "description": "Étude des composants, normes techniques et ateliers pratiques."
+            }
+          ]
         },
         {
           "name": "BTS Électricité et Électronique automobile",
-          "duration": 2
+          "duration": 2,
+          "level": "BTS_DUT",
+          "availableSeats": 40,
+          "annualFee": 45,
+          "courses": [
+            {
+              "name": "Mécanique et électrotechnique",
+              "description": "Principes électriques, schémas et systèmes électromécaniques."
+            },
+            {
+              "name": "Maintenance et diagnostic",
+              "description": "Méthodes de contrôle, dépannage et sécurité industrielle."
+            },
+            {
+              "name": "Technologie des équipements",
+              "description": "Étude des composants, normes techniques et ateliers pratiques."
+            }
+          ]
         },
         {
           "name": "BTS Carrosserie et Peinture automobile",
-          "duration": 2
+          "duration": 2,
+          "level": "BTS_DUT",
+          "availableSeats": 45,
+          "annualFee": 45,
+          "courses": [
+            {
+              "name": "Mécanique et électrotechnique",
+              "description": "Principes électriques, schémas et systèmes électromécaniques."
+            },
+            {
+              "name": "Maintenance et diagnostic",
+              "description": "Méthodes de contrôle, dépannage et sécurité industrielle."
+            },
+            {
+              "name": "Technologie des équipements",
+              "description": "Étude des composants, normes techniques et ateliers pratiques."
+            }
+          ]
         },
         {
           "name": "BTS Développement Back-End",
-          "duration": 2
+          "duration": 2,
+          "level": "BTS_DUT",
+          "availableSeats": 30,
+          "annualFee": 45,
+          "courses": [
+            {
+              "name": "Algorithmique et programmation",
+              "description": "Structures de données, complexité et conception modulaire."
+            },
+            {
+              "name": "Développement Web",
+              "description": "Architecture client-serveur, API REST et interfaces réactives."
+            },
+            {
+              "name": "Bases de données relationnelles",
+              "description": "Modélisation, langage SQL et optimisation des requêtes."
+            }
+          ]
         },
         {
           "name": "BTS Administration Système, Sécurité et Cloud",
-          "duration": 2
+          "duration": 2,
+          "level": "BTS_DUT",
+          "availableSeats": 35,
+          "annualFee": 45,
+          "courses": [
+            {
+              "name": "Architecture des réseaux",
+              "description": "Protocoles TCP/IP, routage, commutation et services réseau."
+            },
+            {
+              "name": "Administration systèmes",
+              "description": "Gestion Linux/Windows, virtualisation et automatisation."
+            },
+            {
+              "name": "Cybersécurité",
+              "description": "Sécurisation des infrastructures, pare-feu et gestion des risques."
+            }
+          ]
         },
         {
           "name": "BTS Analyse de Performance digitale",
-          "duration": 2
+          "duration": 2,
+          "level": "BTS_DUT",
+          "availableSeats": 40,
+          "annualFee": 45,
+          "courses": [
+            {
+              "name": "Économie générale",
+              "description": "Microéconomie, macroéconomie et fonctionnement des marchés."
+            },
+            {
+              "name": "Management des organisations",
+              "description": "Stratégie d'entreprise, conduite du changement et leadership."
+            },
+            {
+              "name": "Gestion de projet",
+              "description": "Planification, budgétisation et suivi opérationnel."
+            }
+          ]
         },
         {
           "name": "BTS Réseaux, Sécurité et IoT",
-          "duration": 2
+          "duration": 2,
+          "level": "BTS_DUT",
+          "availableSeats": 45,
+          "annualFee": 45,
+          "courses": [
+            {
+              "name": "Architecture des réseaux",
+              "description": "Protocoles TCP/IP, routage, commutation et services réseau."
+            },
+            {
+              "name": "Administration systèmes",
+              "description": "Gestion Linux/Windows, virtualisation et automatisation."
+            },
+            {
+              "name": "Cybersécurité",
+              "description": "Sécurisation des infrastructures, pare-feu et gestion des risques."
+            }
+          ]
         },
         {
           "name": "BTS Administration des Bases de Données",
-          "duration": 2
+          "duration": 2,
+          "level": "BTS_DUT",
+          "availableSeats": 30,
+          "annualFee": 45,
+          "courses": [
+            {
+              "name": "Algorithmique avancée",
+              "description": "Conception d'algorithmes efficaces et structures complexes."
+            },
+            {
+              "name": "Statistiques appliquées",
+              "description": "Probabilités, inférence statistique et analyse de données."
+            },
+            {
+              "name": "Systèmes d'information",
+              "description": "Urbanisation, modélisation UML et gouvernance des données."
+            }
+          ]
         },
         {
           "name": "BTS Développement Front-End",
-          "duration": 2
+          "duration": 2,
+          "level": "BTS_DUT",
+          "availableSeats": 35,
+          "annualFee": 45,
+          "courses": [
+            {
+              "name": "Algorithmique et programmation",
+              "description": "Structures de données, complexité et conception modulaire."
+            },
+            {
+              "name": "Développement Web",
+              "description": "Architecture client-serveur, API REST et interfaces réactives."
+            },
+            {
+              "name": "Bases de données relationnelles",
+              "description": "Modélisation, langage SQL et optimisation des requêtes."
+            }
+          ]
         }
       ]
     },
@@ -432,63 +1673,318 @@
       "programs": [
         {
           "name": "BTS Production animale",
-          "duration": 2
+          "duration": 2,
+          "level": "BTS_DUT",
+          "availableSeats": 30,
+          "annualFee": 45,
+          "courses": [
+            {
+              "name": "Agronomie générale",
+              "description": "Sols, climatologie et systèmes de production végétale."
+            },
+            {
+              "name": "Gestion durable des ressources",
+              "description": "Écosystèmes, biodiversité et adaptation climatique."
+            },
+            {
+              "name": "Économie rurale et filières",
+              "description": "Chaînes de valeur agricoles et gestion d'exploitation."
+            }
+          ]
         },
         {
           "name": "BTS Entrepreneuriat agricole",
-          "duration": 2
+          "duration": 2,
+          "level": "BTS_DUT",
+          "availableSeats": 35,
+          "annualFee": 45,
+          "courses": [
+            {
+              "name": "Apprentissage automatique",
+              "description": "Modèles supervisés, non supervisés et évaluation statistique."
+            },
+            {
+              "name": "Architecture Big Data",
+              "description": "Stockage distribué, pipelines de données et traitement massif."
+            },
+            {
+              "name": "Python pour la Data Science",
+              "description": "Manipulation, visualisation et modélisation de jeux de données."
+            }
+          ]
         },
         {
           "name": "BTS Exploitation agricole",
-          "duration": 2
+          "duration": 2,
+          "level": "BTS_DUT",
+          "availableSeats": 40,
+          "annualFee": 45,
+          "courses": [
+            {
+              "name": "Agronomie générale",
+              "description": "Sols, climatologie et systèmes de production végétale."
+            },
+            {
+              "name": "Gestion durable des ressources",
+              "description": "Écosystèmes, biodiversité et adaptation climatique."
+            },
+            {
+              "name": "Économie rurale et filières",
+              "description": "Chaînes de valeur agricoles et gestion d'exploitation."
+            }
+          ]
         },
         {
           "name": "BTS Signalisation, Énergie et Télécommunications",
-          "duration": 2
+          "duration": 2,
+          "level": "BTS_DUT",
+          "availableSeats": 45,
+          "annualFee": 45,
+          "courses": [
+            {
+              "name": "Architecture des réseaux",
+              "description": "Protocoles TCP/IP, routage, commutation et services réseau."
+            },
+            {
+              "name": "Administration systèmes",
+              "description": "Gestion Linux/Windows, virtualisation et automatisation."
+            },
+            {
+              "name": "Cybersécurité",
+              "description": "Sécurisation des infrastructures, pare-feu et gestion des risques."
+            }
+          ]
         },
         {
           "name": "BTS Management des Métiers de l'Alimentation",
-          "duration": 2
+          "duration": 2,
+          "level": "BTS_DUT",
+          "availableSeats": 30,
+          "annualFee": 45,
+          "courses": [
+            {
+              "name": "Économie générale",
+              "description": "Microéconomie, macroéconomie et fonctionnement des marchés."
+            },
+            {
+              "name": "Management des organisations",
+              "description": "Stratégie d'entreprise, conduite du changement et leadership."
+            },
+            {
+              "name": "Gestion de projet",
+              "description": "Planification, budgétisation et suivi opérationnel."
+            }
+          ]
         },
         {
           "name": "BTS Transport, Logistique et Mobilité urbaine",
-          "duration": 2
+          "duration": 2,
+          "level": "BTS_DUT",
+          "availableSeats": 35,
+          "annualFee": 45,
+          "courses": [
+            {
+              "name": "Gestion de la chaîne logistique",
+              "description": "Approvisionnement, stockage et distribution multimodale."
+            },
+            {
+              "name": "Économie des transports",
+              "description": "Réglementation, tarification et exploitation des réseaux."
+            },
+            {
+              "name": "Planification et exploitation",
+              "description": "Optimisation des flux et gestion des opérations."
+            }
+          ]
         },
         {
           "name": "BTS Gestion administrative et financière",
-          "duration": 2
+          "duration": 2,
+          "level": "BTS_DUT",
+          "availableSeats": 40,
+          "annualFee": 45,
+          "courses": [
+            {
+              "name": "Économie générale",
+              "description": "Microéconomie, macroéconomie et fonctionnement des marchés."
+            },
+            {
+              "name": "Management des organisations",
+              "description": "Stratégie d'entreprise, conduite du changement et leadership."
+            },
+            {
+              "name": "Gestion de projet",
+              "description": "Planification, budgétisation et suivi opérationnel."
+            }
+          ]
         },
         {
           "name": "BTS Développement Web & Mobile",
-          "duration": 2
+          "duration": 2,
+          "level": "BTS_DUT",
+          "availableSeats": 45,
+          "annualFee": 45,
+          "courses": [
+            {
+              "name": "Algorithmique et programmation",
+              "description": "Structures de données, complexité et conception modulaire."
+            },
+            {
+              "name": "Développement Web",
+              "description": "Architecture client-serveur, API REST et interfaces réactives."
+            },
+            {
+              "name": "Bases de données relationnelles",
+              "description": "Modélisation, langage SQL et optimisation des requêtes."
+            }
+          ]
         },
         {
           "name": "BTS Production cinématographique et audiovisuelle",
-          "duration": 2
+          "duration": 2,
+          "level": "BTS_DUT",
+          "availableSeats": 30,
+          "annualFee": 45,
+          "courses": [
+            {
+              "name": "Expression et culture générale",
+              "description": "Rédaction, analyse critique et méthodes documentaires."
+            },
+            {
+              "name": "Communication et médias",
+              "description": "Stratégies éditoriales, supports numériques et storytelling."
+            },
+            {
+              "name": "Sciences humaines et société",
+              "description": "Sociologie, histoire contemporaine et enjeux culturels."
+            }
+          ]
         },
         {
           "name": "BTS Transport ferroviaire",
-          "duration": 2
+          "duration": 2,
+          "level": "BTS_DUT",
+          "availableSeats": 35,
+          "annualFee": 45,
+          "courses": [
+            {
+              "name": "Apprentissage automatique",
+              "description": "Modèles supervisés, non supervisés et évaluation statistique."
+            },
+            {
+              "name": "Architecture Big Data",
+              "description": "Stockage distribué, pipelines de données et traitement massif."
+            },
+            {
+              "name": "Python pour la Data Science",
+              "description": "Manipulation, visualisation et modélisation de jeux de données."
+            }
+          ]
         },
         {
           "name": "BTS Gestion immobilière",
-          "duration": 2
+          "duration": 2,
+          "level": "BTS_DUT",
+          "availableSeats": 40,
+          "annualFee": 45,
+          "courses": [
+            {
+              "name": "Économie générale",
+              "description": "Microéconomie, macroéconomie et fonctionnement des marchés."
+            },
+            {
+              "name": "Management des organisations",
+              "description": "Stratégie d'entreprise, conduite du changement et leadership."
+            },
+            {
+              "name": "Gestion de projet",
+              "description": "Planification, budgétisation et suivi opérationnel."
+            }
+          ]
         },
         {
           "name": "BTS Tourisme et loisirs",
-          "duration": 2
+          "duration": 2,
+          "level": "BTS_DUT",
+          "availableSeats": 45,
+          "annualFee": 45,
+          "courses": [
+            {
+              "name": "Expression et culture générale",
+              "description": "Rédaction, analyse critique et méthodes documentaires."
+            },
+            {
+              "name": "Communication et médias",
+              "description": "Stratégies éditoriales, supports numériques et storytelling."
+            },
+            {
+              "name": "Sciences humaines et société",
+              "description": "Sociologie, histoire contemporaine et enjeux culturels."
+            }
+          ]
         },
         {
           "name": "BTS Maintenance des Voies ferrées",
-          "duration": 2
+          "duration": 2,
+          "level": "BTS_DUT",
+          "availableSeats": 30,
+          "annualFee": 45,
+          "courses": [
+            {
+              "name": "Mécanique et électrotechnique",
+              "description": "Principes électriques, schémas et systèmes électromécaniques."
+            },
+            {
+              "name": "Maintenance et diagnostic",
+              "description": "Méthodes de contrôle, dépannage et sécurité industrielle."
+            },
+            {
+              "name": "Technologie des équipements",
+              "description": "Étude des composants, normes techniques et ateliers pratiques."
+            }
+          ]
         },
         {
           "name": "BTS Maintenance Matériel roulant",
-          "duration": 2
+          "duration": 2,
+          "level": "BTS_DUT",
+          "availableSeats": 35,
+          "annualFee": 45,
+          "courses": [
+            {
+              "name": "Mécanique et électrotechnique",
+              "description": "Principes électriques, schémas et systèmes électromécaniques."
+            },
+            {
+              "name": "Maintenance et diagnostic",
+              "description": "Méthodes de contrôle, dépannage et sécurité industrielle."
+            },
+            {
+              "name": "Technologie des équipements",
+              "description": "Étude des composants, normes techniques et ateliers pratiques."
+            }
+          ]
         },
         {
           "name": "BTS Conseil Info-Énergie",
-          "duration": 2
+          "duration": 2,
+          "level": "BTS_DUT",
+          "availableSeats": 40,
+          "annualFee": 45,
+          "courses": [
+            {
+              "name": "Mathématiques pour l'ingénieur",
+              "description": "Analyse, algèbre linéaire et outils de modélisation."
+            },
+            {
+              "name": "Physique appliquée",
+              "description": "Mécanique, thermodynamique et électromagnétisme."
+            },
+            {
+              "name": "Bureau d'études et projet technique",
+              "description": "Conception, cahier des charges et prototypage."
+            }
+          ]
         }
       ]
     },
@@ -541,47 +2037,234 @@
       "programs": [
         {
           "name": "Licence pro Management des projets numériques",
-          "duration": 3
+          "duration": 3,
+          "level": "LICENCE",
+          "availableSeats": 45,
+          "annualFee": 1500,
+          "courses": [
+            {
+              "name": "Économie générale",
+              "description": "Microéconomie, macroéconomie et fonctionnement des marchés."
+            },
+            {
+              "name": "Management des organisations",
+              "description": "Stratégie d'entreprise, conduite du changement et leadership."
+            },
+            {
+              "name": "Gestion de projet",
+              "description": "Planification, budgétisation et suivi opérationnel."
+            }
+          ]
         },
         {
           "name": "Licence pro Management et Économie du Numérique",
-          "duration": 3
+          "duration": 3,
+          "level": "LICENCE",
+          "availableSeats": 50,
+          "annualFee": 1500,
+          "courses": [
+            {
+              "name": "Économie générale",
+              "description": "Microéconomie, macroéconomie et fonctionnement des marchés."
+            },
+            {
+              "name": "Management des organisations",
+              "description": "Stratégie d'entreprise, conduite du changement et leadership."
+            },
+            {
+              "name": "Gestion de projet",
+              "description": "Planification, budgétisation et suivi opérationnel."
+            }
+          ]
         },
         {
           "name": "Licence pro Économie numérique (eNUM)",
-          "duration": 3
+          "duration": 3,
+          "level": "LICENCE",
+          "availableSeats": 55,
+          "annualFee": 1500,
+          "courses": [
+            {
+              "name": "Économie générale",
+              "description": "Microéconomie, macroéconomie et fonctionnement des marchés."
+            },
+            {
+              "name": "Management des organisations",
+              "description": "Stratégie d'entreprise, conduite du changement et leadership."
+            },
+            {
+              "name": "Gestion de projet",
+              "description": "Planification, budgétisation et suivi opérationnel."
+            }
+          ]
         },
         {
           "name": "Licence pro Sciences et Technologies du Numérique",
-          "duration": 3
+          "duration": 3,
+          "level": "LICENCE",
+          "availableSeats": 60,
+          "annualFee": 1500,
+          "courses": [
+            {
+              "name": "Économie générale",
+              "description": "Microéconomie, macroéconomie et fonctionnement des marchés."
+            },
+            {
+              "name": "Management des organisations",
+              "description": "Stratégie d'entreprise, conduite du changement et leadership."
+            },
+            {
+              "name": "Gestion de projet",
+              "description": "Planification, budgétisation et suivi opérationnel."
+            }
+          ]
         },
         {
           "name": "Master Télécommunications et Multimédia",
-          "duration": 2
+          "duration": 2,
+          "level": "MASTER",
+          "availableSeats": 25,
+          "annualFee": 2200,
+          "courses": [
+            {
+              "name": "Apprentissage automatique",
+              "description": "Modèles supervisés, non supervisés et évaluation statistique."
+            },
+            {
+              "name": "Architecture Big Data",
+              "description": "Stockage distribué, pipelines de données et traitement massif."
+            },
+            {
+              "name": "Python pour la Data Science",
+              "description": "Manipulation, visualisation et modélisation de jeux de données."
+            }
+          ]
         },
         {
           "name": "Master Technologies de l'Information pour la Santé",
-          "duration": 2
+          "duration": 2,
+          "level": "MASTER",
+          "availableSeats": 30,
+          "annualFee": 2200,
+          "courses": [
+            {
+              "name": "Anatomie et physiologie",
+              "description": "Organisation du corps humain et fonctionnement des grands appareils."
+            },
+            {
+              "name": "Santé publique et épidémiologie",
+              "description": "Prévention, indicateurs sanitaires et politiques de santé."
+            },
+            {
+              "name": "Sémiologie et pratiques cliniques",
+              "description": "Démarche diagnostique, hygiène et protocoles de soins."
+            }
+          ]
         },
         {
           "name": "Master Data Sciences & Intelligences artificielles",
-          "duration": 2
+          "duration": 2,
+          "level": "MASTER",
+          "availableSeats": 35,
+          "annualFee": 2200,
+          "courses": [
+            {
+              "name": "Apprentissage automatique",
+              "description": "Modèles supervisés, non supervisés et évaluation statistique."
+            },
+            {
+              "name": "Architecture Big Data",
+              "description": "Stockage distribué, pipelines de données et traitement massif."
+            },
+            {
+              "name": "Python pour la Data Science",
+              "description": "Manipulation, visualisation et modélisation de jeux de données."
+            }
+          ]
         },
         {
           "name": "Master Radiocommunications et Services numériques",
-          "duration": 2
+          "duration": 2,
+          "level": "MASTER",
+          "availableSeats": 40,
+          "annualFee": 2200,
+          "courses": [
+            {
+              "name": "Architecture des réseaux",
+              "description": "Protocoles TCP/IP, routage, commutation et services réseau."
+            },
+            {
+              "name": "Administration systèmes",
+              "description": "Gestion Linux/Windows, virtualisation et automatisation."
+            },
+            {
+              "name": "Cybersécurité",
+              "description": "Sécurisation des infrastructures, pare-feu et gestion des risques."
+            }
+          ]
         },
         {
           "name": "Master Finance digitale",
-          "duration": 2
+          "duration": 2,
+          "level": "MASTER",
+          "availableSeats": 25,
+          "annualFee": 2200,
+          "courses": [
+            {
+              "name": "Comptabilité générale et analytique",
+              "description": "États financiers, calcul des coûts et analyse des marges."
+            },
+            {
+              "name": "Analyse financière",
+              "description": "Diagnostic financier, trésorerie et choix d'investissement."
+            },
+            {
+              "name": "Contrôle de gestion",
+              "description": "Budgets, tableaux de bord et pilotage de la performance."
+            }
+          ]
         },
         {
           "name": "Master pro Développement d'Applications & Services",
-          "duration": 2
+          "duration": 2,
+          "level": "MASTER",
+          "availableSeats": 30,
+          "annualFee": 2200,
+          "courses": [
+            {
+              "name": "Algorithmique et programmation",
+              "description": "Structures de données, complexité et conception modulaire."
+            },
+            {
+              "name": "Développement Web",
+              "description": "Architecture client-serveur, API REST et interfaces réactives."
+            },
+            {
+              "name": "Bases de données relationnelles",
+              "description": "Modélisation, langage SQL et optimisation des requêtes."
+            }
+          ]
         },
         {
           "name": "Master pro Réseaux & Plateformes de Service",
-          "duration": 2
+          "duration": 2,
+          "level": "MASTER",
+          "availableSeats": 35,
+          "annualFee": 2200,
+          "courses": [
+            {
+              "name": "Architecture des réseaux",
+              "description": "Protocoles TCP/IP, routage, commutation et services réseau."
+            },
+            {
+              "name": "Administration systèmes",
+              "description": "Gestion Linux/Windows, virtualisation et automatisation."
+            },
+            {
+              "name": "Cybersécurité",
+              "description": "Sécurisation des infrastructures, pare-feu et gestion des risques."
+            }
+          ]
         }
       ]
     },
@@ -598,43 +2281,213 @@
       "programs": [
         {
           "name": "Master pro Administration publique",
-          "duration": 2
+          "duration": 2,
+          "level": "MASTER",
+          "availableSeats": 25,
+          "annualFee": 2200,
+          "courses": [
+            {
+              "name": "Fondamentaux de la discipline",
+              "description": "Notions essentielles, repères théoriques et vocabulaire métier."
+            },
+            {
+              "name": "Méthodologie et travaux pratiques",
+              "description": "Études de cas, ateliers dirigés et mise en application."
+            },
+            {
+              "name": "Projet tutoré",
+              "description": "Travail en équipe encadré autour d'une problématique concrète."
+            }
+          ]
         },
         {
           "name": "Master pro Technologies Transport et Logistique",
-          "duration": 2
+          "duration": 2,
+          "level": "MASTER",
+          "availableSeats": 30,
+          "annualFee": 2200,
+          "courses": [
+            {
+              "name": "Gestion de la chaîne logistique",
+              "description": "Approvisionnement, stockage et distribution multimodale."
+            },
+            {
+              "name": "Économie des transports",
+              "description": "Réglementation, tarification et exploitation des réseaux."
+            },
+            {
+              "name": "Planification et exploitation",
+              "description": "Optimisation des flux et gestion des opérations."
+            }
+          ]
         },
         {
           "name": "Master pro Journalisme et métiers de l'information",
-          "duration": 2
+          "duration": 2,
+          "level": "MASTER",
+          "availableSeats": 35,
+          "annualFee": 2200,
+          "courses": [
+            {
+              "name": "Expression et culture générale",
+              "description": "Rédaction, analyse critique et méthodes documentaires."
+            },
+            {
+              "name": "Communication et médias",
+              "description": "Stratégies éditoriales, supports numériques et storytelling."
+            },
+            {
+              "name": "Sciences humaines et société",
+              "description": "Sociologie, histoire contemporaine et enjeux culturels."
+            }
+          ]
         },
         {
           "name": "Master Management international",
-          "duration": 2
+          "duration": 2,
+          "level": "MASTER",
+          "availableSeats": 40,
+          "annualFee": 2200,
+          "courses": [
+            {
+              "name": "Économie générale",
+              "description": "Microéconomie, macroéconomie et fonctionnement des marchés."
+            },
+            {
+              "name": "Management des organisations",
+              "description": "Stratégie d'entreprise, conduite du changement et leadership."
+            },
+            {
+              "name": "Gestion de projet",
+              "description": "Planification, budgétisation et suivi opérationnel."
+            }
+          ]
         },
         {
           "name": "Master Concepteur de Solutions digitales",
-          "duration": 2
+          "duration": 2,
+          "level": "MASTER",
+          "availableSeats": 25,
+          "annualFee": 2200,
+          "courses": [
+            {
+              "name": "Algorithmique et programmation",
+              "description": "Structures de données, complexité et conception modulaire."
+            },
+            {
+              "name": "Développement Web",
+              "description": "Architecture client-serveur, API REST et interfaces réactives."
+            },
+            {
+              "name": "Bases de données relationnelles",
+              "description": "Modélisation, langage SQL et optimisation des requêtes."
+            }
+          ]
         },
         {
           "name": "Licence pro Droit privé fondamental",
-          "duration": 3
+          "duration": 3,
+          "level": "LICENCE",
+          "availableSeats": 50,
+          "annualFee": 1500,
+          "courses": [
+            {
+              "name": "Droit constitutionnel",
+              "description": "Institutions publiques, séparation des pouvoirs et libertés fondamentales."
+            },
+            {
+              "name": "Droit des obligations",
+              "description": "Formation, exécution et responsabilité contractuelle et délictuelle."
+            },
+            {
+              "name": "Méthodologie juridique",
+              "description": "Analyse d'arrêts, dissertation juridique et cas pratiques."
+            }
+          ]
         },
         {
           "name": "Licence pro Droit - Gestion",
-          "duration": 3
+          "duration": 3,
+          "level": "LICENCE",
+          "availableSeats": 55,
+          "annualFee": 1500,
+          "courses": [
+            {
+              "name": "Droit constitutionnel",
+              "description": "Institutions publiques, séparation des pouvoirs et libertés fondamentales."
+            },
+            {
+              "name": "Droit des obligations",
+              "description": "Formation, exécution et responsabilité contractuelle et délictuelle."
+            },
+            {
+              "name": "Méthodologie juridique",
+              "description": "Analyse d'arrêts, dissertation juridique et cas pratiques."
+            }
+          ]
         },
         {
           "name": "Licence pro Communication et Médias",
-          "duration": 3
+          "duration": 3,
+          "level": "LICENCE",
+          "availableSeats": 60,
+          "annualFee": 1500,
+          "courses": [
+            {
+              "name": "Apprentissage automatique",
+              "description": "Modèles supervisés, non supervisés et évaluation statistique."
+            },
+            {
+              "name": "Architecture Big Data",
+              "description": "Stockage distribué, pipelines de données et traitement massif."
+            },
+            {
+              "name": "Python pour la Data Science",
+              "description": "Manipulation, visualisation et modélisation de jeux de données."
+            }
+          ]
         },
         {
           "name": "Licence pro Activités juridiques (Contentieux)",
-          "duration": 3
+          "duration": 3,
+          "level": "LICENCE",
+          "availableSeats": 45,
+          "annualFee": 1500,
+          "courses": [
+            {
+              "name": "Droit constitutionnel",
+              "description": "Institutions publiques, séparation des pouvoirs et libertés fondamentales."
+            },
+            {
+              "name": "Droit des obligations",
+              "description": "Formation, exécution et responsabilité contractuelle et délictuelle."
+            },
+            {
+              "name": "Méthodologie juridique",
+              "description": "Analyse d'arrêts, dissertation juridique et cas pratiques."
+            }
+          ]
         },
         {
           "name": "Licence Maths appliquées-Informatique-Économétrie",
-          "duration": 3
+          "duration": 3,
+          "level": "LICENCE",
+          "availableSeats": 50,
+          "annualFee": 1500,
+          "courses": [
+            {
+              "name": "Algorithmique avancée",
+              "description": "Conception d'algorithmes efficaces et structures complexes."
+            },
+            {
+              "name": "Statistiques appliquées",
+              "description": "Probabilités, inférence statistique et analyse de données."
+            },
+            {
+              "name": "Systèmes d'information",
+              "description": "Urbanisation, modélisation UML et gouvernance des données."
+            }
+          ]
         }
       ]
     },
@@ -652,39 +2505,192 @@
       "programs": [
         {
           "name": "Master Imagerie médicale",
-          "duration": 2
+          "duration": 2,
+          "level": "MASTER",
+          "availableSeats": 25,
+          "annualFee": 2200,
+          "courses": [
+            {
+              "name": "Anatomie et physiologie",
+              "description": "Organisation du corps humain et fonctionnement des grands appareils."
+            },
+            {
+              "name": "Santé publique et épidémiologie",
+              "description": "Prévention, indicateurs sanitaires et politiques de santé."
+            },
+            {
+              "name": "Sémiologie et pratiques cliniques",
+              "description": "Démarche diagnostique, hygiène et protocoles de soins."
+            }
+          ]
         },
         {
           "name": "Master Ingénierie biomédicale",
-          "duration": 2
+          "duration": 2,
+          "level": "MASTER",
+          "availableSeats": 30,
+          "annualFee": 2200,
+          "courses": [
+            {
+              "name": "Anatomie et physiologie",
+              "description": "Organisation du corps humain et fonctionnement des grands appareils."
+            },
+            {
+              "name": "Santé publique et épidémiologie",
+              "description": "Prévention, indicateurs sanitaires et politiques de santé."
+            },
+            {
+              "name": "Sémiologie et pratiques cliniques",
+              "description": "Démarche diagnostique, hygiène et protocoles de soins."
+            }
+          ]
         },
         {
           "name": "Master Physique médicale",
-          "duration": 2
+          "duration": 2,
+          "level": "MASTER",
+          "availableSeats": 35,
+          "annualFee": 2200,
+          "courses": [
+            {
+              "name": "Anatomie et physiologie",
+              "description": "Organisation du corps humain et fonctionnement des grands appareils."
+            },
+            {
+              "name": "Santé publique et épidémiologie",
+              "description": "Prévention, indicateurs sanitaires et politiques de santé."
+            },
+            {
+              "name": "Sémiologie et pratiques cliniques",
+              "description": "Démarche diagnostique, hygiène et protocoles de soins."
+            }
+          ]
         },
         {
           "name": "Master Radioprotection",
-          "duration": 2
+          "duration": 2,
+          "level": "MASTER",
+          "availableSeats": 40,
+          "annualFee": 2200,
+          "courses": [
+            {
+              "name": "Anatomie et physiologie",
+              "description": "Organisation du corps humain et fonctionnement des grands appareils."
+            },
+            {
+              "name": "Santé publique et épidémiologie",
+              "description": "Prévention, indicateurs sanitaires et politiques de santé."
+            },
+            {
+              "name": "Sémiologie et pratiques cliniques",
+              "description": "Démarche diagnostique, hygiène et protocoles de soins."
+            }
+          ]
         },
         {
           "name": "Master Marketing et Force de Vente",
-          "duration": 2
+          "duration": 2,
+          "level": "MASTER",
+          "availableSeats": 25,
+          "annualFee": 2200,
+          "courses": [
+            {
+              "name": "Économie générale",
+              "description": "Microéconomie, macroéconomie et fonctionnement des marchés."
+            },
+            {
+              "name": "Management des organisations",
+              "description": "Stratégie d'entreprise, conduite du changement et leadership."
+            },
+            {
+              "name": "Gestion de projet",
+              "description": "Planification, budgétisation et suivi opérationnel."
+            }
+          ]
         },
         {
           "name": "Master Finance et Contrôle de Gestion",
-          "duration": 2
+          "duration": 2,
+          "level": "MASTER",
+          "availableSeats": 30,
+          "annualFee": 2200,
+          "courses": [
+            {
+              "name": "Comptabilité générale et analytique",
+              "description": "États financiers, calcul des coûts et analyse des marges."
+            },
+            {
+              "name": "Analyse financière",
+              "description": "Diagnostic financier, trésorerie et choix d'investissement."
+            },
+            {
+              "name": "Contrôle de gestion",
+              "description": "Budgets, tableaux de bord et pilotage de la performance."
+            }
+          ]
         },
         {
           "name": "Master Management des Politiques publiques",
-          "duration": 2
+          "duration": 2,
+          "level": "MASTER",
+          "availableSeats": 35,
+          "annualFee": 2200,
+          "courses": [
+            {
+              "name": "Droit constitutionnel",
+              "description": "Institutions publiques, séparation des pouvoirs et libertés fondamentales."
+            },
+            {
+              "name": "Droit des obligations",
+              "description": "Formation, exécution et responsabilité contractuelle et délictuelle."
+            },
+            {
+              "name": "Méthodologie juridique",
+              "description": "Analyse d'arrêts, dissertation juridique et cas pratiques."
+            }
+          ]
         },
         {
           "name": "Licence pro Maths appliquées à l'informatique",
-          "duration": 3
+          "duration": 3,
+          "level": "LICENCE",
+          "availableSeats": 60,
+          "annualFee": 1500,
+          "courses": [
+            {
+              "name": "Algorithmique avancée",
+              "description": "Conception d'algorithmes efficaces et structures complexes."
+            },
+            {
+              "name": "Statistiques appliquées",
+              "description": "Probabilités, inférence statistique et analyse de données."
+            },
+            {
+              "name": "Systèmes d'information",
+              "description": "Urbanisation, modélisation UML et gouvernance des données."
+            }
+          ]
         },
         {
           "name": "Licence pro Mathématiques statistiques",
-          "duration": 3
+          "duration": 3,
+          "level": "LICENCE",
+          "availableSeats": 45,
+          "annualFee": 1500,
+          "courses": [
+            {
+              "name": "Algorithmique avancée",
+              "description": "Conception d'algorithmes efficaces et structures complexes."
+            },
+            {
+              "name": "Statistiques appliquées",
+              "description": "Probabilités, inférence statistique et analyse de données."
+            },
+            {
+              "name": "Systèmes d'information",
+              "description": "Urbanisation, modélisation UML et gouvernance des données."
+            }
+          ]
         }
       ]
     },
@@ -701,11 +2707,45 @@
       "programs": [
         {
           "name": "Licence Big Data",
-          "duration": 3
+          "duration": 3,
+          "level": "LICENCE",
+          "availableSeats": 45,
+          "annualFee": 1500,
+          "courses": [
+            {
+              "name": "Apprentissage automatique",
+              "description": "Modèles supervisés, non supervisés et évaluation statistique."
+            },
+            {
+              "name": "Architecture Big Data",
+              "description": "Stockage distribué, pipelines de données et traitement massif."
+            },
+            {
+              "name": "Python pour la Data Science",
+              "description": "Manipulation, visualisation et modélisation de jeux de données."
+            }
+          ]
         },
         {
           "name": "Master Intelligence artificielle",
-          "duration": 2
+          "duration": 2,
+          "level": "MASTER",
+          "availableSeats": 30,
+          "annualFee": 2200,
+          "courses": [
+            {
+              "name": "Apprentissage automatique",
+              "description": "Modèles supervisés, non supervisés et évaluation statistique."
+            },
+            {
+              "name": "Architecture Big Data",
+              "description": "Stockage distribué, pipelines de données et traitement massif."
+            },
+            {
+              "name": "Python pour la Data Science",
+              "description": "Manipulation, visualisation et modélisation de jeux de données."
+            }
+          ]
         }
       ]
     },
@@ -735,35 +2775,171 @@
       "programs": [
         {
           "name": "Licence Génie logiciel",
-          "duration": 3
+          "duration": 3,
+          "level": "LICENCE",
+          "availableSeats": 45,
+          "annualFee": 1500,
+          "courses": [
+            {
+              "name": "Algorithmique et programmation",
+              "description": "Structures de données, complexité et conception modulaire."
+            },
+            {
+              "name": "Développement Web",
+              "description": "Architecture client-serveur, API REST et interfaces réactives."
+            },
+            {
+              "name": "Bases de données relationnelles",
+              "description": "Modélisation, langage SQL et optimisation des requêtes."
+            }
+          ]
         },
         {
           "name": "Licence Management et Technologies numériques",
-          "duration": 3
+          "duration": 3,
+          "level": "LICENCE",
+          "availableSeats": 50,
+          "annualFee": 1500,
+          "courses": [
+            {
+              "name": "Économie générale",
+              "description": "Microéconomie, macroéconomie et fonctionnement des marchés."
+            },
+            {
+              "name": "Management des organisations",
+              "description": "Stratégie d'entreprise, conduite du changement et leadership."
+            },
+            {
+              "name": "Gestion de projet",
+              "description": "Planification, budgétisation et suivi opérationnel."
+            }
+          ]
         },
         {
           "name": "Licence Réseaux, Systèmes et Sécurité",
-          "duration": 3
+          "duration": 3,
+          "level": "LICENCE",
+          "availableSeats": 55,
+          "annualFee": 1500,
+          "courses": [
+            {
+              "name": "Architecture des réseaux",
+              "description": "Protocoles TCP/IP, routage, commutation et services réseau."
+            },
+            {
+              "name": "Administration systèmes",
+              "description": "Gestion Linux/Windows, virtualisation et automatisation."
+            },
+            {
+              "name": "Cybersécurité",
+              "description": "Sécurisation des infrastructures, pare-feu et gestion des risques."
+            }
+          ]
         },
         {
           "name": "Licence Droit social et Ressources humaines",
-          "duration": 3
+          "duration": 3,
+          "level": "LICENCE",
+          "availableSeats": 60,
+          "annualFee": 1500,
+          "courses": [
+            {
+              "name": "Droit constitutionnel",
+              "description": "Institutions publiques, séparation des pouvoirs et libertés fondamentales."
+            },
+            {
+              "name": "Droit des obligations",
+              "description": "Formation, exécution et responsabilité contractuelle et délictuelle."
+            },
+            {
+              "name": "Méthodologie juridique",
+              "description": "Analyse d'arrêts, dissertation juridique et cas pratiques."
+            }
+          ]
         },
         {
           "name": "Licence pro Management des Entreprises et Projets",
-          "duration": 3
+          "duration": 3,
+          "level": "LICENCE",
+          "availableSeats": 45,
+          "annualFee": 1500,
+          "courses": [
+            {
+              "name": "Économie générale",
+              "description": "Microéconomie, macroéconomie et fonctionnement des marchés."
+            },
+            {
+              "name": "Management des organisations",
+              "description": "Stratégie d'entreprise, conduite du changement et leadership."
+            },
+            {
+              "name": "Gestion de projet",
+              "description": "Planification, budgétisation et suivi opérationnel."
+            }
+          ]
         },
         {
           "name": "Licence pro Marketing Vente",
-          "duration": 3
+          "duration": 3,
+          "level": "LICENCE",
+          "availableSeats": 50,
+          "annualFee": 1500,
+          "courses": [
+            {
+              "name": "Économie générale",
+              "description": "Microéconomie, macroéconomie et fonctionnement des marchés."
+            },
+            {
+              "name": "Management des organisations",
+              "description": "Stratégie d'entreprise, conduite du changement et leadership."
+            },
+            {
+              "name": "Gestion de projet",
+              "description": "Planification, budgétisation et suivi opérationnel."
+            }
+          ]
         },
         {
           "name": "Master Relations internationales et Diplomatie",
-          "duration": 2
+          "duration": 2,
+          "level": "MASTER",
+          "availableSeats": 35,
+          "annualFee": 2200,
+          "courses": [
+            {
+              "name": "Économie générale",
+              "description": "Microéconomie, macroéconomie et fonctionnement des marchés."
+            },
+            {
+              "name": "Management des organisations",
+              "description": "Stratégie d'entreprise, conduite du changement et leadership."
+            },
+            {
+              "name": "Gestion de projet",
+              "description": "Planification, budgétisation et suivi opérationnel."
+            }
+          ]
         },
         {
           "name": "Master Sciences économiques : Économie et Finance",
-          "duration": 2
+          "duration": 2,
+          "level": "MASTER",
+          "availableSeats": 40,
+          "annualFee": 2200,
+          "courses": [
+            {
+              "name": "Comptabilité générale et analytique",
+              "description": "États financiers, calcul des coûts et analyse des marges."
+            },
+            {
+              "name": "Analyse financière",
+              "description": "Diagnostic financier, trésorerie et choix d'investissement."
+            },
+            {
+              "name": "Contrôle de gestion",
+              "description": "Budgets, tableaux de bord et pilotage de la performance."
+            }
+          ]
         }
       ]
     },
@@ -902,7 +3078,24 @@
       "source": "https://www.sencampus.com/dossiers/le-bfem-et-apres/la-voie-technique-apres-le-bfem",
       "programs": [
         {
-          "name": "Série STIDD"
+          "name": "Série STIDD",
+          "level": "AUTRE",
+          "availableSeats": 40,
+          "annualFee": 25,
+          "courses": [
+            {
+              "name": "Mathématiques pour l'ingénieur",
+              "description": "Analyse, algèbre linéaire et outils de modélisation."
+            },
+            {
+              "name": "Physique appliquée",
+              "description": "Mécanique, thermodynamique et électromagnétisme."
+            },
+            {
+              "name": "Bureau d'études et projet technique",
+              "description": "Conception, cahier des charges et prototypage."
+            }
+          ]
         }
       ]
     },
@@ -967,16 +3160,84 @@
       "source": "https://fr.allafrica.com/stories/202506240129.html",
       "programs": [
         {
-          "name": "Série STI2D"
+          "name": "Série STI2D",
+          "level": "AUTRE",
+          "availableSeats": 40,
+          "annualFee": 25,
+          "courses": [
+            {
+              "name": "Mathématiques pour l'ingénieur",
+              "description": "Analyse, algèbre linéaire et outils de modélisation."
+            },
+            {
+              "name": "Physique appliquée",
+              "description": "Mécanique, thermodynamique et électromagnétisme."
+            },
+            {
+              "name": "Bureau d'études et projet technique",
+              "description": "Conception, cahier des charges et prototypage."
+            }
+          ]
         },
         {
-          "name": "Série STEG"
+          "name": "Série STEG",
+          "level": "AUTRE",
+          "availableSeats": 45,
+          "annualFee": 25,
+          "courses": [
+            {
+              "name": "Fondamentaux de la discipline",
+              "description": "Notions essentielles, repères théoriques et vocabulaire métier."
+            },
+            {
+              "name": "Méthodologie et travaux pratiques",
+              "description": "Études de cas, ateliers dirigés et mise en application."
+            },
+            {
+              "name": "Projet tutoré",
+              "description": "Travail en équipe encadré autour d'une problématique concrète."
+            }
+          ]
         },
         {
-          "name": "Série T1"
+          "name": "Série T1",
+          "level": "AUTRE",
+          "availableSeats": 50,
+          "annualFee": 25,
+          "courses": [
+            {
+              "name": "Mathématiques pour l'ingénieur",
+              "description": "Analyse, algèbre linéaire et outils de modélisation."
+            },
+            {
+              "name": "Physique appliquée",
+              "description": "Mécanique, thermodynamique et électromagnétisme."
+            },
+            {
+              "name": "Bureau d'études et projet technique",
+              "description": "Conception, cahier des charges et prototypage."
+            }
+          ]
         },
         {
-          "name": "Série T2"
+          "name": "Série T2",
+          "level": "AUTRE",
+          "availableSeats": 55,
+          "annualFee": 25,
+          "courses": [
+            {
+              "name": "Mathématiques pour l'ingénieur",
+              "description": "Analyse, algèbre linéaire et outils de modélisation."
+            },
+            {
+              "name": "Physique appliquée",
+              "description": "Mécanique, thermodynamique et électromagnétisme."
+            },
+            {
+              "name": "Bureau d'études et projet technique",
+              "description": "Conception, cahier des charges et prototypage."
+            }
+          ]
         }
       ]
     }

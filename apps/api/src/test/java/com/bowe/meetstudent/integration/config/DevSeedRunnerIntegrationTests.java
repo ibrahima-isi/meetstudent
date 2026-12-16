@@ -47,7 +47,14 @@ class DevSeedRunnerIntegrationTests {
         var licence = school.getPrograms().stream()
                 .filter(p -> p.getName().equals("Licence en Informatique")).findFirst().orElseThrow();
         assertEquals(3, licence.getDuration());
+        assertEquals("LICENCE", licence.getLevel());
+        assertEquals(45, licence.getAvailableSeats());
+        assertEquals(0, new java.math.BigDecimal("1200.50").compareTo(licence.getAnnualFee()));
+        assertEquals("Formation en développement logiciel et systèmes.", licence.getDescription());
         assertEquals(2, licence.getCourses().size());
+        var algo = licence.getCourses().stream()
+                .filter(c -> c.getName().equals("Algorithmique")).findFirst().orElseThrow();
+        assertEquals("Structures de données et complexité.", algo.getDescription());
         var link = links.findByProgramId(licence.getId()).getFirst();
         assertEquals("CAMES", link.getAccreditation().getCode());
         assertEquals(2020, link.getStartsAt());
