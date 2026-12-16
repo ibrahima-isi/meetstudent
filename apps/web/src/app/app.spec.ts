@@ -29,7 +29,12 @@ describe('App', () => {
     }).compileComponents();
   }
 
-  beforeEach(configureApp);
+  beforeEach(async () => {
+    // Other suites may leave a migration marker or a tab account behind.
+    localStorage.clear();
+    sessionStorage.clear();
+    await configureApp();
+  });
 
   afterEach(() => {
     TestBed.inject(HttpTestingController).verify();
