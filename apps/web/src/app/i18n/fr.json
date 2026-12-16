@@ -759,6 +759,8 @@
       "BULLETIN": "Bulletin",
       "PRESENTATION_VIDEO": "Vidéo de présentation"
     },
+    "chooseFile": "Choisir un fichier",
+    "uploadHint": "PDF, image ou vidéo (10 Mo max)",
     "uploading": "Envoi en cours...",
     "errors": {
       "empty": "Ce fichier est vide.",

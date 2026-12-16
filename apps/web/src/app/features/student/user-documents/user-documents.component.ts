@@ -65,6 +65,10 @@ export class UserDocumentsComponent implements OnInit, OnDestroy {
     mov: 'video/quicktime'
   };
 
+  protected readonly acceptedFileTypes = Object.keys(this.ALLOWED_MIME_BY_EXTENSION)
+    .map(extension => `.${extension}`)
+    .join(',');
+
   private objectUrls: string[] = [];
 
   ngOnInit(): void {

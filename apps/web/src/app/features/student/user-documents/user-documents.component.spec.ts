@@ -443,6 +443,45 @@ describe('UserDocumentsComponent', () => {
       return fixture.nativeElement as HTMLElement;
     }
 
+    it('labels the native file picker and updates its hint with the active language', async () => {
+      const root = await renderIn('fr', []);
+      const input = root.querySelector<HTMLInputElement>('input[type="file"]')!;
+      const label = input.labels?.[0];
+      expect(input.classList.contains('sr-only')).toBeTrue();
+      expect(input.accept.split(',')).toEqual(
+        jasmine.arrayWithExactContents(['.jpg', '.jpeg', '.png', '.webp', '.pdf', '.mp4', '.webm', '.mov'])
+      );
+      expect(label?.textContent).toContain('Choisir un fichier');
+      expect(label?.textContent).toContain('PDF, image ou vidéo (10 Mo max)');
+
+      const transloco = TestBed.inject(TranslocoService);
+      await firstValueFrom(transloco.load('en'));
+      transloco.setActiveLang('en');
+      TestBed.tick();
+      expect(label?.textContent).toContain('Choose a file');
+      expect(label?.textContent).toContain('PDF, image or video (10 MB max)');
+    });
+
+    it('disables the picker while uploading without duplicating the progress label', async () => {
+      const root = await renderIn('en', []);
+      const input = root.querySelector<HTMLInputElement>('input[type="file"]')!;
+      const files = new DataTransfer();
+      files.items.add(new File(['pdf'], 'test.pdf', { type: 'application/pdf' }));
+      input.files = files.files;
+      input.dispatchEvent(new Event('change'));
+      TestBed.tick();
+      expect(input.disabled).toBeTrue();
+      expect(input.labels?.[0]?.textContent).toContain('PDF, image or video (10 MB max)');
+      expect(input.labels?.[0]?.textContent).not.toContain('Uploading...');
+      expect(root.querySelector('[role="progressbar"]')?.textContent).toContain('Uploading...');
+
+      uploadReq().flush(media({}));
+      httpMock.expectOne(`${environment.apiUrl}/media/mine`).flush([]);
+      TestBed.tick();
+      expect(input.disabled).toBeFalse();
+      expect(input.labels?.[0]?.textContent).toContain('PDF, image or video (10 MB max)');
+    });
+
     it('renders in French, the source language', async () => {
       const root = await renderIn('fr', [media({ category: 'DIPLOMA', verificationStatus: 'PENDING' })]);
 
