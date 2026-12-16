@@ -167,6 +167,7 @@ describe('dark mode: no light-only palette classes', () => {
           useValue: {
             getSchools: () => of({ content: [school, secondSchool], last: false, totalElements: 5 }),
             getSchool: () => of(detailedSchool),
+            getCatalogueCities: () => of(['Dakar', 'Thiès']),
           },
         },
         { provide: ProgramService, useValue: { getPrograms: () => of({ content: [] }), getProgram: () => of({ id: 1, name: 'P' }) } },

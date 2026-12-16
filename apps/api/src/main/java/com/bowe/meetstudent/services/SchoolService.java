@@ -18,7 +18,9 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 
@@ -135,14 +137,53 @@ public class SchoolService {
                 pageable, schoolRepository.countByAddress_Country(safeCountry));
     }
 
+    public enum CatalogueStatus {
+        PUBLIC(List.of("public", "etablissement public")),
+        PRIVATE(List.of("private", "prive", "etablissement prive"));
+
+        private final List<String> normalizedTags;
+
+        CatalogueStatus(List<String> normalizedTags) {
+            this.normalizedTags = normalizedTags;
+        }
+
+        public List<String> normalizedTags() {
+            return normalizedTags;
+        }
+    }
+
+    public record SearchCriteria(
+            String city,
+            String country,
+            String programName,
+            String tag,
+            String name,
+            CatalogueStatus status
+    ) {}
+
+    public List<String> getCatalogueCities() {
+        var labels = new LinkedHashMap<String, String>();
+        for (var city : schoolRepository.findCityLabels()) {
+            var key = city.getCityKey();
+            // Prefer the spelling with accents when both variants exist.
+            labels.merge(key, city.getLabel(),
+                    (current, candidate) -> current.toLowerCase(Locale.ROOT).equals(key) ? candidate : current);
+        }
+        return List.copyOf(labels.values());
+    }
+
     @Transactional(readOnly = true)
-    public Page<CatalogueEntry> searchSchools(String city, String country, String programName, String tag, Pageable pageable) {
-        String safeCity = (city == null) ? "" : city;
-        String safeCountry = (country == null) ? "" : country;
-        String safeProgramName = (programName == null) ? "" : programName;
-        String safeTag = (tag == null) ? "" : tag;
-        return catalogue(schoolRepository.searchSchools(safeCity, safeCountry, safeProgramName, safeTag, pageable),
-                pageable, schoolRepository.countMatchingSchools(safeCity, safeCountry, safeProgramName, safeTag));
+    public Page<CatalogueEntry> searchSchools(SearchCriteria criteria, Pageable pageable) {
+        var filter = new SchoolRepository.SearchFilter(
+                criteria.city(),
+                criteria.country(),
+                criteria.programName(),
+                criteria.tag(),
+                criteria.name(),
+                criteria.status() != null,
+                criteria.status() == null ? List.of() : criteria.status().normalizedTags());
+        return catalogue(schoolRepository.searchSchools(filter, pageable),
+                pageable, schoolRepository.countMatchingSchools(filter));
     }
 
     @Transactional(readOnly = true)

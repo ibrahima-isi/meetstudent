@@ -8,7 +8,7 @@ import { LucideAngularModule, Search, MapPin, Star, Filter, ArrowUpDown } from '
 import { ImageWithFallbackComponent } from '@shared/components/image-with-fallback/image-with-fallback.component';
 import { ErrorStateComponent } from '@shared/components/error-state/error-state.component';
 import { Page, School } from '@models/entities';
-import { SchoolService } from '@services/school.service';
+import { SchoolService, type CatalogueStatus } from '@services/school.service';
 import { LocaleService } from '@services/locale.service';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { pluralKey } from '@i18n/plural';
@@ -54,7 +54,7 @@ export class SchoolsPageComponent implements OnInit {
   searchQuery = signal('');
   /** '' means no filter; the template labels that choice in the active language. */
   selectedCity = signal('');
-  selectedType = signal('');
+  selectedStatus = signal<CatalogueStatus | ''>('');
   showFilters = signal(false);
   sortBy = signal<'name' | 'city'>('name');
 
@@ -83,13 +83,22 @@ export class SchoolsPageComponent implements OnInit {
   private readonly pageRequests$ = new Subject<number>();
   /** The term this page last wrote to the URL, so its echo does not overwrite the input. */
   private pushedTerm: string | null = null;
-  /** Every city seen so far, so narrowing by city does not remove the other choices. */
-  private readonly knownCities = signal<string[]>([]);
+  private readonly catalogueCities = signal<string[] | null>(null);
+  protected readonly cities = computed(() =>
+    [...(this.catalogueCities() ?? [])].sort((a, b) => a.localeCompare(b, this.locale.active())),
+  );
+  protected readonly citiesLoadFailed = signal(false);
+  protected readonly loadingCities = signal(false);
 
   /** What the server is asked. Changing any of it restarts from page 0. */
   private readonly criteria = computed(
-    () => ({ term: this.term(), city: this.selectedCity(), sort: this.serverSort(this.sortBy()) }),
-    { equal: (a, b) => a.term === b.term && a.city === b.city && a.sort === b.sort },
+    () => ({
+      term: this.term(),
+      city: this.selectedCity(),
+      status: this.selectedStatus(),
+      sort: this.serverSort(this.sortBy()),
+    }),
+    { equal: (a, b) => a.term === b.term && a.city === b.city && a.status === b.status && a.sort === b.sort },
   );
 
   constructor() {
@@ -135,6 +144,7 @@ export class SchoolsPageComponent implements OnInit {
     // run, so it already carries the term and needs no debounce.
     this.applyUrlTerm(this.route.snapshot.queryParamMap.get('q'));
     this.selectedIds.set(parseIdList(this.route.snapshot.queryParamMap.get('compare'), COMPARE_MAX));
+    this.loadCities();
     // External navigation (hero deep link, Back) moves the term later on.
     this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
       this.applyUrlTerm(params.get('q'));
@@ -213,17 +223,39 @@ export class SchoolsPageComponent implements OnInit {
     this.pageRequests$.next(this.pageNumber() + 1);
   }
 
+  protected toggleFilters(): void {
+    this.showFilters.update((shown) => !shown);
+    if (this.showFilters() && this.catalogueCities() === null && !this.loadingCities()) {
+      this.loadCities();
+    }
+  }
+
+  protected loadCities(): void {
+    if (this.loadingCities()) return;
+    this.citiesLoadFailed.set(false);
+    this.loadingCities.set(true);
+    this.schoolService.getCatalogueCities().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: (cities) => {
+        this.catalogueCities.set(cities);
+        this.loadingCities.set(false);
+      },
+      error: () => {
+        this.citiesLoadFailed.set(true);
+        this.loadingCities.set(false);
+      },
+    });
+  }
+
   private serverSort(sort: 'name' | 'city'): string {
     return sort === 'city' ? 'address.city,asc' : 'name,asc';
   }
 
-  private fetch(criteria: { term: string; city: string; sort: string }, page: number): Observable<Page<School>> {
-    const { term, city, sort } = criteria;
+  private fetch({ term, city, status, sort }: ReturnType<typeof this.criteria>, page: number): Observable<Page<School>> {
+    if (city || status) {
+      return this.schoolService.searchSchools({ city, name: term, status, page, size: PAGE_SIZE, sort });
+    }
     if (term) {
       return this.schoolService.searchSchoolsByName(term, page, PAGE_SIZE, sort);
-    }
-    if (city) {
-      return this.schoolService.searchSchools(city, undefined, undefined, undefined, page, PAGE_SIZE, sort);
     }
     return this.schoolService.getSchools(page, PAGE_SIZE, undefined, sort);
   }
@@ -258,60 +290,22 @@ export class SchoolsPageComponent implements OnInit {
       const seen = new Set(current.map((school) => school.id));
       return [...current, ...content.filter((school) => !seen.has(school.id))];
     });
-    if (page === 0 && !this.types().includes(this.selectedType())) {
-      this.selectedType.set('');
-    }
     this.pageNumber.set(page);
     this.lastPage.set(result.last ?? true);
     this.totalElements.set(result.totalElements);
-    this.rememberCities(content);
     this.status.set('loaded');
-  }
-
-  private rememberCities(content: School[]): void {
-    const seen = content.map((school) => school.address?.city).filter((c): c is string => !!c);
-    this.knownCities.update((known) => [...new Set([...known, ...seen])]);
-  }
-
-  /** Filter choices come from the schools loaded so far, not a bundled list. */
-  cities = computed(() => [...this.knownCities()].sort((a, b) => a.localeCompare(b, this.locale.active())));
-  types = computed(() => this.distinct((school) => school.type));
-
-  private distinct(pick: (school: School) => string | undefined): string[] {
-    const values = this.schools().map(pick).filter((v): v is string => !!v);
-    return [...new Set(values)].sort((a, b) => a.localeCompare(b, this.locale.active()));
   }
 
   activeFiltersCount = computed(() => {
     let count = 0;
     if (this.selectedCity() !== '') count++;
-    if (this.selectedType() !== '') count++;
+    if (this.selectedStatus() !== '') count++;
     return count;
   });
 
   protected readonly hasFilters = computed(() => this.term() !== '' || this.activeFiltersCount() > 0);
 
-  /**
-   * The API already searched and sorted. What it cannot do stays here, on the
-   * pages loaded so far: the type (not a server field), and the city when a
-   * name search is active (the name endpoint takes no city).
-   */
-  sortedSchools = computed(() => {
-    const city = this.selectedCity();
-    const type = this.selectedType();
-    const cityOnClient = city !== '' && this.term() !== '';
-
-    return this.schools().filter(
-      (school: School) =>
-        (!cityOnClient || school.address?.city === city) && (type === '' || school.type === type),
-    );
-  });
-
-  /** The server's total while nothing is narrowed on the client; otherwise what is visible. */
-  protected readonly resultCount = computed(() => {
-    const narrowedOnClient = this.selectedType() !== '' || (this.selectedCity() !== '' && this.term() !== '');
-    return narrowedOnClient ? this.sortedSchools().length : (this.totalElements() ?? this.sortedSchools().length);
-  });
+  protected readonly resultCount = computed(() => this.totalElements() ?? this.schools().length);
 
   /**
    * A school the API returned always carries an id; the type says otherwise

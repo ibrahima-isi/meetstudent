@@ -402,6 +402,11 @@
     "sortCity": "Trier par Ville",
     "city": "Ville",
     "allCities": "Toutes les villes",
+    "citiesLoadError": "Impossible de charger les villes.",
+    "status": "Statut de l’établissement",
+    "allStatuses": "Tous les statuts",
+    "publicStatus": "Public",
+    "privateStatus": "Privé",
     "type": "Type d'établissement",
     "allTypes": "Tous les types",
     "found": {

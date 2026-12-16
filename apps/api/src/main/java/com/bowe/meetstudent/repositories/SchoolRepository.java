@@ -9,6 +9,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -35,6 +36,41 @@ public interface SchoolRepository extends JpaRepository<School, Integer> {
     @Query("select r.school.id as schoolId, avg(r.note) as averageRate from SchoolRate r " +
             "where r.school.id in :ids group by r.school.id")
     List<SchoolAverage> averages(@Param("ids") List<Integer> ids);
+    String FOLD_PREFIX = "translate(lower(trim(";
+    String FOLD_SUFFIX = ")), 'àâäçéèêëîïôöùûüÿ', 'aaaceeeeiioouuuy')";
+    String CITY_KEY = FOLD_PREFIX + "s.address.city" + FOLD_SUFFIX;
+    String CITY_PARAM_KEY = FOLD_PREFIX + ":#{#filter.city}" + FOLD_SUFFIX;
+    String TAG_NAME_KEY = FOLD_PREFIX + "st.name" + FOLD_SUFFIX;
+
+    interface CityLabel {
+        String getCityKey();
+        String getLabel();
+    }
+
+    record SearchFilter(
+            String city,
+            String country,
+            String programName,
+            String tagName,
+            String name,
+            boolean filterStatus,
+            Collection<String> statusTags
+    ) {
+        public SearchFilter {
+            city = city == null ? "" : city.trim();
+            country = country == null ? "" : country.trim();
+            programName = programName == null ? "" : programName.trim();
+            tagName = tagName == null ? "" : tagName.trim();
+            name = name == null ? "" : name.trim();
+            statusTags = (filterStatus && statusTags != null && !statusTags.isEmpty())
+                    ? List.copyOf(statusTags)
+                    : List.of("");
+        }
+    }
+
+    @Query("SELECT DISTINCT " + CITY_KEY + " AS cityKey, TRIM(s.address.city) AS label " +
+           "FROM School s WHERE TRIM(s.address.city) <> '' ORDER BY label")
+    List<CityLabel> findCityLabels();
 
     Optional<School> findByNameIgnoreCase(String name);
 
@@ -55,24 +91,19 @@ public interface SchoolRepository extends JpaRepository<School, Integer> {
     String SEARCH = "FROM School s " +
            "LEFT JOIN s.programs p " +
            "LEFT JOIN s.tags t " +
-           "WHERE (:city = '' OR LOWER(s.address.city) = LOWER(CAST(:city AS text))) " +
-           "AND (:country = '' OR LOWER(s.address.country) = LOWER(CAST(:country AS text))) " +
-           "AND (:programName = '' OR LOWER(p.name) LIKE LOWER(CONCAT('%', CAST(:programName AS text), '%'))) " +
-           "AND (:tagName = '' OR LOWER(t.name) = LOWER(CAST(:tagName AS text)))";
+           "WHERE (:#{#filter.city} = '' OR " + CITY_KEY + " = " + CITY_PARAM_KEY + ") " +
+           "AND (:#{#filter.country} = '' OR LOWER(s.address.country) = LOWER(CAST(:#{#filter.country} AS text))) " +
+           "AND (:#{#filter.programName} = '' OR LOWER(p.name) LIKE LOWER(CONCAT('%', CAST(:#{#filter.programName} AS text), '%'))) " +
+           "AND (:#{#filter.tagName} = '' OR LOWER(t.name) = LOWER(CAST(:#{#filter.tagName} AS text))) " +
+           "AND (:#{#filter.name} = '' OR LOCATE(LOWER(:#{#filter.name}), LOWER(s.name)) > 0) " +
+           "AND (:#{#filter.filterStatus} = false OR EXISTS (SELECT 1 FROM School tagged JOIN tagged.tags st " +
+           "WHERE tagged.id = s.id AND " + TAG_NAME_KEY + " IN (:#{#filter.statusTags})))";
 
     @Query("SELECT DISTINCT s " + SEARCH)
-    List<School> searchSchools(
-            @Param("city") String city, 
-            @Param("country") String country, 
-            @Param("programName") String programName, 
-            @Param("tagName") String tagName,
-            Pageable pageable);
+    List<School> searchSchools(@Param("filter") SearchFilter filter, Pageable pageable);
 
     @Query("SELECT COUNT(DISTINCT s.id) " + SEARCH)
-    long countMatchingSchools(@Param("city") String city,
-                              @Param("country") String country,
-                              @Param("programName") String programName,
-                              @Param("tagName") String tagName);
+    long countMatchingSchools(@Param("filter") SearchFilter filter);
 
     interface RankedSchool {
         School getSchool();
