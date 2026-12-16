@@ -142,7 +142,9 @@ public class SchoolController {
     }
 
     @GetMapping(path = "/cities")
-    @Operation(summary = "List distinct cities in the school catalogue")
+    @Operation(summary = "List distinct cities in the school catalogue",
+               description = "Returns distinct non-blank school cities deduplicated case- and accent-insensitively, preferring accented spellings.")
+    @ApiResponse(responseCode = "200", description = "Distinct catalogue cities retrieved")
     public List<String> getCatalogueCities() {
         return schoolService.getCatalogueCities();
     }
@@ -151,6 +153,7 @@ public class SchoolController {
     @Operation(summary = "Search schools by name, city, country, tag, status and/or program name (paginated)",
                description = "Allows complex filtering of schools by their location, classification, and offered programs.")
     @ApiResponse(responseCode = "200", description = "Search results retrieved")
+    @ApiResponse(responseCode = "400", description = "Unknown status or sort property")
     public Page<SchoolDTO> searchSchools(
         @Parameter(description = "City to filter by") @RequestParam(required = false) String city,
         @Parameter(description = "Country to filter by") @RequestParam(required = false) String country,
@@ -161,7 +164,8 @@ public class SchoolController {
         @ParameterObject Pageable pageable) {
         SORTABLE.check(pageable);
 
-        return this.schoolService.searchSchools(city, country, program, tag, name, status, pageable)
+        var criteria = new SchoolService.SearchCriteria(city, country, program, tag, name, status);
+        return this.schoolService.searchSchools(criteria, pageable)
                 .map(school -> {
                     SchoolDTO dto = schoolMapper.toDTO(school);
                     dto.setAverageRate(schoolRateService.getAverageNoteBySchoolId(school.getId()));

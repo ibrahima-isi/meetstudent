@@ -380,6 +380,34 @@ class SchoolControllerIntegrationTests {
                 .andExpect(MockMvcResultMatchers.jsonPath("$.totalElements").value(4));
     }
 
+    @Test
+    void statusFilterMatchesAccentFoldedAndShortFrenchTagsAndRejectsUnknownStatus() throws Exception {
+        var unaccentedPublic = tagService.findOrCreate("Etablissement public");
+        var unaccentedPrivate = tagService.findOrCreate("Etablissement prive");
+        var shortPrivate = tagService.findOrCreate("Privé");
+        var publicSchool = saveCatalogueSchool("Horizon Public", "HP1", "Thiès", unaccentedPublic);
+        var privateUnaccented = saveCatalogueSchool("Horizon Privé Unaccented", "HPU1", "Thiès", unaccentedPrivate);
+        var privateShort = saveCatalogueSchool("Horizon Privé Short", "HPS1", "Thies", shortPrivate);
+        saveCatalogueSchool("Horizon Sans Statut", "HS1", "Thiès");
+
+        mockMvc.perform(MockMvcRequestBuilders.get("/api/v1/schools/search")
+                        .param("name", "horizon").param("city", "Thiès").param("status", "PUBLIC"))
+                .andExpect(MockMvcResultMatchers.status().isOk())
+                .andExpect(MockMvcResultMatchers.jsonPath("$.totalElements").value(1))
+                .andExpect(MockMvcResultMatchers.jsonPath("$.content[0].id").value(publicSchool));
+
+        mockMvc.perform(MockMvcRequestBuilders.get("/api/v1/schools/search")
+                        .param("name", "horizon").param("city", "Thiès").param("status", "PRIVATE")
+                        .param("sort", "name,asc"))
+                .andExpect(MockMvcResultMatchers.status().isOk())
+                .andExpect(MockMvcResultMatchers.jsonPath("$.totalElements").value(2))
+                .andExpect(MockMvcResultMatchers.jsonPath("$.content[*].id")
+                        .value(org.hamcrest.Matchers.contains(privateShort, privateUnaccented)));
+
+        mockMvc.perform(MockMvcRequestBuilders.get("/api/v1/schools/search").param("status", "UNKNOWN"))
+                .andExpect(MockMvcResultMatchers.status().isBadRequest());
+    }
+
     private int saveCatalogueSchool(String name, String code, String city, Tag... tags) throws Exception {
         School school = schoolMapper.toEntity(TestDataUtil.createSchoolDto());
         school.setName(name);

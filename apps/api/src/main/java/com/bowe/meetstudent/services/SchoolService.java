@@ -17,7 +17,6 @@ import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 import java.util.Optional;
 
 @Service
@@ -91,20 +90,33 @@ public class SchoolService {
     }
 
     public enum CatalogueStatus {
-        PUBLIC("Établissement public"),
-        PRIVATE("Établissement privé");
+        PUBLIC(List.of("public", "etablissement public")),
+        PRIVATE(List.of("private", "prive", "etablissement prive"));
 
-        private final String tagLabel;
+        private final List<String> normalizedTags;
 
-        CatalogueStatus(String tagLabel) {
-            this.tagLabel = tagLabel;
+        CatalogueStatus(List<String> normalizedTags) {
+            this.normalizedTags = normalizedTags;
+        }
+
+        public List<String> normalizedTags() {
+            return normalizedTags;
         }
     }
 
+    public record SearchCriteria(
+            String city,
+            String country,
+            String programName,
+            String tag,
+            String name,
+            CatalogueStatus status
+    ) {}
+
     public List<String> getCatalogueCities() {
-        Map<String, String> labels = new LinkedHashMap<>();
+        var labels = new LinkedHashMap<String, String>();
         for (var city : schoolRepository.findCityLabels()) {
-            String key = city.getCityKey();
+            var key = city.getCityKey();
             // Prefer the spelling with accents when both variants exist.
             labels.merge(key, city.getLabel(),
                     (current, candidate) -> current.toLowerCase(Locale.ROOT).equals(key) ? candidate : current);
@@ -112,17 +124,16 @@ public class SchoolService {
         return List.copyOf(labels.values());
     }
 
-    public Page<School> searchSchools(String city, String country, String programName, String tag,
-                                      String name, CatalogueStatus status, Pageable pageable) {
-        String safeCity = (city == null) ? "" : city.trim();
-        String safeCountry = (country == null) ? "" : country;
-        String safeProgramName = (programName == null) ? "" : programName;
-        String safeTag = (tag == null) ? "" : tag;
-        String safeName = (name == null) ? "" : name.trim();
-        String statusCode = (status == null) ? "" : status.name();
-        String statusLabel = (status == null) ? "" : status.tagLabel;
-        return this.schoolRepository.searchSchools(
-                safeCity, safeCountry, safeProgramName, safeTag, safeName, statusCode, statusLabel, pageable);
+    public Page<School> searchSchools(SearchCriteria criteria, Pageable pageable) {
+        var filter = new SchoolRepository.SearchFilter(
+                criteria.city(),
+                criteria.country(),
+                criteria.programName(),
+                criteria.tag(),
+                criteria.name(),
+                criteria.status() != null,
+                criteria.status() == null ? List.of() : criteria.status().normalizedTags());
+        return this.schoolRepository.searchSchools(filter, pageable);
     }
 
     public Page<School> findAllOrderByRateDesc(Pageable pageable) {
