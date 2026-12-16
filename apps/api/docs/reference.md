@@ -1,6 +1,6 @@
 # API reference: contract quirks and feature details
 
-Read the section you need: the layered architecture and conventions live in `../CLAUDE.md`, the `prod` env list in `production.md`.
+Read the section you need: the layered architecture and conventions live in `../AGENTS.md`, the `prod` env list in `production.md`.
 
 ## API contract quirks every client must respect
 
