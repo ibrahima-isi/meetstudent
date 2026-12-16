@@ -6,12 +6,12 @@
 
 **Blocked by:** [p2-backlog/11](11-cross-tab-refresh-lock.md)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 Spec : [p2-backlog](../spec.md), « Implementation Decisions » (logout). Respecte [ADR 0001](../../../docs/adr/0001-credential-session-version.md) et [ADR 0002](../../../docs/adr/0002-session-inactivity.md).
 
-- [ ] Logout avec l'ancien secret → la Session est fermée ; le jeton courant et le jeton d'accès sont ensuite refusés (test d'intégration sans `@Transactional`, rouge vu)
-- [ ] Logout avec le jeton courant : inchangé ; avec un jeton inconnu : rien n'est fermé, même réponse
-- [ ] Les autres Sessions du même utilisateur restent ouvertes
+- [x] Logout avec l'ancien secret → la Session est fermée ; le jeton courant et le jeton d'accès sont ensuite refusés (test d'intégration sans `@Transactional`, rouge vu)
+- [x] Logout avec le jeton courant : inchangé ; avec un jeton inconnu : rien n'est fermé, même réponse
+- [x] Les autres Sessions du même utilisateur restent ouvertes
 
 ## Comments

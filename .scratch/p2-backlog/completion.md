@@ -9,7 +9,7 @@
 - [x] Renforcer la robustesse du frontend web
 - [x] Synchroniser les jetons du back-office entre onglets
 - [x] Synchroniser le rafraîchissement de session entre onglets
-- [ ] Permettre la déconnexion avec un ancien refresh token
+- [x] Permettre la déconnexion avec un ancien refresh token
 - [x] Activer la CSP bloquante du site web
 - [x] Produire un rapport des médias orphelins et hérités
 - [x] Actualiser la documentation de l’état du projet
