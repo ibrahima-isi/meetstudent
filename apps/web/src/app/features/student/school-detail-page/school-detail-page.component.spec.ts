@@ -704,6 +704,46 @@ describe('SchoolDetailPageComponent', () => {
       expect(level?.querySelector('lucide-icon')).not.toBeNull();
     });
 
+    it('omits the annual fee when the programme has none', async () => {
+      await renderWith(mockSchool, [{ id: 1, name: 'Prog', duration: 3 }]);
+
+      expect(harness.routeNativeElement!.querySelector('[data-testid="programme-fee"]')).toBeNull();
+    });
+
+    it('shows the annual fee, with its icon, when the programme has one', async () => {
+      await renderWith(mockSchool, [{ id: 1, name: 'Prog', duration: 3, annualFee: 1500 }]);
+
+      const fee = harness.routeNativeElement!.querySelector('[data-testid="programme-fee"]');
+      expect(fee?.textContent?.trim()).toContain('1,500');
+      expect(fee?.textContent?.trim()).toContain('per year');
+      expect(fee?.querySelector('lucide-icon')).not.toBeNull();
+    });
+
+    it('shows a course description in the courses modal when present and omits it otherwise', async () => {
+      await renderWith(mockSchool, [
+        {
+          id: 1,
+          name: 'Prog',
+          duration: 3,
+          courses: [
+            { id: 10, name: 'Algorithmique', code: 'ALG', description: 'Structures de données et complexité.' },
+            { id: 11, name: 'Réseaux', code: 'RES' },
+          ],
+        },
+      ]);
+
+      const viewCoursesBtn = Array.from(harness.routeNativeElement!.querySelectorAll('button')).find((b) =>
+        b.textContent?.includes('View courses'),
+      );
+      expect(viewCoursesBtn).toBeTruthy();
+      viewCoursesBtn!.click();
+      harness.detectChanges();
+
+      const descriptions = harness.routeNativeElement!.querySelectorAll('[data-testid="course-description"]');
+      expect(descriptions.length).toBe(1);
+      expect(descriptions[0].textContent?.trim()).toBe('Structures de données et complexité.');
+    });
+
     it('links each programme to its public page, in the current language', async () => {
       await renderWith(mockSchool, [{ id: 42, name: 'Prog', duration: 3 }]);
 
