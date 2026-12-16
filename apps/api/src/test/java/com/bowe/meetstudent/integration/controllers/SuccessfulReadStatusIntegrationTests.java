@@ -96,6 +96,13 @@ class SuccessfulReadStatusIntegrationTests {
     }
 
     @Test
+    void missingEmailIsAFieldError() throws Exception {
+        mockMvc.perform(get("/api/v1/users/email").with(TestDataUtil.mockUser("ROLE_ADMIN")))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.email").isNotEmpty());
+    }
+
+    @Test
     void ownerCanReadProfileWithEncodedSpecialCharacters() throws Exception {
         var user = student("awa+%#?@example.com");
         mockMvc.perform(get(java.net.URI.create("/api/v1/users/email?email=AWA%2B%25%23%3F%40example.com"))

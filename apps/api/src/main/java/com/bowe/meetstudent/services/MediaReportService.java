@@ -1,8 +1,5 @@
 package com.bowe.meetstudent.services;
 
-import com.bowe.meetstudent.dto.MediaReportDTO;
-import com.bowe.meetstudent.dto.MediaReportDTO.Finding;
-import com.bowe.meetstudent.dto.MediaReportDTO.Issue;
 import com.bowe.meetstudent.entities.Media;
 import com.bowe.meetstudent.entities.enums.MediaVisibility;
 import com.bowe.meetstudent.exceptions.FieldValidationException;
@@ -21,11 +18,18 @@ import java.util.Set;
 @RequiredArgsConstructor
 public class MediaReportService {
 
+    public record Report(List<Finding> findings, String nextCursor) {}
+    public record Finding(Integer mediaId, String storageKey, List<Issue> issues) {}
+
+    public enum Issue {
+        MISSING_FILE, FILE_WITHOUT_ROW, INVALID_PUBLIC_EXTENSION, UNREFERENCED_IMAGE
+    }
+
     private final MediaRepository media;
     private final MediaStorage storage;
 
     // Budget the items inspected, including healthy ones. A page may be empty with more to inspect.
-    public MediaReportDTO inspect(int size, String cursor) throws MediaStorage.UnavailableException {
+    public Report inspect(int size, String cursor) throws MediaStorage.UnavailableException {
         if (size < 1 || size > 100) {
             throw new FieldValidationException("size", "size must be between 1 and 100");
         }
@@ -34,7 +38,7 @@ public class MediaReportService {
             var rows = media.findByIdGreaterThanOrderByIdAsc(afterId(cursor), PageRequest.ofSize(size));
             inspectRows(rows.getContent(), findings);
             if (rows.hasNext()) {
-                return new MediaReportDTO(findings, rows.getContent().getLast().getId().toString());
+                return new Report(findings, rows.getContent().getLast().getId().toString());
             }
             size -= rows.getNumberOfElements();
             cursor = "private/";
@@ -44,12 +48,12 @@ public class MediaReportService {
             var page = storage.listKeys(isPrivate ? "private/" : "public/", cursor, size);
             inspectKeys(page.keys(), findings);
             if (page.hasMore()) {
-                return new MediaReportDTO(findings, page.keys().getLast());
+                return new Report(findings, page.keys().getLast());
             }
             size -= page.keys().size();
             cursor = isPrivate ? "public/" : null;
         }
-        return new MediaReportDTO(findings, cursor);
+        return new Report(findings, cursor);
     }
 
     private int afterId(String cursor) {

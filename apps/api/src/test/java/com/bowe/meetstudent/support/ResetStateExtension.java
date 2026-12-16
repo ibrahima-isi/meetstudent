@@ -1,8 +1,8 @@
 package com.bowe.meetstudent.support;
 
-import com.bowe.meetstudent.controllers.CspReportController;
 import com.bowe.meetstudent.services.ContactRateLimiter;
 import com.bowe.meetstudent.services.CredentialAttemptLimiter;
+import com.bowe.meetstudent.services.CspReportRateLimiter;
 import com.bowe.meetstudent.services.ForumRateLimiter;
 import org.junit.jupiter.api.extension.AfterEachCallback;
 import org.junit.jupiter.api.extension.BeforeEachCallback;
@@ -30,7 +30,7 @@ import java.util.Map;
 public class ResetStateExtension implements BeforeEachCallback, AfterEachCallback {
 
     private static final List<Class<?>> LIMITERS =
-            List.of(CredentialAttemptLimiter.class, ForumRateLimiter.class, ContactRateLimiter.class, CspReportController.class);
+            List.of(CredentialAttemptLimiter.class, ForumRateLimiter.class, ContactRateLimiter.class, CspReportRateLimiter.class);
 
     @Override
     public void beforeEach(ExtensionContext context) throws Exception {

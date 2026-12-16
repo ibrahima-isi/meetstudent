@@ -133,13 +133,24 @@ public class UserController {
 
     @GetMapping(path = "/email")
     @Operation(summary = "Get a user by email, including addresses with a literal percent sign")
+    @ApiResponse(responseCode = "400", description = "Missing email address")
+    @ApiResponse(responseCode = "200", description = "Owner or administrator reads the profile")
+    @ApiResponse(responseCode = "403", description = "Non-admin requested another address, registered or not")
+    @ApiResponse(responseCode = "404", description = "Unknown address (administrators only)")
     public ResponseEntity<UserDTO> findByEmailQuery(
-            @AuthenticationPrincipal UserPrincipal principal, @RequestParam String email) {
+            @AuthenticationPrincipal UserPrincipal principal,
+            @Parameter(required = true) @RequestParam(defaultValue = "") String email) {
+        if (email.isBlank()) {
+            throw new FieldValidationException("email", "Email is required");
+        }
         return findByEmail(principal, email);
     }
 
     @GetMapping(path = "/email/{email}")
     @Operation(summary = "Get a user by email", description = "Retrieves user details using their unique email address.")
+    @ApiResponse(responseCode = "200", description = "Owner or administrator reads the profile")
+    @ApiResponse(responseCode = "403", description = "Non-admin requested another address, registered or not")
+    @ApiResponse(responseCode = "404", description = "Unknown address (administrators only)")
     public ResponseEntity<UserDTO> findByEmail(
             @AuthenticationPrincipal UserPrincipal principal,
             @Parameter(description = "Email of the user to retrieve") @PathVariable String email) {

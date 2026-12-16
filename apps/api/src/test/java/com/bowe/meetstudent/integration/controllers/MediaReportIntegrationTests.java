@@ -173,6 +173,13 @@ class MediaReportIntegrationTests {
     }
 
     @Test
+    void nonNumericPageSizeIsAFieldError() throws Exception {
+        mvc.perform(get(REPORT).with(TestDataUtil.mockUser("ROLE_ADMIN")).param("size", "abc"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.size").isNotEmpty());
+    }
+
+    @Test
     void rejectsOverflowingMediaIdsInsteadOfRestartingTheScan() throws Exception {
         mvc.perform(get(REPORT).with(TestDataUtil.mockUser("ROLE_ADMIN")).param("cursor", "4294967295"))
                 .andExpect(status().isBadRequest())

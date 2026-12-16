@@ -7,10 +7,15 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+
+import java.util.Map;
 
 @RestController
 @RequiredArgsConstructor
@@ -27,6 +32,11 @@ public class AdminMediaReportController {
     @ApiResponse(responseCode = "503", description = "Storage unavailable")
     public MediaReportDTO report(@RequestParam(defaultValue = "50") int size,
                                  @RequestParam(defaultValue = "") String cursor) throws MediaStorage.UnavailableException {
-        return reports.inspect(size, cursor);
+        return MediaReportDTO.of(reports.inspect(size, cursor));
+    }
+
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    ResponseEntity<Map<String, String>> invalidSize(MethodArgumentTypeMismatchException error) {
+        return ResponseEntity.badRequest().body(Map.of(error.getName(), "size must be an integer between 1 and 100"));
     }
 }
