@@ -6,12 +6,12 @@
 
 **Blocked by:** [p2-backlog/10](10-backoffice-tab-sync.md)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 Spec : [p2-backlog](../spec.md), « Implementation Decisions » (onglets). Limite connue laissée par #241, que ce ticket ferme.
 
-- [ ] Specs (web et back-office) : deux rafraîchissements simultanés → un seul appel réseau, les deux requêtes rejouées avec les nouveaux jetons
-- [ ] Sans `navigator.locks` : repli testé, aucun crash SSR
-- [ ] Parcours Playwright : deux onglets à jeton d'accès expiré rechargés ensemble → aucun des deux n'est déconnecté
+- [x] Specs (web et back-office) : deux rafraîchissements simultanés → un seul appel réseau, les deux requêtes rejouées avec les nouveaux jetons
+- [x] Sans `navigator.locks` : repli testé, aucun crash SSR
+- [x] Parcours Playwright : deux onglets à jeton d'accès expiré rechargés ensemble → aucun des deux n'est déconnecté
 
 ## Comments
