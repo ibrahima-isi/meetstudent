@@ -34,10 +34,11 @@ describe('TokenService', () => {
       return TestBed.inject(TokenService);
     }
 
-    for (const profile of ['{broken', '', 'null', '{}']) {
+    for (const profile of [null, '{broken', '', 'null', '{}', '{"id":1,"firstname":42}', '{"id":1,"lastname":[]}']) {
       it(`discards only the damaged session when auth_user is ${JSON.stringify(profile)}`, () => {
         localStorage.setItem('theme', 'dark');
-        localStorage.setItem('auth_user', profile);
+        if (profile === null) localStorage.removeItem('auth_user');
+        else localStorage.setItem('auth_user', profile);
         const restored = reload();
 
         expect(restored.isAuthenticated()).toBeFalse();
@@ -50,6 +51,13 @@ describe('TokenService', () => {
         expect(localStorage.getItem('theme')).toBe('dark');
       });
     }
+
+    it('keeps an older profile with only an id', () => {
+      localStorage.setItem('auth_user', '{"id":1}');
+      const restored = reload();
+      expect(restored.user()?.id).toBe(1);
+      expect(restored.token()).toBe('access-1');
+    });
 
     it('restores both tokens and a readable user', () => {
       const restored = reload();

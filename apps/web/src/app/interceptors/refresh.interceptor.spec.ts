@@ -72,6 +72,29 @@ describe('refreshInterceptor without Web Locks', () => {
     expect(localStorage.getItem('auth_token')).toBe('other-access');
   });
 
+  for (const status of [0, 503]) {
+    it(`offers manual retry without refreshing or repeating a failed upload (${status})`, () => {
+      const mediaUrl = `${environment.apiUrl}/media`;
+      http.post(mediaUrl, new FormData()).subscribe({ error: () => undefined });
+      const upload = backend.expectOne(mediaUrl);
+      if (status === 0) upload.error(new ProgressEvent('error'));
+      else upload.flush(null, { status, statusText: 'Unavailable' });
+
+      expect(tokens.interrupted()).toBeTrue();
+      expect(tokens.refreshToken()).toBe('old-refresh');
+      backend.expectNone(refreshUrl);
+      backend.expectNone(mediaUrl);
+    });
+  }
+
+  it('leaves public request failures and rejected files to their own forms', () => {
+    for (const [url, status] of [[`${environment.apiUrl}/contact`, 503], [`${environment.apiUrl}/media`, 400]] as const) {
+      http.post(url, new FormData()).subscribe({ error: () => undefined });
+      backend.expectOne(url).flush(null, { status, statusText: 'Failed' });
+    }
+    expect(tokens.interrupted()).toBeFalse();
+  });
+
   it('blocks an outgoing draft after another login, even before the storage event', () => {
     localStorage.setItem('auth_session_id', 'new-session');
     localStorage.setItem('auth_token', 'other-access');
@@ -323,6 +346,17 @@ describe('refreshInterceptor without Web Locks', () => {
         window.dispatchEvent(new StorageEvent('storage', { key: 'refresh_token', newValue: 'winner-refresh', storageArea: localStorage }));
       }
     }
+
+    it('adopts a concurrent rotation without replaying a write after a refresh outage', () => {
+      http.post('/api/draft', {}).subscribe({ error: () => undefined });
+      backend.expectOne('/api/draft').flush(null, { status: 401, statusText: 'Unauthorized' });
+      winnerStores(false);
+      backend.expectOne(refreshUrl).flush(null, { status: 503, statusText: 'Unavailable' });
+
+      expect(tokens.refreshToken()).toBe('winner-refresh');
+      expect(tokens.interrupted()).toBeTrue();
+      backend.expectNone('/api/draft');
+    });
 
     for (const deliverEvent of [false, true]) {
       it(`retries with the winner's tokens and neither logs out nor clears the session (storage event ${deliverEvent ? 'already' : 'not yet'} delivered)`, () => {

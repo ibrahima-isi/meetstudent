@@ -27,8 +27,10 @@ export class TokenService {
     const destroyRef = inject(DestroyRef);
     if (typeof window === 'undefined') return;
     try {
-      this.user.set(this.getStoredUser());
-      this.lastAccountId = this.user()?.id;
+      const profile = this.getStoredUser();
+      if (this.token() && !profile) this.clear();
+      this.user.set(profile);
+      this.lastAccountId = profile?.id;
     } catch {
       // At startup there is no trusted in-memory profile to fall back to.
       this.clear();
@@ -131,7 +133,9 @@ export class TokenService {
     const stored = localStorage.getItem(this.USER_KEY);
     if (stored === null) return null;
     const user: User | null = JSON.parse(stored);
-    if (!Number.isInteger(user?.id)) {
+    if (!Number.isInteger(user?.id) ||
+        (user?.firstname != null && typeof user.firstname !== 'string') ||
+        (user?.lastname != null && typeof user.lastname !== 'string')) {
       throw new Error('Invalid stored profile');
     }
     return user;

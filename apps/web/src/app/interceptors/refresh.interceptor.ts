@@ -2,7 +2,7 @@ import { HttpErrorResponse, HttpInterceptorFn, HttpRequest } from '@angular/comm
 import { isPlatformBrowser } from '@angular/common';
 import { Injector, PLATFORM_ID, inject } from '@angular/core';
 import { Router } from '@angular/router';
-import { EMPTY, catchError, filter, map, of, switchMap, throwError } from 'rxjs';
+import { EMPTY, catchError, filter, map, of, switchMap, tap, throwError } from 'rxjs';
 import { AuthService } from '@services/auth.service';
 import { LocaleService } from '@services/locale.service';
 import { TokenService } from '@services/token.service';
@@ -75,8 +75,12 @@ export const refreshInterceptor: HttpInterceptorFn = (req, next) => {
         catchError((refreshError: unknown) => {
           if (!active() || !tokens.syncFromStorage()) return throwError(() => refreshError);
           const winner = tokens.token();
-          if (winner && tokens.refreshToken() !== stored) return of(winner);
-          if (refreshError instanceof HttpErrorResponse && [400, 401, 403].includes(refreshError.status)) {
+          const refused = refreshError instanceof HttpErrorResponse && [400, 401, 403].includes(refreshError.status);
+          // A concurrent rotation recovers reads. An outage still requires a manual retry for writes.
+          if (winner && tokens.refreshToken() !== stored && (refused || ['GET', 'HEAD', 'OPTIONS'].includes(req.method))) {
+            return of(winner);
+          }
+          if (refused) {
             endSession(tokens, injector);
           } else {
             tokens.interrupted.set(true);
@@ -101,6 +105,16 @@ export const refreshInterceptor: HttpInterceptorFn = (req, next) => {
           );
         }),
       );
+    }),
+    // Observe both the original upload and a retry after a successful rotation.
+    tap({
+      error: (error: unknown) => {
+        if (req.method === 'POST' && req.url === `${environment.apiUrl}/media` &&
+            error instanceof HttpErrorResponse && (error.status === 0 || error.status >= 500) &&
+            active() && tokens.token()) {
+          tokens.interrupted.set(true);
+        }
+      },
     }),
     filter(active),
   );
