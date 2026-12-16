@@ -18,7 +18,9 @@ describe('simultaneous 401s in two tabs with Web Locks', () => {
       provideHttpClientTesting(),
     ], TestBed.inject(EnvironmentInjector));
     const first = tab();
-    first.get(TokenService).setTokens('expired', 'old-secret');
+    first.get(TokenService).startSession({
+      id: 1, firstname: 'Ada', lastname: 'Fall', email: 'ada@example.test', role: { name: 'ROLE_ADMIN' },
+    }, 'expired', 'old-secret');
     const tabs = [first, tab()];
     const servers = tabs.map(t => t.get(HttpTestingController));
     const results: string[] = [];
