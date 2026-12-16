@@ -3,7 +3,6 @@ import { pathToFileURL } from 'node:url';
 
 const repo = 'ibrahima-isi/meetstudent';
 const github = 'https://api.github.com/repos/' + repo;
-const jira = 'https://api.atlassian.com/ex/jira/d46d31a0-1ca6-42b7-9859-32122243405c/rest/api/3';
 const branchPattern = /^(?:feature|fix|refactor|chore|docs)\/(MS-[1-9]\d*)-[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const subjectPattern = /^(?:feat|fix|refactor|docs|test|chore|ci)(?:\([^()\r\n]+\))?!?: (.+)$/;
 
@@ -31,7 +30,6 @@ export function validate({ branch, base, title, messages }) {
 }
 
 async function json(request, url, authorization, body) {
-  const service = url.startsWith(jira) ? 'Jira' : 'GitHub';
   let response;
   try {
     response = await request(url, {
@@ -44,19 +42,9 @@ async function json(request, url, authorization, body) {
     if (response.ok) return await response.json();
   } catch {
     // Don't reflect response bodies, URLs or authorization headers into Actions logs.
-    throw new Error(service + ' request unavailable or invalid response.');
+    throw new Error('GitHub request unavailable or invalid response.');
   }
-  throw new Error(service + ' request failed (HTTP ' + response.status + ').');
-}
-
-async function verifyTicket(key, env, request) {
-  if (!env.JIRA_EMAIL || !env.JIRA_API_TOKEN) throw new Error('Missing Jira credentials.');
-  const auth = 'Basic ' + Buffer.from(env.JIRA_EMAIL + ':' + env.JIRA_API_TOKEN).toString('base64');
-  // An issue can be publicly readable. Verify the identity independently.
-  const user = await json(request, jira + '/myself', auth);
-  if (!user.accountId) throw new Error('Jira authentication required.');
-  const issue = await json(request, jira + '/issue/' + key + '?fields=project', auth);
-  if (issue.key !== key) throw new Error('Jira did not return the exact issue.');
+  throw new Error('GitHub request failed (HTTP ' + response.status + ').');
 }
 
 // REST verification alone also accepts personal signing keys. Only GitHub's
@@ -109,7 +97,7 @@ async function readMessages(get, pr, verifySync) {
   return messages;
 }
 
-// GitHub stores a status per (SHA, context), even for different PR numbers.
+// Require an unambiguous association between a PR and its head.
 async function openPulls(api) {
   // Validate the complete snapshot before using it, including on a failed PR lookup.
   const heads = new Map();
@@ -132,18 +120,6 @@ async function requireUniqueHead(api, number, sha) {
     if (otherNumber !== number && otherSha === sha) {
       throw new Error('Head shared by multiple PRs. Separate them and rerun.');
     }
-  }
-}
-
-// If the PR endpoint is unavailable, require positive evidence from the
-// independent list endpoint before changing a status shared by commit SHA.
-async function stillCurrent(get, api, number, sha) {
-  try {
-    const pr = await get();
-    return pr.number === number && pr.state === 'open' && pr.head?.sha === sha;
-  } catch {
-    const heads = await openPulls(api);
-    return heads.get(number) === sha;
   }
 }
 
@@ -186,8 +162,6 @@ async function confirmCurrent({ api, get }, pr) {
   if (latest.commits !== pr.commits) throw new Error('PR changed during validation. Run again.');
 }
 
-// A pull_request job reports its own conclusion even when the status API is
-// unavailable. It cannot publish jira / validate or access the Jira account.
 export async function checkMetadata({ event, env = process.env, request = fetch }) {
   const expected = event?.pull_request;
   if (expected?.number !== event?.number || !isSha(expected?.base?.sha)) {
@@ -200,43 +174,10 @@ export async function checkMetadata({ event, env = process.env, request = fetch 
   await confirmCurrent(client, pr);
 }
 
-export async function checkPull({ number, sha, env = process.env, request = fetch }) {
-  const client = githubClient(number, sha, env, request);
-  const { api, get, auth } = client;
-  // pull_request_target jobs run on main. Publish the required context on the PR head.
-  const publish = state => json(request, github + '/statuses/' + sha, auth, {
-    context: 'jira / validate', state,
-    target_url: 'https://github.com/' + repo + '/actions/runs/' + env.GITHUB_RUN_ID,
-  });
-
-  // A delayed event must not overwrite another PR's status on an old head.
-  let stale = false;
-  try {
-    const pr = await get();
-    stale = pr.state === 'closed' || (isSha(pr.head?.sha) && pr.head.sha !== sha);
-    if (stale) throw new Error('Stale or closed PR.');
-    if (pr.number !== number || pr.state !== 'open' || !isSha(pr.head?.sha)) {
-      throw new Error('Incomplete PR metadata.');
-    }
-    if (env.JIRA_PENDING_SHA !== sha) await publish('pending');
-    const key = await inspectPull(client, pr);
-    await verifyTicket(key, env, request);
-    await confirmCurrent(client, pr);
-    await publish('success');
-  } catch (error) {
-    if (!stale && await stillCurrent(get, api, number, sha)) await publish('failure');
-    throw error;
-  }
-}
-
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   try {
     const event = JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH, 'utf8'));
-    if (process.argv[2] === '--metadata') {
-      await checkMetadata({ event });
-    } else {
-      await checkPull({ number: event.number, sha: event.pull_request.head.sha });
-    }
+    await checkMetadata({ event });
   } catch (error) {
     console.error(error.message);
     process.exitCode = 1;
