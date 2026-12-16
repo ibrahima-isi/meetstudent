@@ -224,6 +224,9 @@ describe('Cherchez catalogue journeys', () => {
         expect(router.url.startsWith('/' + lang + '/' + resource + '?')).toBeTrue();
         expect(root().querySelector('input')?.value).toBe('École & été. 2');
         expect(root().querySelector('[aria-busy="true"]')).not.toBeNull();
+        if (resource === 'schools') {
+          http.expectOne((r) => r.url === '/api/v1/schools/cities').flush([]);
+        }
         const request = http.expectOne(r => r.url === '/api/v1/' + resource + '/name/' + encodeURIComponent('École & été. 2'));
         expect(request.request.params.get('page')).toBe('0');
         expect(request.request.params.get('size')).toBe('12');
@@ -243,6 +246,9 @@ describe('Cherchez catalogue journeys', () => {
     it(`${resource}: displays HTTP failure, retries the same search and shows an empty result`, async () => {
       await open('fr');
       await submit(resource, 'introuvable');
+      if (resource === 'schools') {
+        http.expectOne((r) => r.url === '/api/v1/schools/cities').flush([]);
+      }
       const url = '/api/v1/' + resource + '/name/introuvable';
       http.expectOne(r => r.url === url).flush({}, { status: 500, statusText: 'Unavailable' });
       await settle();
@@ -260,6 +266,9 @@ describe('Cherchez catalogue journeys', () => {
       await open('en');
       await submit(resource, '   ');
       expect(TestBed.inject(Router).url).toBe('/en/' + resource);
+      if (resource === 'schools') {
+        http.expectOne((r) => r.url === '/api/v1/schools/cities').flush([]);
+      }
       http.expectOne(r => r.url === '/api/v1/' + resource).flush(page([]));
       await settle();
     });

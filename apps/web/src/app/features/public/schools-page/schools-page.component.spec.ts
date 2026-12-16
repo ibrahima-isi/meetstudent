@@ -20,8 +20,9 @@ describe('SchoolsPageComponent', () => {
   let schoolServiceSpy: jasmine.SpyObj<SchoolService>;
 
   beforeEach(async () => {
-    schoolServiceSpy = jasmine.createSpyObj('SchoolService', ['getSchools']);
+    schoolServiceSpy = jasmine.createSpyObj('SchoolService', ['getSchools', 'getCatalogueCities']);
     schoolServiceSpy.getSchools.and.returnValue(of({ content: [] } as any));
+    schoolServiceSpy.getCatalogueCities.and.returnValue(of([]));
 
     await TestBed.configureTestingModule({
       imports: [SchoolsPageComponent],
@@ -64,8 +65,9 @@ describe('SchoolsPageComponent translations', () => {
   }
 
   beforeEach(() => {
-    const schoolService = jasmine.createSpyObj('SchoolService', ['getSchools']);
+    const schoolService = jasmine.createSpyObj('SchoolService', ['getSchools', 'getCatalogueCities']);
     schoolService.getSchools.and.returnValue(of({ content: [] }));
+    schoolService.getCatalogueCities.and.returnValue(of([]));
 
     TestBed.configureTestingModule({
       imports: [SchoolsPageComponent],
@@ -196,7 +198,7 @@ describe('SchoolsPageComponent data states', () => {
         provideHttpClientTesting(),
         provideRouter([]),
         provideTransloco(translocoOptions),
-        { provide: SchoolService, useValue: { getSchools } },
+        { provide: SchoolService, useValue: { getSchools, getCatalogueCities: () => of([]) } },
       ],
     });
     await firstValueFrom(TestBed.inject(LocaleService).use('en'));
@@ -301,7 +303,7 @@ describe('SchoolsPageComponent server search', () => {
         provideHttpClientTesting(),
         provideRouter([{ path: 'schools', component: SchoolsPageComponent }]),
         provideTransloco(translocoOptions),
-        { provide: SchoolService, useValue: { getSchools, searchSchoolsByName } },
+        { provide: SchoolService, useValue: { getSchools, searchSchoolsByName, getCatalogueCities: () => of([]) } },
       ],
     });
     await firstValueFrom(TestBed.inject(LocaleService).use('en'));
@@ -507,10 +509,10 @@ describe('SchoolsPageComponent server search', () => {
     await settle();
 
     const http = TestBed.inject(HttpTestingController);
+    http.expectOne((request) => request.url.endsWith('/schools/cities')).flush(['Dakar', 'Thiès']);
     http.expectOne((request) => request.url.endsWith('/schools/name/zenith'))
       .flush(page([school(1, 'Premier résultat')], 0, false, 25));
     (q('button[aria-controls="catalogue-filters"]') as HTMLButtonElement).click();
-    http.expectOne((request) => request.url.endsWith('/schools/cities')).flush(['Dakar', 'Thiès']);
     await settle();
 
     const optionText = (id: string) =>
@@ -550,6 +552,65 @@ describe('SchoolsPageComponent server search', () => {
     await settle();
     expect(text()).toContain('Autre école privée');
     expect(text()).toContain('14 établissements trouvés');
+    http.verify();
+  });
+
+  it('filters by status alone, restores untagged schools when cleared, and retries failed cities load', async () => {
+    TestBed.configureTestingModule({
+      providers: [
+        provideZonelessChangeDetection(),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideRouter([{ path: 'schools', component: SchoolsPageComponent }]),
+        provideTransloco(translocoOptions),
+      ],
+    });
+    await firstValueFrom(TestBed.inject(LocaleService).use('fr'));
+    harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl('/schools', SchoolsPageComponent);
+    await settle();
+
+    const http = TestBed.inject(HttpTestingController);
+    http.expectOne((request) => request.url.endsWith('/schools/cities')).flush({}, { status: 500, statusText: 'Unavailable' });
+    http.expectOne((request) => request.url.endsWith('/schools')).flush(page([school(1, 'Sans statut')], 0, true, 1));
+    await settle();
+
+    (q('button[aria-controls="catalogue-filters"]') as HTMLButtonElement).click();
+    await settle();
+    const retryOnOpen = http.expectOne((request) => request.url.endsWith('/schools/cities'));
+    retryOnOpen.flush({}, { status: 500, statusText: 'Unavailable' });
+    await settle();
+
+    expect(text()).toContain('Impossible de charger les villes.');
+    const retryBtn = Array.from(el().querySelectorAll('#catalogue-filters button')).find((b) =>
+      b.textContent?.includes('Réessayer'),
+    ) as HTMLButtonElement;
+    retryBtn.click();
+    await settle();
+    http.expectOne((request) => request.url.endsWith('/schools/cities')).flush(['Thiès', 'Dakar']);
+    await settle();
+    expect(text()).not.toContain('Impossible de charger les villes.');
+    expect(
+      Array.from(el().querySelectorAll('#catalogue-city option')).map((o) => o.textContent?.trim()),
+    ).toEqual(['Toutes les villes', 'Dakar', 'Thiès']);
+
+    pick('#catalogue-status', 'PUBLIC');
+    await settle();
+    const statusOnly = http.expectOne((request) => request.url.endsWith('/schools/search'));
+    expect(statusOnly.request.params.has('city')).toBeFalse();
+    expect(statusOnly.request.params.has('name')).toBeFalse();
+    expect(statusOnly.request.params.get('status')).toBe('PUBLIC');
+    statusOnly.flush(page([school(2, 'Université publique')], 0, true, 1));
+    await settle();
+    expect(text()).toContain('Université publique');
+
+    pick('#catalogue-status', '');
+    await settle();
+    const allSchools = http.expectOne((request) => request.url.endsWith('/schools'));
+    allSchools.flush(page([school(1, 'Sans statut'), school(2, 'Université publique')], 0, true, 2));
+    await settle();
+    expect(text()).toContain('Sans statut');
+    expect(text()).toContain('2 établissements trouvés');
     http.verify();
   });
 
@@ -703,7 +764,7 @@ describe('SchoolsPageComponent comparison selection', () => {
           { path: 'en/schools/compare', children: [] },
         ]),
         provideTransloco(translocoOptions),
-        { provide: SchoolService, useValue: { getSchools, searchSchoolsByName: getSchools } },
+        { provide: SchoolService, useValue: { getSchools, searchSchoolsByName: getSchools, getCatalogueCities: () => of([]) } },
       ],
     });
     await firstValueFrom(TestBed.inject(LocaleService).use('en'));

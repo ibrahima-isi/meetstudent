@@ -143,6 +143,7 @@ export class SchoolsPageComponent implements OnInit {
     // run, so it already carries the term and needs no debounce.
     this.applyUrlTerm(this.route.snapshot.queryParamMap.get('q'));
     this.selectedIds.set(parseIdList(this.route.snapshot.queryParamMap.get('compare'), COMPARE_MAX));
+    this.loadCities();
     // External navigation (hero deep link, Back) moves the term later on.
     this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
       this.applyUrlTerm(params.get('q'));
@@ -229,6 +230,7 @@ export class SchoolsPageComponent implements OnInit {
   }
 
   protected loadCities(): void {
+    if (this.loadingCities()) return;
     this.citiesLoadFailed.set(false);
     this.loadingCities.set(true);
     this.schoolService.getCatalogueCities().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
@@ -249,10 +251,7 @@ export class SchoolsPageComponent implements OnInit {
 
   private fetch({ term, city, status, sort }: ReturnType<typeof this.criteria>, page: number): Observable<Page<School>> {
     if (city || status) {
-      return this.schoolService.searchSchools(city, undefined, undefined, undefined, page, PAGE_SIZE, sort, {
-        name: term,
-        status,
-      });
+      return this.schoolService.searchSchools({ city, name: term, status, page, size: PAGE_SIZE, sort });
     }
     if (term) {
       return this.schoolService.searchSchoolsByName(term, page, PAGE_SIZE, sort);

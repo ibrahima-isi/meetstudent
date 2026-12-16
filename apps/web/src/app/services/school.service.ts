@@ -8,6 +8,18 @@ import { MediaService } from './media.service';
 
 export type CatalogueStatus = 'PUBLIC' | 'PRIVATE';
 
+export interface SchoolSearchOptions {
+  city?: string;
+  country?: string;
+  tag?: string;
+  program?: string;
+  name?: string;
+  status?: CatalogueStatus | '';
+  page?: number;
+  size?: number;
+  sort?: string;
+}
+
 @Injectable({
   providedIn: 'root'
 })
@@ -62,33 +74,47 @@ export class SchoolService {
     return this.http.get<string[]>(`${this.apiUrl}/cities`);
   }
 
+  searchSchools(options: SchoolSearchOptions): Observable<Page<School>>;
   searchSchools(
     city?: string,
+    country?: string,
+    tag?: string,
+    program?: string,
+    page?: number,
+    size?: number,
+    sort?: string,
+  ): Observable<Page<School>>;
+  searchSchools(
+    cityOrOptions?: string | SchoolSearchOptions,
     country?: string,
     tag?: string,
     program?: string,
     page: number = 0,
     size: number = 10,
     sort?: string,
-    filters?: { name?: string; status?: CatalogueStatus | '' },
   ): Observable<Page<School>> {
+    const opts: SchoolSearchOptions =
+      typeof cityOrOptions === 'object' && cityOrOptions !== null
+        ? cityOrOptions
+        : { city: cityOrOptions, country, tag, program, page, size, sort };
+
     let params = new HttpParams()
-      .set('page', page.toString())
-      .set('size', size.toString());
-    
-    if (city) params = params.set('city', city);
-    if (country) params = params.set('country', country);
-    if (tag) params = params.set('tag', tag);
-    if (program) params = params.set('program', program);
-    if (filters?.name) params = params.set('name', filters.name);
-    if (filters?.status) params = params.set('status', filters.status);
-    params = this.withSort(params, sort);
+      .set('page', (opts.page ?? 0).toString())
+      .set('size', (opts.size ?? 10).toString());
+
+    if (opts.city) params = params.set('city', opts.city);
+    if (opts.country) params = params.set('country', opts.country);
+    if (opts.tag) params = params.set('tag', opts.tag);
+    if (opts.program) params = params.set('program', opts.program);
+    if (opts.name) params = params.set('name', opts.name);
+    if (opts.status) params = params.set('status', opts.status);
+    params = this.withSort(params, opts.sort);
 
     return this.http.get<Page<School>>(`${this.apiUrl}/search`, { params }).pipe(
-      map(res => ({
+      map((res) => ({
         ...res,
-        content: res.content.map(school => this.mapSchoolFields(school))
-      }))
+        content: res.content.map((school) => this.mapSchoolFields(school)),
+      })),
     );
   }
 
