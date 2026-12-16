@@ -102,24 +102,28 @@ test('site • hors ligne les deux onglets perdent les accès et la fermeture re
   }
 });
 
-test('site • une panne pendant le dépôt conserve la session sans renvoi automatique du document', async ({ page }) => {
-  const diploma = await page.pdf();
-  await loginStudent(page);
-  await page.goto(site.url);
-  const before = await page.evaluate(() => localStorage.getItem('refresh_token'));
-  let uploads = 0;
-  await page.route('**/api/v1/media?category=*', route => {
-    uploads++;
-    return route.fulfill(refused);
+for (const step of ['dépôt', 'renouvellement']) {
+  test(`site • panne pendant le ${step} : session conservée sans renvoi automatique du document`, async ({ page }) => {
+    const diploma = await page.pdf();
+    await loginStudent(page);
+    await page.goto(site.url);
+    const before = await page.evaluate(() => localStorage.getItem('refresh_token'));
+    let uploads = 0;
+    await page.route('**/api/v1/media?category=*', route => {
+      uploads++;
+      return step === 'dépôt' ? route.fulfill({ status: 503, json: {} }) : route.fulfill(refused);
+    });
+    await page.route(refresh, route => route.abort('internetdisconnected'));
+    await page.locator(site.ready).setInputFiles({ name: 'prive.pdf', mimeType: 'application/pdf', buffer: diploma });
+    await expect(page.getByText(/Connexion interrompue/)).toBeVisible();
+    expect(await page.evaluate(value => localStorage.getItem('refresh_token') === value, before)).toBe(true);
+    const reloaded = page.waitForEvent('load');
+    await page.getByRole('alert').filter({ hasText: 'Connexion interrompue' }).getByRole('button', { name: 'Réessayer' }).click();
+    await reloaded;
+    await expect(page.locator(site.ready)).toBeAttached();
+    expect(uploads).toBe(1);
   });
-  await page.route(refresh, route => route.abort('internetdisconnected'));
-  await page.locator(site.ready).setInputFiles({ name: 'prive.pdf', mimeType: 'application/pdf', buffer: diploma });
-  await expect(page.getByText(/Connexion interrompue/)).toBeVisible();
-  expect(await page.evaluate(value => localStorage.getItem('refresh_token') === value, before)).toBe(true);
-  await page.getByRole('alert').filter({ hasText: 'Connexion interrompue' }).getByRole('button').click();
-  await expect(page.locator(site.ready)).toBeAttached();
-  expect(uploads).toBe(1);
-});
+}
 
 test('site • se reconnecter au même compte recharge les données sans renvoyer le dépôt', async ({ page }) => {
   const diploma = await page.pdf();
