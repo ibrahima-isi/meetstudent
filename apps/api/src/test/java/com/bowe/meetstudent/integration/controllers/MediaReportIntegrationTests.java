@@ -164,12 +164,90 @@ class MediaReportIntegrationTests {
         }
         assertThat(cursor).isNull();
         assertThat(ids).containsExactly(first.getId(), last.getId());
-        assertThat(keys).containsExactly("private/a.pdf", "private/b.pdf", "private/c.pdf", "public/extra.png");
+        assertThat(keys).containsExactlyInAnyOrder("private/a.pdf", "private/b.pdf", "private/c.pdf", "public/extra.png");
+        assertThat(keys.getLast()).isEqualTo("public/extra.png");
 
         mvc.perform(get(REPORT).with(TestDataUtil.mockUser("ROLE_ADMIN")).param("size", "101"))
                 .andExpect(status().isBadRequest());
         mvc.perform(get(REPORT).with(TestDataUtil.mockUser("ROLE_ADMIN")).param("cursor", "invalid"))
                 .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void deletionBetweenPagesDoesNotHideSubsequentOrphans() throws Exception {
+        var documents = new ArrayList<>(List.of("private/one.pdf", "private/two.pdf"));
+        for (var key : documents) {
+            file(key);
+        }
+        file("public/still-here.png");
+
+        var first = mvc.perform(get(REPORT).with(TestDataUtil.mockUser("ROLE_ADMIN")).param("size", "1"))
+                .andExpect(status().isOk()).andReturn();
+        var page = mapper.readTree(first.getResponse().getContentAsByteArray());
+        String seen = page.at("/content/0/storageKey").asText();
+        assertThat(documents.remove(seen)).isTrue();
+        Files.delete(root.resolve(documents.getFirst()));
+
+        String cursor = page.get("nextCursor").asText();
+        var remaining = new ArrayList<String>();
+        for (int i = 0; cursor != null && i < 3; i++) {
+            var next = mvc.perform(get(REPORT).with(TestDataUtil.mockUser("ROLE_ADMIN"))
+                            .param("size", "1").param("cursor", cursor))
+                    .andExpect(status().isOk()).andReturn();
+            page = mapper.readTree(next.getResponse().getContentAsByteArray());
+            for (var finding : page.get("content")) {
+                remaining.add(finding.get("storageKey").asText());
+            }
+            cursor = page.path("nextCursor").asText(null);
+        }
+        assertThat(cursor).isNull();
+        assertThat(remaining).containsExactly("public/still-here.png");
+    }
+
+    @Test
+    void diskScanBudgetsEveryEntryEvenIfItProducesNoFinding() throws Exception {
+        file("private/archive/year/extra.pdf");
+        file("public/avatars/healthy.png");
+        row("public/avatars/healthy.png", MediaCategory.USER_PHOTO);
+        file("public/.media-upload.tmp");
+        file("public/invalid\\key");
+        Files.createSymbolicLink(root.resolve("public/link"), root.resolve("private"));
+
+        String cursor = "private/";
+        var keys = new ArrayList<String>();
+        int pages = 0;
+        while (cursor != null && pages < 12) {
+            var result = mvc.perform(get(REPORT).with(TestDataUtil.mockUser("ROLE_ADMIN"))
+                            .param("size", "1").param("cursor", cursor))
+                    .andExpect(status().isOk()).andReturn();
+            var page = mapper.readTree(result.getResponse().getContentAsByteArray());
+            pages++;
+            if (pages <= 2) {
+                // Reaching the first file requires visiting archive and year on separate pages.
+                assertThat(page.get("content").size()).isZero();
+            }
+            for (var finding : page.get("content")) {
+                keys.add(finding.get("storageKey").asText());
+            }
+            cursor = page.path("nextCursor").asText(null);
+        }
+        assertThat(cursor).isNull();
+        assertThat(pages).isBetween(8, 10);
+        assertThat(keys).containsExactly("private/archive/year/extra.pdf");
+    }
+
+    @Test
+    void diskCursorCannotBeReplayedAfterTheInventoryCompletes() throws Exception {
+        file("public/extra.png");
+        var first = mvc.perform(get(REPORT).with(TestDataUtil.mockUser("ROLE_ADMIN")).param("size", "1"))
+                .andExpect(status().isOk()).andReturn();
+        String cursor = mapper.readTree(first.getResponse().getContentAsByteArray()).get("nextCursor").asText();
+        mvc.perform(get(REPORT).with(TestDataUtil.mockUser("ROLE_ADMIN")).param("cursor", cursor))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.nextCursor").doesNotExist());
+        mvc.perform(get(REPORT).with(TestDataUtil.mockUser("ROLE_ADMIN")).param("cursor", cursor))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.cursor").isNotEmpty());
     }
 
     @Test

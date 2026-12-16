@@ -32,8 +32,12 @@ public class RoleService {
     }
 
     public Optional<Role> findRoleByName(String name) {
-        String safeName = (name == null) ? "" : name;
-        return roleRepository.findByName(safeName);
+        if (name == null) {
+            return Optional.empty();
+        }
+        String plain = name.regionMatches(true, 0, "ROLE_", 0, 5) ? name.substring(5) : name;
+        return roleRepository.findFirstByNameIgnoreCaseOrderByIdAsc("ROLE_" + plain)
+                .or(() -> roleRepository.findFirstByNameIgnoreCaseOrderByIdAsc(plain));
     }
 
     public Role updateRole(Integer id, Role roleDetails) {

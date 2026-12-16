@@ -30,9 +30,10 @@ public class AdminMediaReportController {
     @ApiResponse(responseCode = "200", description = "Media requiring review")
     @ApiResponse(responseCode = "400", description = "Invalid cursor or size outside 1..100")
     @ApiResponse(responseCode = "503", description = "Storage unavailable")
-    public MediaReportDTO report(@RequestParam(defaultValue = "50") int size,
-                                 @RequestParam(defaultValue = "") String cursor) throws MediaStorage.UnavailableException {
-        return MediaReportDTO.of(reports.inspect(size, cursor));
+    public ResponseEntity<MediaReportDTO> report(
+            @RequestParam(defaultValue = "50") int size,
+            @RequestParam(defaultValue = "") String cursor) throws MediaStorage.UnavailableException {
+        return ResponseEntity.ok(MediaReportDTO.of(reports.inspect(size, cursor)));
     }
 
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)

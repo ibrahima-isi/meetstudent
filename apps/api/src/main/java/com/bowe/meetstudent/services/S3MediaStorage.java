@@ -75,7 +75,7 @@ public class S3MediaStorage implements MediaStorage {
         var page = execute("list", () -> client.listObjectsV2(request ->
                 request.bucket(bucket).prefix(prefix).startAfter(after).maxKeys(limit)));
         var keys = page.contents().stream().map(S3Object::key).toList();
-        return new KeyPage(keys, Boolean.TRUE.equals(page.isTruncated()));
+        return new KeyPage(keys, keys.size(), Boolean.TRUE.equals(page.isTruncated()) ? keys.getLast() : null);
     }
 
     private <T> T read(String operation, Supplier<T> request) throws IOException {

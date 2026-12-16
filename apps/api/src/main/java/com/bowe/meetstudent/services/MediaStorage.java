@@ -20,10 +20,10 @@ public interface MediaStorage {
     /** Deleting a missing object succeeds. */
     void delete(String key) throws IOException;
 
-    record KeyPage(List<String> keys, boolean hasMore) {}
+    record KeyPage(List<String> keys, int inspected, String nextCursor) {}
 
-    /** One page under the given media prefix, strictly after the last key visited. */
-    KeyPage listKeys(String prefix, String after, int limit) throws UnavailableException;
+    /** Start with the prefix, then pass back the backend cursor. Skipped entries also count toward limit. */
+    KeyPage listKeys(String prefix, String cursor, int limit) throws UnavailableException;
 
     static boolean isValidKey(String key) {
         if (key == null || !(key.startsWith("public/") || key.startsWith("private/"))) {

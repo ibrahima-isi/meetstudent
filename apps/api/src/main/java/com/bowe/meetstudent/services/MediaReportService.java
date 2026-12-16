@@ -47,10 +47,10 @@ public class MediaReportService {
             boolean isPrivate = cursor.startsWith("private/");
             var page = storage.listKeys(isPrivate ? "private/" : "public/", cursor, size);
             inspectKeys(page.keys(), findings);
-            if (page.hasMore()) {
-                return new Report(findings, page.keys().getLast());
+            if (page.nextCursor() != null) {
+                return new Report(findings, page.nextCursor());
             }
-            size -= page.keys().size();
+            size -= page.inspected();
             cursor = isPrivate ? "public/" : null;
         }
         return new Report(findings, cursor);

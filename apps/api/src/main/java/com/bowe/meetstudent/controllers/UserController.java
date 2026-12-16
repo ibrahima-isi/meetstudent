@@ -41,7 +41,6 @@ import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 
@@ -171,8 +170,7 @@ public class UserController {
     @ApiResponse(responseCode = "400", description = "Unknown role")
     public ResponseEntity<List<UserDTO>> findByRole(
             @Parameter(description = "Role name, case-insensitive (STUDENT or ROLE_STUDENT)") @PathVariable String role) {
-        String name = role.toUpperCase(Locale.ROOT);
-        Role requestedRole = roleService.findRoleByName(name.startsWith("ROLE_") ? name : "ROLE_" + name)
+        Role requestedRole = roleService.findRoleByName(role)
                 .orElseThrow(() -> new FieldValidationException("role", "Unknown role"));
         List<UserDTO> userDTOS = this.userService
                 .getUsersByRole(requestedRole)
