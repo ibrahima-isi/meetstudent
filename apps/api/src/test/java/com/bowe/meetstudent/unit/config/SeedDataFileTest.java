@@ -58,6 +58,7 @@ class SeedDataFileTest {
 
     @Test
     void programsFitTheSchemaAndAreUniquePerSchool() {
+        var allowedLevels = java.util.Set.of("BTS_DUT", "LICENCE", "MASTER", "DOCTORAT", "AUTRE");
         for (var s : data.schools()) {
             var seen = new HashSet<String>();
             for (var p : s.programs()) {
@@ -65,8 +66,23 @@ class SeedDataFileTest {
                         "program name too long/blank in " + s.name() + ": " + p.name());
                 assertTrue(seen.add(p.name().toLowerCase()), "duplicate program in " + s.name() + ": " + p.name());
                 assertTrue(p.duration() == null || (p.duration() >= 1 && p.duration() <= 10));
+                assertNotNull(p.level(), "level missing on " + p.name() + " in " + s.name());
+                assertTrue(allowedLevels.contains(p.level()), "invalid level " + p.level() + " on " + p.name());
+                assertNotNull(p.availableSeats(), "availableSeats missing on " + p.name() + " in " + s.name());
+                assertTrue(p.availableSeats() >= 0 && p.availableSeats() <= 100000,
+                        "availableSeats out of range on " + p.name());
+                assertNotNull(p.annualFee(), "annualFee missing on " + p.name() + " in " + s.name());
+                assertTrue(p.annualFee().signum() >= 0 && p.annualFee().scale() <= 2,
+                        "annualFee invalid on " + p.name());
+                assertTrue(p.description() == null || p.description().length() <= 1000,
+                        "program description too long on " + p.name());
+                assertFalse(p.courses().isEmpty(), "courses missing on " + p.name() + " in " + s.name());
+                var seenCourses = new HashSet<String>();
                 for (var c : p.courses()) {
-                    assertTrue(c.name() != null && c.name().length() <= 50, "course name: " + c.name());
+                    assertTrue(c.name() != null && !c.name().isBlank() && c.name().length() <= 50, "course name: " + c.name());
+                    assertTrue(seenCourses.add(c.name().toLowerCase()), "duplicate course in " + p.name() + ": " + c.name());
+                    assertTrue(c.description() == null || c.description().length() <= 1000,
+                            "course description too long on " + c.name());
                 }
             }
         }

@@ -192,6 +192,12 @@
                         <span>{{ t('schoolDetail.intake', { date: programme.startDate }) }}</span>
                       </div>
                     }
+                    @if (programme.annualFee != null) {
+                      <div data-testid="programme-fee" class="flex items-center gap-2">
+                        <lucide-icon [img]="Euro" class="w-4 h-4 text-indigo-500 dark:text-indigo-400"></lucide-icon>
+                        <span>{{ t('programDetail.feePerYear', { amount: fee(programme.annualFee) }) }}</span>
+                      </div>
+                    }
                   </div>
                   
                   <p class="text-muted-foreground mb-4 text-sm">{{ programme.description || t('common.noDescription') }}</p>
@@ -345,6 +351,9 @@
                       <p class="text-xs text-indigo-600 dark:text-indigo-400 font-bold tracking-wide uppercase">{{ course.code }}</p>
                     </div>
                   </div>
+                  @if (course.description) {
+                    <p data-testid="course-description" class="text-muted-foreground text-sm whitespace-pre-line break-words">{{ course.description }}</p>
+                  }
 
                   @if (canRateProgramAndCourse() && course.id !== undefined) {
                     <div data-testid="course-rating" class="mt-4 pt-4 border-t border-border">

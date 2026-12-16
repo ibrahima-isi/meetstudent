@@ -693,7 +693,8 @@
     "notProvided": "Not provided",
     "profileType": "Profile type",
     "roleStudent": "Student",
-    "roleExpert": "Expert / Teacher",
+    "roleAdmin": "Administrator",
+    "roleExpert": "Expert",
     "expertStatus": {
       "title": "Teacher account approval",
       "pending": "Awaiting approval",
@@ -734,13 +735,13 @@
       "pendingText": "We sent a link to {{ email }}. Your current address stays active until you open it.",
       "resendPending": "Resend the link",
       "cancelPending": "Cancel the change",
-      "unavailable": "Email delivery is not available right now, so the address cannot be changed.",
       "feedback": {
         "requested": "Link sent. Open it from your new inbox to confirm.",
         "sent": "Email sent.",
         "limited": "Too many attempts. Try again later.",
         "locked": "Too many attempts. Try again in {{ minutes }} min.",
         "failed": "Something went wrong. Please try again.",
+        "changeUnavailable": "Changing your email address is temporarily unavailable.",
         "unavailable": "Email delivery is not available right now.",
         "cancelled": "Change cancelled.",
         "alreadyVerified": "Your address is already confirmed."

@@ -11,7 +11,7 @@ import { ProfileUpdate, UserService } from '@services/user.service';
 import { MediaService } from '@services/media.service';
 import { WishlistService } from '@services/wishlist.service';
 import { User } from '@models/entities';
-import { ROLE_EXPERT, ROLE_STUDENT } from '@models/roles';
+import { ROLE_ADMIN, ROLE_EXPERT, ROLE_STUDENT } from '@models/roles';
 import { UserDocumentsComponent } from '../user-documents/user-documents.component';
 import { ProfileEmailSectionComponent } from './profile-email-section/profile-email-section.component';
 import { MeshBackgroundComponent } from '@shared/components/mesh-background/mesh-background.component';
@@ -82,6 +82,7 @@ export class ProfilePageComponent implements OnInit {
   });
 
   protected readonly isStudent = computed(() => this.profile().role?.name === ROLE_STUDENT);
+  protected readonly isAdmin = computed(() => this.profile().role?.name === ROLE_ADMIN);
   protected readonly isExpert = computed(() => this.profile().role?.name === ROLE_EXPERT);
 
   protected readonly fullName = computed(() => `${this.profile().firstname ?? ''} ${this.profile().lastname ?? ''}`.trim());

@@ -16,7 +16,14 @@
         {
           "name": "Licence en Informatique",
           "duration": 3,
-          "courses": [{ "name": "Algorithmique" }, { "name": "Bases de données" }],
+          "level": "LICENCE",
+          "availableSeats": 45,
+          "annualFee": 1200.50,
+          "description": "Formation en développement logiciel et systèmes.",
+          "courses": [
+            { "name": "Algorithmique", "description": "Structures de données et complexité." },
+            { "name": "Bases de données" }
+          ],
           "accreditations": [{ "code": "CAMES", "starts": 2020, "ends": 2025 }]
         },
         { "name": "Master en Réseaux", "duration": 2 }

@@ -9,7 +9,7 @@ import { TokenService } from '@services/token.service';
 import { UserService } from '@services/user.service';
 import { retryAfterMinutes } from '@shared/retry-after';
 
-type Feedback = 'requested' | 'sent' | 'limited' | 'locked' | 'failed' | 'unavailable' | 'cancelled' | 'alreadyVerified';
+type Feedback = 'requested' | 'sent' | 'limited' | 'locked' | 'failed' | 'changeUnavailable' | 'unavailable' | 'cancelled' | 'alreadyVerified';
 type Field = 'newEmail' | 'currentPassword';
 
 /**
@@ -55,9 +55,7 @@ type Field = 'newEmail' | 'currentPassword';
         </div>
       }
 
-      @if (emailEnabled() === false) {
-        <p class="text-muted-foreground">{{ t('profile.emailSection.unavailable') }}</p>
-      } @else if (emailEnabled()) {
+      @if (emailEnabled() !== null) {
         @if (!changing()) {
           <button type="button" (click)="startChange()" class="btn btn-secondary">{{ t('profile.emailSection.change') }}</button>
         } @else {
@@ -173,6 +171,10 @@ export class ProfileEmailSectionComponent {
   }
 
   protected startChange(): void {
+    if (!this.emailEnabled()) {
+      this.feedback.set('changeUnavailable');
+      return;
+    }
     this.feedback.set(null);
     this.changing.set(true);
   }
@@ -218,7 +220,7 @@ export class ProfileEmailSectionComponent {
           this.feedback.set('locked');
           return;
         }
-        this.feedback.set(status === 429 ? 'limited' : status === 503 ? 'unavailable' : 'failed');
+        this.feedback.set(status === 429 ? 'limited' : status === 503 ? 'changeUnavailable' : 'failed');
       },
     });
   }
