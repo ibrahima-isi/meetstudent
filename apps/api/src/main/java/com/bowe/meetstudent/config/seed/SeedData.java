@@ -2,6 +2,7 @@ package com.bowe.meetstudent.config.seed;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 /**
@@ -29,7 +30,9 @@ public record SeedData(List<TagSeed> tags, List<AccreditationSeed> accreditation
         }
     }
 
-    public record ProgramSeed(String name, Integer duration, List<CourseSeed> courses,
+    public record ProgramSeed(String name, Integer duration, String description,
+                              Integer availableSeats, BigDecimal annualFee, String level,
+                              List<CourseSeed> courses,
                               List<AccreditationLinkSeed> accreditations) {
         public ProgramSeed {
             courses = courses == null ? List.of() : courses;
@@ -37,7 +40,7 @@ public record SeedData(List<TagSeed> tags, List<AccreditationSeed> accreditation
         }
     }
 
-    public record CourseSeed(String name) {}
+    public record CourseSeed(String name, String description) {}
 
     public record AccreditationLinkSeed(String code, Integer starts, Integer ends) {}
 }

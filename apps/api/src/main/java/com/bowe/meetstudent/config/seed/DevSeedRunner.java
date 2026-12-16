@@ -115,7 +115,15 @@ public class DevSeedRunner implements ApplicationRunner {
         var program = school.getPrograms().stream()
                 .filter(p -> seed.name().equalsIgnoreCase(p.getName())).findFirst().orElse(null);
         if (program == null) {
-            program = Program.builder().name(seed.name()).duration(seed.duration()).courses(new ArrayList<>()).build();
+            program = Program.builder()
+                    .name(seed.name())
+                    .duration(seed.duration())
+                    .description(seed.description())
+                    .availableSeats(seed.availableSeats())
+                    .annualFee(seed.annualFee())
+                    .level(seed.level())
+                    .courses(new ArrayList<>())
+                    .build();
             school.addProgram(program);
         }
         if (program.getCourses() == null) {
@@ -124,7 +132,10 @@ public class DevSeedRunner implements ApplicationRunner {
         for (var courseSeed : seed.courses()) {
             var existing = program.getCourses();
             if (existing.stream().noneMatch(c -> courseSeed.name().equalsIgnoreCase(c.getName()))) {
-                program.addCourse(Course.builder().name(courseSeed.name()).build());
+                program.addCourse(Course.builder()
+                        .name(courseSeed.name())
+                        .description(courseSeed.description())
+                        .build());
             }
         }
     }
