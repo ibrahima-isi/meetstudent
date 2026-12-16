@@ -43,4 +43,7 @@ public class UpdateProfileRequest {
     private String currentPassword;
 
     private String qualification;
+
+    @Pattern(regexp = "^(?:[+]?[0-9]{7,15})?$", message = "Numéro de téléphone invalide")
+    private String phone;
 }

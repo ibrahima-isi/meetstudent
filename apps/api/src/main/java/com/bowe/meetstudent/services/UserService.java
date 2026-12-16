@@ -200,6 +200,9 @@ public class UserService {
             // through MediaController and owned via the media table, not through the user patch.
             if (updates.getFirstname() != null) existing.setFirstname(updates.getFirstname());
             if (updates.getLastname() != null) existing.setLastname(updates.getLastname());
+            if (updates.getPhone() != null) {
+                existing.setPhone(updates.getPhone().isEmpty() ? null : updates.getPhone());
+            }
             if (updates.getBirthday() != null) existing.setBirthday(updates.getBirthday());
             if (updates.getQualification() != null) existing.setQualification(checkedQualification(updates.getQualification()));
             if (allowRoleUpdate && updates.getRole() != null) applyAdminRole(existing, updates.getRole());

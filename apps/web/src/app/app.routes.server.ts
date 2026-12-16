@@ -22,6 +22,7 @@ import { RenderMode, ServerRoute } from '@angular/ssr';
  */
 export const serverRoutes: ServerRoute[] = [
   { path: ':lang/home', renderMode: RenderMode.Client },
+  { path: ':lang/settings', renderMode: RenderMode.Client },
   { path: ':lang/profile', renderMode: RenderMode.Client },
   { path: ':lang/schools/compare', renderMode: RenderMode.Server },
   { path: ':lang/programs/compare', renderMode: RenderMode.Server },

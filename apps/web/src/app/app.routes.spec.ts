@@ -216,7 +216,7 @@ describe('routes', () => {
       currentUser.set({ id: 3, firstname: 'Awa', lastname: 'Diop', email: 'a@b.sn', role: { name: 'ROLE_STUDENT' } });
     });
 
-    for (const url of ['/fr/home', '/fr/profile', '/fr/schools/1']) {
+    for (const url of ['/fr/home', '/fr/profile', '/fr/settings', '/fr/schools/1']) {
       it(`renders ${url} inside the shell, under the navbar`, async () => {
         await harness.navigateByUrl(url);
 
@@ -226,7 +226,7 @@ describe('routes', () => {
       });
     }
 
-    for (const url of ['/fr/home', '/fr/profile', '/fr/schools/1']) {
+    for (const url of ['/fr/home', '/fr/profile', '/fr/settings', '/fr/schools/1']) {
       it(`shows exactly one theme toggle on ${url}: the navbar one`, async () => {
         await harness.navigateByUrl(url);
 
@@ -234,6 +234,17 @@ describe('routes', () => {
         expect(navbar()?.querySelector('app-theme-toggle')).toBeTruthy();
       });
     }
+
+    it('opens the French settings form from the profile and keeps documents on the profile', async () => {
+      await harness.navigateByUrl('/fr/profile');
+      host().querySelector<HTMLButtonElement>('[data-testid="profile-info-card"] button')!.click();
+      await harness.fixture.whenStable();
+      harness.detectChanges();
+      expect(TestBed.inject(Router).url).toBe('/fr/settings#identity');
+      expect(host().querySelector('h1')?.textContent).toContain('Paramètres');
+      expect(host().querySelector('#profile-phone')).toBeTruthy();
+      expect(host().querySelector('app-user-documents')).toBeNull();
+    });
 
     it('sends an anonymous visitor to the login with the returnUrl of the guarded page', async () => {
       authenticated.set(false);

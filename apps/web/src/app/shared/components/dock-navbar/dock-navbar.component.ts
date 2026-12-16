@@ -160,6 +160,7 @@ import { nextDockVisible, SCROLL_DELTA_PX } from './dock-visibility';
             @if (accountOpen()) {
               <nav class="account-panel" id="account-menu" [attr.aria-label]="t('nav.account')">
                 <a class="item" [routerLink]="['/', lang(), 'profile']">{{ t('nav.profile') }}</a>
+                <a class="item" [routerLink]="['/', lang(), 'settings']">{{ t('nav.settings') }}</a>
                 <button type="button" class="item" (click)="logout()">{{ t('nav.logout') }}</button>
               </nav>
             }
@@ -210,6 +211,7 @@ import { nextDockVisible, SCROLL_DELTA_PX } from './dock-visibility';
           @if (signedIn()) {
             <a class="btn btn-primary btn-lg" [routerLink]="['/', lang(), 'home']">{{ t('nav.mySpace') }}</a>
             <a class="item" [routerLink]="['/', lang(), 'profile']">{{ t('nav.profile') }}</a>
+            <a class="item" [routerLink]="['/', lang(), 'settings']">{{ t('nav.settings') }}</a>
             <button type="button" class="btn btn-secondary btn-lg" (click)="logout()">{{ t('nav.logout') }}</button>
           } @else {
             <a class="btn btn-primary btn-lg" [routerLink]="['/', lang(), 'login']">{{ t('nav.login') }}</a>

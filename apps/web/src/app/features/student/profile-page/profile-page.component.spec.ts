@@ -33,9 +33,10 @@ describe('ProfilePageComponent translations', () => {
     return (fixture.nativeElement as HTMLElement).textContent ?? '';
   }
 
-  async function render(lang: 'fr' | 'en') {
+  async function render(lang: 'fr' | 'en', settings = false) {
     await firstValueFrom(TestBed.inject(LocaleService).use(lang));
     fixture = TestBed.createComponent(ProfilePageComponent);
+    if (settings) fixture.componentRef.setInput('settings', true);
     fixture.detectChanges();
     // The embedded documents panel asks for the user's media on init.
     const backend = TestBed.inject(HttpTestingController);
@@ -286,7 +287,10 @@ describe('ProfilePageComponent translations', () => {
 
     const email = (fixture.nativeElement as HTMLElement).querySelector('[data-testid="profile-email-card"]');
     expect(email).not.toBeNull();
-    expect(email!.querySelector('app-profile-email-section')).not.toBeNull();
+    expect(email!.querySelector('app-profile-email-section')).toBeNull();
+    const navigate = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
+    q('[data-testid="profile-info-card"] button')!.click();
+    expect(navigate).toHaveBeenCalledWith(['/', 'en', 'settings'], { fragment: 'identity' });
     expect((fixture.nativeElement as HTMLElement).querySelector('[data-testid="profile-info-card"] app-profile-email-section')).toBeNull();
   });
 
@@ -373,15 +377,61 @@ describe('ProfilePageComponent translations', () => {
 
     async function edit(role = 'ROLE_STUDENT'): Promise<void> {
       user.set({ id: 5, firstname: 'Awa', lastname: 'Diop', email: 'awa@example.com', role: { name: role } });
-      await render('en');
+      await render('en', true);
       http = TestBed.inject(HttpTestingController);
-      fixture.componentInstance.isEditing.set(true);
       await settle();
     }
 
     function save(): void {
       (fixture.nativeElement.querySelector('[data-testid="profile-save"]') as HTMLButtonElement).click();
     }
+
+    it('opens settings without student panels and validates the phone before saving', async () => {
+      await edit();
+      expect(q('h1')?.textContent).toContain('Settings');
+      expect(q('app-user-documents')).toBeNull();
+      expect(load).not.toHaveBeenCalled();
+      type('#profile-phone', 'invalid');
+      save();
+      http.expectNone(url);
+      type('#profile-phone', '+221 77 123 45 67');
+      save();
+      const request = http.expectOne(url);
+      expect(request.request.body.phone).toBe('+221771234567');
+      request.flush({ id: 5, phone: '+221771234567' });
+    });
+
+    it('requests the current password before deleting and clears the session only on success', async () => {
+      await edit();
+      const navigate = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
+      q('[data-testid="delete-account"]')!.click();
+      await settle();
+      http.expectNone(url);
+      type('#delete-password', 'current-password');
+      await settle();
+      q('[data-testid="confirm-delete"]')!.click();
+      const request = http.expectOne(url);
+      expect(request.request.method).toBe('DELETE');
+      expect(request.request.body).toEqual({ currentPassword: 'current-password' });
+      expect(clear).not.toHaveBeenCalled();
+      request.flush(null, { status: 204, statusText: 'No Content' });
+      expect(clear).toHaveBeenCalled();
+      expect(navigate).toHaveBeenCalledWith(['/', 'en', 'login']);
+    });
+
+    it('uploads a public profile photo separately from student documents', async () => {
+      await edit();
+      const input = field('input[type=file]');
+      const transfer = new DataTransfer();
+      transfer.items.add(new File(['image'], 'avatar.jpg', { type: 'image/jpeg' }));
+      input.files = transfer.files;
+      input.dispatchEvent(new Event('change'));
+      const request = http.expectOne(`${environment.apiUrl}/media?category=USER_PHOTO`);
+      expect(request.request.body.get('file').name).toBe('avatar.jpg');
+      request.flush({ publicUrl: '/uploads/public/avatar.jpg' });
+      await settle();
+      expect(q('[data-testid="profile-avatar"] img')?.getAttribute('src')).toContain('/uploads/public/avatar.jpg');
+    });
 
     it('PATCHes the edited fields to the API, without a password when it is left empty', async () => {
       await edit();

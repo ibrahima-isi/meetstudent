@@ -24,7 +24,7 @@ describe('server routes', () => {
   const modeOf = (path: string) => serverRoutes.find((r) => r.path === path)?.renderMode;
 
   it('finds the guarded screens it is checking', () => {
-    expect(guardedPaths(routes).sort()).toEqual([':lang/home', ':lang/profile', ':lang/schools/:id']);
+    expect(guardedPaths(routes).sort()).toEqual([':lang/home', ':lang/profile', ':lang/schools/:id', ':lang/settings']);
   });
 
   it('renders every guarded screen in the browser: the session lives in localStorage, which the server cannot see', () => {

@@ -39,6 +39,9 @@ public class UserDTO extends AbstractDTO {
     private String confirmedPassword;
     private Role role;
     private String qualification;
+
+    @ToString.Exclude
+    private String phone;
     private List<MediaDTO> diplomas;
     private List<MediaDTO> certificates;
     private MediaDTO presentationVideo;
