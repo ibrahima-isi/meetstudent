@@ -615,6 +615,7 @@ describe('DockNavbarComponent', () => {
       expect(avatar().getAttribute('aria-expanded')).toBe('true');
       expect(avatar().getAttribute('aria-controls')).toBe('account-menu');
       expect(menu()!.querySelector('a')!.getAttribute('href')).toBe('/fr/profile');
+      expect(menu()!.querySelector('a[href="/fr/settings"]')?.textContent?.trim()).toBe('Paramètres');
       expect(menu()!.querySelector('button')!.textContent).toContain('Se déconnecter');
     });
 
@@ -699,6 +700,7 @@ describe('DockNavbarComponent', () => {
 
       const panel = root().querySelector('#dock-menu') as HTMLElement;
       expect(panel.querySelector('a[href="/fr/profile"]')).toBeTruthy();
+      expect(panel.querySelector('a[href="/fr/settings"]')).toBeTruthy();
       expect(Array.from(panel.querySelectorAll('button')).some((b) => b.textContent!.includes('Se déconnecter'))).toBeTrue();
     });
 

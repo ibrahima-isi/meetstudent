@@ -53,6 +53,7 @@
     "backHome": "Back to home",
     "account": "Account",
     "profile": "Profile",
+    "settings": "Settings",
     "logout": "Log out"
   },
   "authPanel": {
@@ -76,6 +77,7 @@
     "forumThread": "Discussion",
     "program": "Programme",
     "profile": "My profile",
+    "settings": "Settings",
     "about": "About",
     "contact": "Contact",
     "notFound": "Page not found",
@@ -659,6 +661,21 @@
     "thanks": "Thanks, your rating was saved.",
     "expertBlocked": "Your teacher account cannot rate here: it is awaiting approval or was rejected. Check your status in your profile.",
     "error": "Your rating could not be saved. Please try again."
+  },
+  "settings": {
+    "photo": "Profile picture",
+    "photoHint": "This picture will be public. JPEG, PNG or WebP, up to 10 MB.",
+    "choosePhoto": "Choose a picture",
+    "photoError": "Could not save this picture. Check the file format and size.",
+    "phone": "Phone number (optional)",
+    "invalidPhone": "Enter 7 to 15 digits, including the country code if needed.",
+    "security": "Password and security",
+    "manageEmail": "Manage my email address",
+    "deletion": "Account deletion",
+    "delete": "Delete my account",
+    "warning": "This action is permanent. Your documents and wishlist will be deleted. Enter your password to confirm.",
+    "confirm": "Permanently delete account",
+    "deleteError": "Could not delete the account. Check your password and try again."
   },
   "profile": {
     "back": "Back",

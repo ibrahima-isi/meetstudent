@@ -128,7 +128,18 @@ export const routes: Routes = [
           },
           {
             path: 'profile',
+            data: { settings: false },
             title: 'pageTitle.profile',
+            canActivate: [authGuard],
+            loadComponent: () =>
+              import('./features/student/profile-page/profile-page.component').then(
+                (m) => m.ProfilePageComponent,
+              ),
+          },
+          {
+            path: 'settings',
+            data: { settings: true },
+            title: 'pageTitle.settings',
             canActivate: [authGuard],
             loadComponent: () =>
               import('./features/student/profile-page/profile-page.component').then(

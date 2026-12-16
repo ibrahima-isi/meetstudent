@@ -53,6 +53,7 @@
     "backHome": "Retour à l'accueil",
     "account": "Compte",
     "profile": "Profil",
+    "settings": "Paramètres",
     "logout": "Se déconnecter"
   },
   "authPanel": {
@@ -76,6 +77,7 @@
     "forumThread": "Discussion",
     "program": "Formation",
     "profile": "Mon profil",
+    "settings": "Paramètres",
     "about": "À propos",
     "contact": "Contact",
     "notFound": "Page introuvable",
@@ -659,6 +661,21 @@
     "thanks": "Merci, votre avis a été enregistré.",
     "expertBlocked": "Votre compte enseignant ne permet pas de noter ici : il est en attente de validation ou a été refusé. Consultez votre statut dans votre profil.",
     "error": "Votre avis n'a pas pu être enregistré. Veuillez réessayer."
+  },
+  "settings": {
+    "photo": "Photo de profil",
+    "photoHint": "Cette photo sera publique. JPEG, PNG ou WebP, 10 Mo maximum.",
+    "choosePhoto": "Choisir une photo",
+    "photoError": "Impossible d’enregistrer cette photo. Vérifiez le format et la taille du fichier.",
+    "phone": "Téléphone (facultatif)",
+    "invalidPhone": "Saisissez 7 à 15 chiffres, avec un indicatif si nécessaire.",
+    "security": "Mot de passe et sécurité",
+    "manageEmail": "Gérer mon adresse e-mail",
+    "deletion": "Suppression du compte",
+    "delete": "Supprimer mon compte",
+    "warning": "Cette action est définitive. Vos documents et vos favoris seront supprimés. Saisissez votre mot de passe pour confirmer.",
+    "confirm": "Supprimer définitivement",
+    "deleteError": "Suppression impossible. Vérifiez votre mot de passe et réessayez."
   },
   "profile": {
     "back": "Retour",

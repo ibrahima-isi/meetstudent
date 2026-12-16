@@ -312,6 +312,7 @@ public class UserController {
                 .email(request.getEmail())
                 .birthday(request.getBirthday())
                 .password(request.getPassword())
+                .phone(request.getPhone())
                 .qualification(request.getQualification())
                 .build();
     }
