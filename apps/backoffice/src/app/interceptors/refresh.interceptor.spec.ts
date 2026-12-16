@@ -46,6 +46,29 @@ describe('refreshInterceptor without Web Locks', () => {
     localStorage.clear();
   });
 
+  for (const status of [0, 503]) {
+    it(`offers manual retry without refreshing or repeating a failed upload (${status})`, () => {
+      const mediaUrl = `${api}/media`;
+      http.post(mediaUrl, new FormData()).subscribe({ error: () => undefined });
+      const upload = backend.expectOne(mediaUrl);
+      if (status === 0) upload.error(new ProgressEvent('error'));
+      else upload.flush(null, { status, statusText: 'Unavailable' });
+
+      expect(tokens.interrupted()).toBeTrue();
+      expect(tokens.refreshToken()).toBe('old-refresh');
+      backend.expectNone(refreshUrl);
+      backend.expectNone(mediaUrl);
+    });
+  }
+
+  it('leaves public request failures and rejected files to their own forms', () => {
+    for (const [url, status] of [[`${api}/contact`, 503], [`${api}/media`, 400]] as const) {
+      http.post(url, new FormData()).subscribe({ error: () => undefined });
+      backend.expectOne(url).flush(null, { status, statusText: 'Failed' });
+    }
+    expect(tokens.interrupted()).toBeFalse();
+  });
+
   it('blocks an outgoing draft after another login, even before the storage event', () => {
     localStorage.setItem('auth_session_id', 'new-session');
     localStorage.setItem('auth_token', 'other-access');
@@ -111,6 +134,18 @@ describe('refreshInterceptor without Web Locks', () => {
     const retry = backend.expectOne('/api/data');
     expect(retry.request.headers.get('Authorization')).toBe('Bearer winner');
     retry.flush({});
+  });
+
+  it('adopts a concurrent rotation without replaying a write after a refresh outage', () => {
+    http.post('/api/draft', {}).subscribe({ error: () => undefined });
+    backend.expectOne('/api/draft').flush(null, { status: 401, statusText: 'Unauthorized' });
+    localStorage.setItem('auth_token', 'winner');
+    localStorage.setItem('auth_refresh_token', 'winner-refresh');
+    backend.expectOne(refreshUrl).flush(null, { status: 503, statusText: 'Unavailable' });
+
+    expect(tokens.refreshToken()).toBe('winner-refresh');
+    expect(tokens.interrupted()).toBeTrue();
+    backend.expectNone('/api/draft');
   });
 
   it('offers a manual retry after a refresh outage, without resending an interrupted write', () => {
