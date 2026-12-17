@@ -19,6 +19,8 @@ from media_transfer import (
     _verify_api_against_storage,
     build_inventory,
     check_backup_independence,
+    check_eu_jurisdiction,
+    classify_s3_provider_identity,
     is_valid_key,
     main as media_transfer_main,
     parse_list_objects_v2_xml,
@@ -764,6 +766,79 @@ class MediaTransferSlice3QualificationTest(unittest.TestCase):
         self.assertFalse(rep_bad["ok"])
         rep_ok = qualify_bucket(ep, backup_config={"endpoint": "https://s3.fr-par.scw.cloud", "region": "fr-par"})
         self.assertTrue(rep_ok["ok"], rep_ok)
+
+    def test_provider_identity_and_eu_jurisdiction_reject_spoofed_domains(self):
+        # Legitimate provider endpoints classify cleanly by hostname suffix
+        self.assertEqual(
+            classify_s3_provider_identity("https://acct.eu.r2.cloudflarestorage.com"),
+            "cloudflare-r2",
+        )
+        self.assertEqual(
+            classify_s3_provider_identity("https://fsn1.your-objectstorage.com"),
+            "hetzner",
+        )
+        self.assertEqual(
+            classify_s3_provider_identity("https://s3.hetzner.cloud"),
+            "hetzner",
+        )
+        self.assertEqual(
+            classify_s3_provider_identity("https://s3.eu-west-1.amazonaws.com"),
+            "aws",
+        )
+        self.assertEqual(
+            classify_s3_provider_identity("https://s3.fr-par.scw.cloud"),
+            "scaleway",
+        )
+        self.assertEqual(
+            classify_s3_provider_identity("https://s3.gra.io.cloud.ovh.net"),
+            "ovh",
+        )
+
+        # Spoofed subdomains, sibling suffixes, path substrings, or userinfo must NOT match trusted providers
+        for spoofed in [
+            "https://amazonaws.com.evil.test",
+            "https://evil.test/r2.cloudflarestorage.com",
+            "https://r2.cloudflarestorage.com@evil.test",
+            "https://not-ovh.net",
+            "https://my-your-objectstorage.com",
+            "https://hetzner.evil.test",
+            "https://evil.test/scw.cloud",
+        ]:
+            self.assertTrue(
+                classify_s3_provider_identity(spoofed).startswith("custom:"),
+                f"Expected custom classification for spoofed endpoint {spoofed!r}",
+            )
+
+        # Malformed URLs must return a structured error rather than raising ValueError
+        malformed_res = check_backup_independence(
+            media_endpoint="https://acct.eu.r2.cloudflarestorage.com",
+            backup_endpoint="https://[::1",
+            backup_region="eu-west-1",
+        )
+        self.assertFalse(malformed_res["ok"])
+        self.assertTrue(malformed_res["errors"])
+
+        # Spoofed provider domains must not pass EU jurisdiction checks
+        for spoofed_ep, reg in [
+            ("https://amazonaws.com.evil.test", "eu-west-1"),
+            ("https://s3.cloud.ovh.net.evil.test", "gra"),
+            ("https://s3.scw.cloud.evil.test", "fr-par"),
+            ("https://r2.cloudflarestorage.com.evil.test", "auto"),
+            ("https://acct.eu.other.r2.cloudflarestorage.com", "auto"),
+            ("https://photographs.evil.test", "gra"),
+        ]:
+            ok, _ = check_eu_jurisdiction(spoofed_ep, reg)
+            self.assertFalse(ok, f"Expected EU rejection for spoofed endpoint {spoofed_ep!r} (region={reg!r})")
+
+        # Legitimate EU provider endpoints still pass
+        for valid_ep, reg in [
+            ("https://acct.eu.r2.cloudflarestorage.com", "auto"),
+            ("https://s3.eu-west-1.amazonaws.com", "eu-west-1"),
+            ("https://s3.fr-par.scw.cloud", "fr-par"),
+            ("https://s3.gra.io.cloud.ovh.net", "gra"),
+        ]:
+            ok, err = check_eu_jurisdiction(valid_ep, reg)
+            self.assertTrue(ok, f"Expected EU acceptance for {valid_ep!r} (region={reg!r}): {err}")
 
     def test_qualify_bucket_cli_uses_aws_regional_backup_without_r2_fallback_during_overlap(self):
         srv = _InMemoryS3Server("media-r2", path_style=True)
