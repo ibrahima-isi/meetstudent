@@ -46,6 +46,8 @@ interface Field {
   span: string;
 }
 
+type ControlName = Field['name'] | 'description';
+
 @Component({
   selector: 'app-school-form',
   imports: [ReactiveFormsModule, Alert],
@@ -74,6 +76,24 @@ interface Field {
             }
           </div>
         }
+        <div class="space-y-1 md:col-span-6">
+          <label for="description" class="text-sm font-medium text-foreground">Description</label>
+          <textarea
+            id="description"
+            rows="5"
+            formControlName="description"
+            [attr.aria-invalid]="errorOf('description') ? 'true' : null"
+            aria-describedby="description-hint"
+            class="field-input"
+          ></textarea>
+          <p id="description-hint" class="flex justify-between gap-3 text-xs text-muted-foreground" data-hint>
+            <span>Facultatif. Laisser vide efface la description.</span>
+            <span data-count="description">{{ form.controls.description.value.length }} / 2000</span>
+          </p>
+          @if (errorOf('description'); as message) {
+            <p class="text-xs text-destructive" data-error="description">{{ message }}</p>
+          }
+        </div>
       </div>
 
       <fieldset class="space-y-2">
@@ -168,6 +188,7 @@ export class SchoolForm implements OnInit, OnDestroy {
     location: ['', Validators.maxLength(255)],
     city: ['', Validators.maxLength(255)],
     country: ['', Validators.maxLength(255)],
+    description: ['', Validators.maxLength(2000)],
   });
 
   readonly saving = signal(false);
@@ -204,6 +225,7 @@ export class SchoolForm implements OnInit, OnDestroy {
         location: school.address?.location ?? '',
         city: school.address?.city ?? '',
         country: school.address?.country ?? '',
+        description: school.description ?? '',
       });
       this.selectedTagIds.set((school.tags ?? []).map((t) => t.id).filter((id): id is number => id !== undefined));
     }
@@ -254,7 +276,7 @@ export class SchoolForm implements OnInit, OnDestroy {
     this.slots[slot].set({ file, previewUrl: URL.createObjectURL(file), error: '', uploadedId: null });
   }
 
-  errorOf(name: Field['name']): string {
+  errorOf(name: ControlName): string {
     const control = this.form.controls[name];
     if (!control.touched || !control.errors) return '';
     const errors = control.errors;
@@ -310,6 +332,8 @@ export class SchoolForm implements OnInit, OnDestroy {
       ...(code ? { code } : {}),
       name: v.name.trim(),
       address: { location: v.location.trim(), city: v.city.trim(), country: v.country.trim() },
+      // Always sent: an empty string clears a previous description.
+      description: v.description.trim(),
       tags: this.knownTags()
         .filter((t) => t.id !== undefined && selected.includes(t.id))
         .map((t) => ({ id: t.id, name: t.name })),
