@@ -261,6 +261,52 @@ class SchoolControllerIntegrationTests {
     }
 
     @Test
+    void createStoresAStrippedDescriptionAndReturnsIt() throws Exception {
+        SchoolDTO body = TestDataUtil.createSchoolDto();
+        body.setDescription("  Une école de management.  ");
+
+        mockMvc.perform(MockMvcRequestBuilders.post("/api/v1/schools")
+                        .contentType(MediaType.APPLICATION_JSON).content(objectMapper.writeValueAsString(body))
+                        .with(TestDataUtil.mockUser("ROLE_ADMIN")))
+                .andExpect(MockMvcResultMatchers.status().isCreated())
+                .andExpect(MockMvcResultMatchers.jsonPath("$.description").value("Une école de management."));
+    }
+
+    @Test
+    void putKeepsTheDescriptionWhenAbsentAndClearsItWhenBlank() throws Exception {
+        SchoolDTO initial = TestDataUtil.createSchoolDto();
+        initial.setDescription("Texte initial");
+        School school = schoolService.save(schoolMapper.toEntity(initial));
+        String url = "/api/v1/schools/" + school.getId();
+
+        SchoolDTO withoutDescription = TestDataUtil.createSchoolDto();
+        mockMvc.perform(MockMvcRequestBuilders.put(url)
+                        .contentType(MediaType.APPLICATION_JSON).content(objectMapper.writeValueAsString(withoutDescription))
+                        .with(TestDataUtil.mockUser("ROLE_ADMIN")))
+                .andExpect(MockMvcResultMatchers.status().isOk())
+                .andExpect(MockMvcResultMatchers.jsonPath("$.description").value("Texte initial"));
+
+        SchoolDTO blank = TestDataUtil.createSchoolDto();
+        blank.setDescription("   ");
+        mockMvc.perform(MockMvcRequestBuilders.put(url)
+                        .contentType(MediaType.APPLICATION_JSON).content(objectMapper.writeValueAsString(blank))
+                        .with(TestDataUtil.mockUser("ROLE_ADMIN")))
+                .andExpect(MockMvcResultMatchers.status().isOk())
+                .andExpect(MockMvcResultMatchers.jsonPath("$.description").doesNotExist());
+    }
+
+    @Test
+    void createRejectsADescriptionOver2000Characters() throws Exception {
+        SchoolDTO body = TestDataUtil.createSchoolDto();
+        body.setDescription("a".repeat(2001));
+
+        mockMvc.perform(MockMvcRequestBuilders.post("/api/v1/schools")
+                        .contentType(MediaType.APPLICATION_JSON).content(objectMapper.writeValueAsString(body))
+                        .with(TestDataUtil.mockUser("ROLE_ADMIN")))
+                .andExpect(MockMvcResultMatchers.status().isBadRequest());
+    }
+
+    @Test
     void testThatGetAllSchoolsReturnsHttpStatus200() throws Exception {
         mockMvc.perform(
                 MockMvcRequestBuilders.get("/api/v1/schools")

@@ -21,6 +21,7 @@ export interface School {
   code?: string | null;
   name: string;
   address?: Address | null;
+  description?: string | null;
   logoMediaId?: number | null;
   coverMediaId?: number | null;
   logo?: SchoolMedia | null;
@@ -34,6 +35,8 @@ export interface SchoolInput {
   code?: string;
   name: string;
   address: { location: string; city: string; country: string };
+  /** Absent keeps the current description; an empty string clears it. */
+  description?: string;
   tags: Tag[];
   logoMediaId?: number;
   coverMediaId?: number;
