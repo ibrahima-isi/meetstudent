@@ -17,6 +17,7 @@ const existing: School = {
   code: 'ESS',
   name: 'Ecole Sup',
   address: { location: '1 rue A', city: 'Lyon', country: 'France' },
+  description: 'Une école de commerce.',
   tags: [{ id: 2, name: 'PRIVATE' }],
   logoMediaId: 3,
   logo: { id: 3, publicUrl: '/uploads/public/logo.png' },
@@ -86,6 +87,7 @@ describe('SchoolForm', () => {
     expect(q<HTMLInputElement>('#name')!.value).toBe('Ecole Sup');
     expect(q<HTMLInputElement>('#code')!.value).toBe('ESS');
     expect(q<HTMLInputElement>('#city')!.value).toBe('Lyon');
+    expect(q<HTMLTextAreaElement>('#description')!.value).toBe('Une école de commerce.');
     const checked = Array.from(el().querySelectorAll<HTMLInputElement>('input[data-tag]')).map((b) => b.checked);
     expect(checked).toEqual([false, true]);
   });
@@ -125,12 +127,27 @@ describe('SchoolForm', () => {
     for (const f of ['name', 'code', 'location', 'city', 'country']) expect(errorOf(f)).toBe('');
   });
 
+  it('limits the description to 2000 characters and shows the count', () => {
+    setup();
+    type('#name', 'X');
+    type('#description', 'd'.repeat(2001));
+    fixture.detectChanges();
+    expect(q('[data-count="description"]')!.textContent).toContain('2001 / 2000');
+    submit();
+    backend.expectNone(`${api}/schools`);
+    expect(errorOf('description')).toContain('2000 caractères');
+    type('#description', 'd'.repeat(2000));
+    fixture.detectChanges();
+    expect(errorOf('description')).toBe('');
+  });
+
   it('creates with the trimmed values and the checked tags, then emits saved', () => {
     setup();
     type('#name', '  Nouvelle École ');
     type('#code', 'NE');
     type('#city', 'Paris');
     type('#country', 'France');
+    type('#description', '  Une jeune école.  ');
     el().querySelectorAll<HTMLInputElement>('input[data-tag]')[0].click();
     submit();
 
@@ -140,6 +157,7 @@ describe('SchoolForm', () => {
       code: 'NE',
       name: 'Nouvelle École',
       address: { location: '', city: 'Paris', country: 'France' },
+      description: 'Une jeune école.',
       tags: [{ id: 1, name: 'PUBLIC' }],
     });
     req.flush({ id: 9, name: 'Nouvelle École' });
@@ -159,6 +177,7 @@ describe('SchoolForm', () => {
       code: 'ESS',
       name: officialName,
       address: { location: '1 rue A', city: 'Lyon', country: 'France' },
+      description: 'Une école de commerce.',
       tags: [
         { id: 1, name: 'PUBLIC' },
         { id: 2, name: 'PRIVATE' },
@@ -166,6 +185,15 @@ describe('SchoolForm', () => {
     });
     req.flush({ ...existing, name: officialName });
     expect(saved.length).toBe(1);
+  });
+
+  it('sends an empty description to clear the previous one on edit', () => {
+    setup(existing);
+    type('#description', '   ');
+    submit();
+    const req = backend.expectOne(`${api}/schools/7`);
+    expect(req.request.body.description).toBe('');
+    req.flush({ ...existing, description: null });
   });
 
   it('omits an empty code instead of sending a blank one', () => {

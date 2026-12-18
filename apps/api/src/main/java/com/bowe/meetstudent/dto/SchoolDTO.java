@@ -1,6 +1,8 @@
 package com.bowe.meetstudent.dto;
 
 import com.bowe.meetstudent.entities.embedded.Address;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
 import lombok.*;
 import lombok.experimental.SuperBuilder;
 
@@ -16,6 +18,10 @@ public class SchoolDTO extends BaseDTO {
 
     @jakarta.validation.Valid
     private Address address;
+
+    @Size(max = 2000, message = "description must be at most 2000 characters")
+    @Pattern(regexp = "[^\\p{Cc}&&[^\\t\\r\\n]]*", message = "description contains forbidden characters")
+    private String description;
     // input: ids of already-uploaded media
     private Integer logoMediaId;
     private Integer coverMediaId;

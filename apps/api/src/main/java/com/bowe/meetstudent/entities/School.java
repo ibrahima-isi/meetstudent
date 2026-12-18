@@ -21,6 +21,9 @@ public class School extends BaseEntity{
 
     private Date creation;
 
+    @Column(length = 2000)
+    private String description;
+
     @Embedded
     private Address address;
 
