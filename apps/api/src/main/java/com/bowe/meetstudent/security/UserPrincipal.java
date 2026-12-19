@@ -24,6 +24,8 @@ public class UserPrincipal implements UserDetails {
     /** The user's {@code passwordVersion} at authentication time (null = 0). */
     private final Integer passwordVersion;
 
+    private final String sessionId;
+
     @Override
     public boolean isAccountNonExpired() {
         return true;

@@ -16,6 +16,7 @@ import com.bowe.meetstudent.entities.Role;
 import com.bowe.meetstudent.entities.enums.ExpertStatus;
 import com.bowe.meetstudent.entities.enums.UserTokenPurpose;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.security.access.AccessDeniedException;
@@ -49,6 +50,8 @@ public class UserService {
     private final ProgramRateRepository programRateRepository;
     private final CourseRateRepository courseRateRepository;
     private final CredentialAttemptLimiter credentialAttemptLimiter;
+    private final AddressIssueLock registrationLock;
+    private final ObjectProvider<SocialProofService> socialProofs;
 
     public UserEntity saveUser(UserEntity userEntity, PasswordEncoder passwordEncoder ) {
         userEntity.setPassword(
@@ -59,6 +62,7 @@ public class UserService {
         return this.userRepository.save(userEntity);
     }
 
+    @Transactional
     public UserEntity registerPublic(UserEntity userEntity, String requestedRole, PasswordEncoder passwordEncoder) {
         String roleName = requestedRole == null ? DEFAULT_REGISTRATION_ROLE : requestedRole;
         if (!DEFAULT_REGISTRATION_ROLE.equals(roleName) && !EXPERT_ROLE.equals(roleName)) {
@@ -75,6 +79,13 @@ public class UserService {
         // A teacher starts pending: the Expert rights come only once an admin approves the account.
         userEntity.setExpertStatus(EXPERT_ROLE.equals(roleName)
                 ? ExpertStatus.PENDING : null);
+        registrationLock.acquire(userEntity.getEmail());
+        if (userRepository.existsByEmailIgnoreCase(userEntity.getEmail())) {
+            throw new FieldValidationException("email", "Cet email est déjà utilisé");
+        }
+        if (userEntity.getPassword() == null) {
+            return userRepository.save(userEntity);
+        }
         return saveUser(userEntity, passwordEncoder);
     }
 
@@ -141,9 +152,11 @@ public class UserService {
     }
 
     /** Wrong guesses are counted per user; too many lock the check for a while (429, {@link CredentialAttemptLimiter}). */
-    private boolean currentPasswordMatches(UserEntity user, String currentPassword, PasswordEncoder encoder) {
+    boolean currentPasswordMatches(UserEntity user, String currentPassword, PasswordEncoder encoder) {
         return credentialAttemptLimiter.matchesCurrentPassword(user.getId(),
-                () -> encoder.matches(currentPassword, user.getPassword()));
+                () -> user.getPassword() == null
+                        ? socialProofs.getObject().verifyReauthentication(user, currentPassword)
+                        : encoder.matches(currentPassword, user.getPassword()));
     }
 
     private void deleteAccountData(UserEntity user) {

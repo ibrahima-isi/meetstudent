@@ -2,6 +2,7 @@ package com.bowe.meetstudent.services;
 
 import com.bowe.meetstudent.entities.enums.UserTokenPurpose;
 import com.bowe.meetstudent.exceptions.FieldValidationException;
+import com.bowe.meetstudent.exceptions.InvalidActionTokenException;
 import com.bowe.meetstudent.exceptions.TooManyRequestsException;
 import com.bowe.meetstudent.mail.AccountEmailRequested;
 import com.bowe.meetstudent.mail.EmailSender;
@@ -57,6 +58,10 @@ public class PasswordResetService {
             return;
         }
         var user = users.get(0);
+        if (user.getPassword() == null && !user.isEmailVerified()) {
+            dummyWork();
+            return;
+        }
         try {
             var raw = userTokenService.issue(user, UserTokenPurpose.PASSWORD_RESET,
                     Duration.ofMinutes(properties.getTokens().getResetTtlMinutes()));
@@ -86,6 +91,12 @@ public class PasswordResetService {
         }
         var token = userTokenService.consume(rawToken, UserTokenPurpose.PASSWORD_RESET);
         var userId = token.getUser().getId();
+        if (token.getUser().getPassword() == null) {
+            if (!token.getUser().isEmailVerified()) {
+                throw new InvalidActionTokenException();
+            }
+            userRepository.suspendSocialLogins(userId);
+        }
         // Targeted writes (not save): flushing a whole loaded row could overwrite a concurrent profile update.
         userRepository.updatePasswordAndRevokeSessions(userId, passwordEncoder.encode(password));
         userTokenService.consumeOutstanding(userId, UserTokenPurpose.PASSWORD_RESET);

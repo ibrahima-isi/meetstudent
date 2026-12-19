@@ -65,6 +65,10 @@ public interface UserRepository extends JpaRepository<UserEntity, Integer> {
      */
     List<UserEntity> findAllByEmailIgnoreCaseOrderByIdAsc(String email);
 
+    @Modifying
+    @Query("update SocialIdentity i set i.suspended = true where i.user.id = :id")
+    void suspendSocialLogins(@Param("id") Integer id);
+
     /** Atomically changes the password and invalidates every credential bound to the previous version. */
     @Modifying
     @Query("update UserEntity u set u.password = :password, u.passwordVersion = u.passwordVersion + 1 where u.id = :id")
