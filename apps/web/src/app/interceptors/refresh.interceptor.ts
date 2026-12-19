@@ -48,7 +48,7 @@ function endSession(tokens: TokenService, injector: Injector): void {
   tokens.clear();
   const router = injector.get(Router);
   const locale = injector.get(LocaleService).active();
-  const onAuthScreen = /\/(login|register)(\?|$)/.test(router.url);
+  const onAuthScreen = /\/(login|register|auth\/callback\/[^/?#]+)([?#]|$)/.test(router.url);
   const commands = ['/', locale, 'login'];
   const queryParams = { reason: 'expired', ...(onAuthScreen ? {} : { returnUrl: router.url }) };
   const transition = { expired: router.serializeUrl(router.createUrlTree(commands, { queryParams })) };

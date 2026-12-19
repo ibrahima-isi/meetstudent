@@ -79,6 +79,9 @@ app.use(async (req, res, next) => {
   let response = await angularApp.handle(req, context);
   if (!response) return next();
 
+  if (/^\/(fr|en)\/auth\/callback\//.test(req.path)) {
+    res.set('Referrer-Policy', 'no-referrer');
+  }
   res.set('Cache-Control', 'no-store');
   res.set('Content-Security-Policy', [
     "default-src 'self'",

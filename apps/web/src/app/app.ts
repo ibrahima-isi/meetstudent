@@ -22,7 +22,7 @@ export class App {
         // and restore only an internal, localized page.
         const url = this.router.parseUrl(this.router.url);
         const target = url.queryParamMap.get('returnUrl') ?? this.router.url;
-        const safe = /^\/(fr|en)\/(?!login|register)/.test(target);
+        const safe = /^\/(fr|en)\/(?!login|register|auth\/callback\/)/.test(target);
         window.location.replace(safe ? target : this.homeUrl());
       } else if (transition === 'signed-out') {
         // Hide the page even when the lazy login chunk cannot load offline.

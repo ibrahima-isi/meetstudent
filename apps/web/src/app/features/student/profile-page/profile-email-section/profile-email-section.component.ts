@@ -1,3 +1,4 @@
+import { SocialAuthService } from '@services/social-auth.service';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -74,21 +75,25 @@ type Field = 'newEmail' | 'currentPassword';
                 <p class="mt-1 text-red-600 dark:text-red-400" role="alert" data-testid="email-error-newEmail">{{ message.key ? t(message.key) : message.text }}</p>
               }
             </div>
-            <div>
-              <label for="email-password" class="block text-foreground mb-2 font-medium">{{ t('profile.emailSection.currentPassword') }}</label>
-              <input
-                id="email-password"
-                type="password"
-                autocomplete="current-password"
-                formControlName="currentPassword"
-                data-testid="email-password"
-                class="field-input"
-              />
-              <p class="text-muted-foreground mt-1">{{ t('profile.emailSection.currentPasswordHint') }}</p>
-              @if (error('currentPassword'); as message) {
-                <p class="mt-1 text-red-600 dark:text-red-400" role="alert" data-testid="email-error-currentPassword">{{ message.key ? t(message.key) : message.text }}</p>
-              }
-            </div>
+            @if (!social.passwordless()) {
+              <div>
+                <label for="email-password" class="block text-foreground mb-2 font-medium">{{ t('profile.emailSection.currentPassword') }}</label>
+                <input
+                  id="email-password"
+                  type="password"
+                  autocomplete="current-password"
+                  formControlName="currentPassword"
+                  data-testid="email-password"
+                  class="field-input"
+                />
+                <p class="text-muted-foreground mt-1">{{ t('profile.emailSection.currentPasswordHint') }}</p>
+                @if (error('currentPassword'); as message) {
+                  <p class="mt-1 text-red-600 dark:text-red-400" role="alert" data-testid="email-error-currentPassword">{{ message.key ? t(message.key) : message.text }}</p>
+                }
+              </div>
+            } @else if (!social.verified()) {
+              <p>{{ t('auth.social.verify') }}</p>
+            }
             <div class="flex flex-wrap gap-2">
               <button type="submit" [disabled]="busy()" class="btn btn-primary">
                 {{ t(submitting() ? 'profile.emailSection.sending' : 'profile.emailSection.send') }}
@@ -122,6 +127,7 @@ export class ProfileEmailSectionComponent {
   protected readonly emailEnabled = signal<boolean | null>(null);
   protected readonly pending = signal<string | null>(null);
   protected readonly changing = signal(false);
+  protected readonly social = inject(SocialAuthService);
   protected readonly submitting = signal(false);
   protected readonly feedback = signal<Feedback | null>(null);
   /** The wait of a lock-out, in minutes, for the `locked` feedback. */
@@ -190,16 +196,19 @@ export class ProfileEmailSectionComponent {
     if (this.submitting() || id === undefined) {
       return;
     }
+    if (this.social.passwordless()) this.form.controls.currentPassword.disable();
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       return;
     }
 
     const { newEmail, currentPassword } = this.form.getRawValue();
+    const credential = this.social.passwordless() ? this.social.takeProof() : currentPassword;
+    if (!credential) return;
     this.feedback.set(null);
     this.serverErrors.set({});
     this.submitting.set(true);
-    this.users.requestEmailChange(id, newEmail.trim(), currentPassword, this.locale.active()).subscribe({
+    this.users.requestEmailChange(id, newEmail.trim(), credential, this.locale.active()).subscribe({
       next: () => {
         this.submitting.set(false);
         this.pending.set(newEmail.trim());

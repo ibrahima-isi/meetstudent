@@ -1,9 +1,11 @@
+import { SocialAccessComponent } from '../social/social-access.component';
+import { SocialAuthService } from '@services/social-auth.service';
 import { ChangeDetectionStrategy, Component, signal, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ActivatedRoute, Router } from '@angular/router';
-import { catchError, of, switchMap } from 'rxjs';
+import { defer, catchError, of, switchMap } from 'rxjs';
 import { LucideAngularModule, Mail, Lock, User as UserIcon, AlertCircle, UserPlus, GraduationCap, MapPin, Users, BookOpen } from 'lucide-angular';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { AuthService, RegisterPayload } from '../../../services/auth.service';
@@ -34,11 +36,13 @@ const API_FIELDS: Record<string, { step: 1 | 2; control: string }> = {
 
 @Component({
   selector: 'app-register-form',
-  imports: [CommonModule, ReactiveFormsModule, LucideAngularModule, TranslocoDirective],
+  imports: [SocialAccessComponent, CommonModule, ReactiveFormsModule, LucideAngularModule, TranslocoDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './register-form.component.html'
 })
 export class RegisterFormComponent {
+  protected readonly social = inject(SocialAuthService);
+  protected readonly registration = this.social.registration();
   private fb = inject(FormBuilder);
   private authService = inject(AuthService);
   private readonly router = inject(Router);
@@ -84,6 +88,15 @@ export class RegisterFormComponent {
       confirmPassword: ['', Validators.required],
       terms: [false, Validators.requiredTrue]
     });
+
+    if (this.registration) {
+      this.step1Form.patchValue({ email: this.registration.email ?? '' });
+      for (const name of ['password', 'confirmPassword']) {
+        const control = this.step2Form.controls[name];
+        control.removeValidators(Validators.required);
+        control.updateValueAndValidity();
+      }
+    }
 
     this.step1Form.get('specialty')?.valueChanges.subscribe(value => {
       this.handleSpecialtyChange(value || '');
@@ -195,6 +208,19 @@ export class RegisterFormComponent {
     }
   }
 
+  protected restart() {
+    this.social.registration.set(null);
+    this.goTo('login');
+  }
+
+  protected signInInstead() {
+    if (this.registration) {
+      this.social.link.set(this.registration);
+      this.social.registration.set(null);
+    }
+    this.goTo('login');
+  }
+
   /** Navigations stay in the language the visitor is reading. */
   protected goTo(...segments: (string | number)[]): void {
     void this.router.navigate(['/', this.locale.active(), ...segments]);
@@ -251,13 +277,14 @@ export class RegisterFormComponent {
       lang: this.locale.active()
     };
 
-    this.authService.register(userData).pipe(
+    const signup = this.registration ? defer(() => this.social.register(userData)) : this.authService.register(userData).pipe(
       // The account exists and its owner just typed the password: sign them in
       // rather than make them type it again on the login page.
       switchMap(() => this.authService.login(email, password).pipe(
         catchError(() => of(null)),
       )),
-    ).subscribe({
+    );
+    signup.subscribe({
       next: (user) => {
         this.isLoading.set(false);
         if (user) {
@@ -272,6 +299,11 @@ export class RegisterFormComponent {
       // Field messages from a 400 are shown under their fields; anything else
       // gets the front's own text, never the API's raw message.
       error: (err: unknown) => {
+        if (this.registration && err instanceof HttpErrorResponse && err.status === 409) {
+          this.isLoading.set(false);
+          this.signInInstead();
+          return;
+        }
         const fieldErrors = err instanceof HttpErrorResponse && err.status === 400 && this.applyFieldErrors(err.error);
         this.error.set(fieldErrors ? 'auth.register.fieldErrors' : 'auth.register.failed');
         this.isLoading.set(false);
