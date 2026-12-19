@@ -102,5 +102,27 @@ class DiskMediaStorageTest {
     @Test
     void loadRejectsPathTraversalKey() {
         assertThrows(IOException.class, () -> storage.open("private/../../etc/passwd"));
+        assertThrows(IOException.class, () -> storage.openRange("private/../../etc/passwd", 0, 4));
+        assertThrows(IOException.class, () -> storage.openRange("public/../../etc/passwd", 0, 4));
+    }
+
+    @Test
+    void openRangeStreamsRequestedSlice() throws IOException {
+        storage.write("public/sample.txt", "abcdef".getBytes(US_ASCII), "text/plain");
+
+        try (var input = storage.openRange("public/sample.txt", 2, 3)) {
+            assertArrayEquals("cde".getBytes(US_ASCII), input.readAllBytes());
+        }
+    }
+
+    @Test
+    void openAndOpenRangeRejectMediaRootReplacedWithASymlink() throws IOException {
+        var publicRoot = tempDir.resolve("uploads/public");
+        Files.createDirectories(publicRoot.getParent());
+        storage.write("private/secret.pdf", "secret".getBytes(US_ASCII), "application/pdf");
+        Files.createSymbolicLink(publicRoot, tempDir.resolve("storage/private"));
+
+        assertThrows(MediaStorage.MissingObjectException.class, () -> storage.open("public/secret.pdf"));
+        assertThrows(MediaStorage.MissingObjectException.class, () -> storage.openRange("public/secret.pdf", 0, 4));
     }
 }

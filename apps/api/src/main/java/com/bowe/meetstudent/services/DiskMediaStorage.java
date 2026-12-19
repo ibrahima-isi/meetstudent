@@ -262,14 +262,25 @@ public class DiskMediaStorage implements MediaStorage {
         if (!MediaStorage.isValidKey(key)) {
             throw new IOException("Invalid storage key");
         }
-        Path path = key.startsWith("public/") ? publicDir : privateDir;
+        Path root = key.startsWith("public/") ? publicDir : privateDir;
+        if (Files.isSymbolicLink(root)) {
+            throw new MissingObjectException();
+        }
+        Path path = root;
         for (String segment : key.substring(key.indexOf('/') + 1).split("/")) {
             path = path.resolve(segment);
             if (Files.isSymbolicLink(path)) {
                 throw new MissingObjectException();
             }
         }
-        return path;
+        Path normalized = path.toAbsolutePath().normalize();
+        if (!normalized.startsWith(root)) {
+            throw new IOException("Invalid storage key");
+        }
+        if (normalized.equals(root)) {
+            throw new IOException("Invalid storage key");
+        }
+        return normalized;
     }
 
     private static class RangeInputStream extends InputStream {
