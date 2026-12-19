@@ -1473,6 +1473,17 @@ def _host_matches_domain(host: str, domain: str) -> bool:
     return normalized_host == normalized_domain or normalized_host.endswith("." + normalized_domain)
 
 
+def _has_embedded_provider_domain(host: str) -> bool:
+    """Reject provider names followed by extra DNS labels before applying custom region rules."""
+    labels = host.split(".")
+    for domain in ("amazonaws.com", "r2.cloudflarestorage.com", "scw.cloud", "ovh.net", "your-objectstorage.com"):
+        parts = domain.split(".")
+        for start in range(len(labels) - len(parts)):
+            if labels[start:start + len(parts)] == parts:
+                return True
+    return False
+
+
 def _is_hetzner_host(host: str) -> bool:
     if _host_matches_domain(host, "your-objectstorage.com"):
         return True
@@ -1517,6 +1528,8 @@ def check_eu_jurisdiction(endpoint: str = "", region: str = "", label: str = "ba
         except ValueError:
             return False, f"{label} ({raw_ep}) must be a valid http(s) URL without credentials, query, or fragment"
         host = (parsed.hostname or "").rstrip(".").lower()
+        if _has_embedded_provider_domain(host):
+            return False, f"{label} ({raw_ep}) has extra DNS labels after a provider domain"
         if _is_hetzner_host(host):
             return False, f"{label} ({raw_ep}) uses Hetzner (same provider as the VPS); backup storage must use an independent provider"
 
