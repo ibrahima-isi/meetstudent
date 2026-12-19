@@ -35,7 +35,15 @@ public class SchoolService {
     private final ProgramRepository programRepository;
     private final EntityImageValidator imageValidator;
 
+    /** Blank means "no description" (stored null); otherwise the text is stripped. */
+    private static String normalizeDescription(String description) {
+        if (description == null) return null;
+        var stripped = description.strip();
+        return stripped.isEmpty() ? null : stripped;
+    }
+
     public School save(School school) {
+        school.setDescription(normalizeDescription(school.getDescription()));
         requireExistingTags(school);
         imageValidator.requireSchoolTree(school);
         return this.schoolRepository.save(school);
@@ -216,6 +224,8 @@ public class SchoolService {
             if (updates.getName() != null) existing.setName(updates.getName());
             if (updates.getCode() != null) existing.setCode(updates.getCode());
             if (updates.getCreation() != null) existing.setCreation(updates.getCreation());
+            // Absent keeps the text; an empty string clears it.
+            if (updates.getDescription() != null) existing.setDescription(normalizeDescription(updates.getDescription()));
             if (updates.getAddress() != null) existing.setAddress(updates.getAddress());
             if (updates.getLogoMediaId() != null) existing.setLogoMediaId(updates.getLogoMediaId());
             if (updates.getCoverMediaId() != null) existing.setCoverMediaId(updates.getCoverMediaId());
