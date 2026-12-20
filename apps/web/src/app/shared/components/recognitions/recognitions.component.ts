@@ -1,11 +1,18 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, linkedSignal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { TranslocoDirective } from '@jsverse/transloco';
-import { Subject, catchError, combineLatest, of, startWith, switchMap } from 'rxjs';
+import { Subject, catchError, exhaustMap, of, scan, startWith, switchMap } from 'rxjs';
 import { LocaleService } from '@services/locale.service';
-import { RecognitionService, RecognitionTarget } from '@services/recognition.service';
+import { Recognition, RecognitionService, RecognitionTarget } from '@services/recognition.service';
 import { ErrorStateComponent } from '@shared/components/error-state/error-state.component';
+
+interface DecisionList {
+  items: Recognition[];
+  nextPage: number;
+  more: boolean;
+  status: 'loading' | 'error' | 'ready';
+}
 
 @Component({
   selector: 'app-recognitions',
@@ -32,18 +39,29 @@ export class RecognitionsComponent {
 
   private readonly service = inject(RecognitionService);
   protected readonly locale = inject(LocaleService);
-  protected readonly retry = new Subject<void>();
+  protected readonly loadPage = new Subject<number>();
   private readonly request = computed(() => ({ target: this.target(), id: this.entityId() }));
 
-  protected readonly previewSize = 3;
-  protected readonly expanded = linkedSignal({ source: this.request, computation: () => false });
-
   protected readonly records = toSignal(
-    combineLatest([toObservable(this.request), this.retry.pipe(startWith(undefined))]).pipe(
-      switchMap(([{ target, id }]) =>
-        this.service.list(target, id).pipe(
-          startWith('loading' as const),
-          catchError(() => of('error' as const)),
+    toObservable(this.request).pipe(
+      switchMap(({ target, id }) =>
+        this.loadPage.pipe(
+          startWith(0),
+          exhaustMap(page =>
+            this.service.list(target, id, page).pipe(
+              startWith('loading' as const),
+              catchError(() => of('error' as const)),
+            ),
+          ),
+          scan((state: DecisionList, result): DecisionList => {
+            if (typeof result === 'string') return { ...state, status: result };
+            return {
+              items: [...state.items, ...result.content],
+              nextPage: result.number + 1,
+              more: result.number + 1 < result.totalPages,
+              status: 'ready',
+            };
+          }, { items: [], nextPage: 0, more: false, status: 'loading' } satisfies DecisionList),
         ),
       ),
     ),

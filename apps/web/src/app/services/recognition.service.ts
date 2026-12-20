@@ -1,5 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
+import { Page } from '@models/entities';
 import { environment } from '../../environments/environment';
 
 export type RecognitionTarget = 'schools' | 'programs';
@@ -7,7 +8,7 @@ export type RecognitionTarget = 'schools' | 'programs';
 /** Decision years are as precise as the source allows. Year ranges do not establish current validity. */
 export interface Recognition {
   authority: 'MESRI' | 'ANAQ-Sup' | 'CAMES';
-  kind: 'APPROVAL' | 'PROVISIONAL_APPROVAL' | 'EXTENSION' | 'AUTHORIZATION' | 'ACCREDITATION' | 'RECOGNITION';
+  kind: 'APPROVAL' | 'PROVISIONAL_APPROVAL' | 'EXTENSION' | 'AUTHORIZATION' | 'ACCREDITATION' | 'REFUSAL' | 'RECOGNITION';
   reference: string;
   sourceUrl: string;
   startsAt: number | null;
@@ -21,7 +22,9 @@ export interface Recognition {
 export class RecognitionService {
   private readonly http = inject(HttpClient);
 
-  list(target: RecognitionTarget, id: number) {
-    return this.http.get<Recognition[]>(`${environment.apiUrl}/${target}/${id}/recognitions`);
+  list(target: RecognitionTarget, id: number, page: number) {
+    return this.http.get<Page<Recognition>>(`${environment.apiUrl}/${target}/${id}/recognitions`, {
+      params: { page, size: 3 },
+    });
   }
 }

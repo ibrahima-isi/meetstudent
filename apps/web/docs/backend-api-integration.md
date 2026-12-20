@@ -131,8 +131,8 @@ The contract is **asymmetric**: you *write* an id, you *read* an object.
 - School and programme details can include `catalogueSourceUrl`. The web displays this listing source separately from the official decisions. Neither establishes that admissions are open.
 - `GET /api/v1/schools/{id}/recognitions` returns institutional acts and programme decisions. The school page links each programme decision to the programme identified by `programId` and `programName`.
 - `GET /api/v1/programs/{id}/recognitions` returns only decisions covering that programme. A school's approval does not imply that all its programmes are accredited.
-- The shared panel shows the authority, decision type, source reference, original scope and years. ANAQ-Sup and CAMES expiry years are estimates. An unknown end year does not imply continuing validity.
-- Empty arrays hide the panel. A failed request can be retried independently of the page.
+- The shared panel shows the authority, decision type, source reference, original scope and years. Only documented expiry years appear. An unknown end year does not imply continuing validity.
+- Both endpoints return a fixed-order Spring Page. The panel requests `?page=0&size=3`, hides an empty result and appends subsequent pages on demand. A retry requests only the failed page.
 
 ### MediaDTO shape
 

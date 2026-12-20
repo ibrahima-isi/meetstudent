@@ -16,12 +16,8 @@
       <p class="mt-2 text-muted-foreground">{{ t('recognitions.admissions') }}</p>
     </aside>
   }
-  @let items = records();
-  @if (items === 'error') {
-    <app-error-state [message]="t('recognitions.loadError')" (retry)="retry.next()" />
-  } @else if (items === 'loading') {
-    <p role="status" class="text-sm text-muted-foreground">{{ t('recognitions.loading') }}</p>
-  } @else if (items && items.length) {
+  @let list = records();
+  @if (list && list.items.length) {
     <section class="bg-card rounded-xl border border-border shadow-sm p-6 mb-6 text-foreground">
       <h2 class="text-xl font-bold">{{ t('recognitions.title') }}</h2>
       <p class="mt-1 mb-3 text-sm text-muted-foreground">
@@ -31,8 +27,8 @@
         }
       </p>
       <ul class="divide-y divide-border text-sm [overflow-wrap:anywhere]">
-        @for (item of items; track item) {
-          <li [hidden]="$index >= previewSize && !expanded()" class="py-4 last:pb-0">
+        @for (item of list.items; track item) {
+          <li class="py-4 last:pb-0">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <h3 class="font-semibold">
                 {{ t('recognitions.kinds.' + item.kind) }} · {{ item.authority }}
@@ -59,7 +55,7 @@
               @if (item.endsAt == null) {
                 {{ t('recognitions.unknownEnd') }}
               } @else {
-                {{ t(item.authority === 'MESRI' ? 'recognitions.ends' : 'recognitions.estimatedEnd', { year: item.endsAt }) }}
+                {{ t('recognitions.ends', { year: item.endsAt }) }}
               }
             </p>
             @if (item.scope && item.scope !== item.programName) {
@@ -71,16 +67,20 @@
           </li>
         }
       </ul>
-      @if (items.length > previewSize) {
+      @if (list.more && list.status === 'ready') {
         <button
           type="button"
-          [attr.aria-expanded]="expanded()"
-          (click)="expanded.set(!expanded())"
+          (click)="loadPage.next(list.nextPage)"
           class="mt-3 cursor-pointer font-semibold text-sm text-indigo-700 dark:text-indigo-300 hover:underline"
         >
-          {{ expanded() ? t('recognitions.less') : t('recognitions.all', { count: items.length }) }}
+          {{ t('recognitions.more') }}
         </button>
       }
     </section>
+  }
+  @if (list && list.status === 'error') {
+    <app-error-state [message]="t('recognitions.loadError')" (retry)="loadPage.next(list.nextPage)" />
+  } @else if (list?.status === 'loading') {
+    <p role="status" class="text-sm text-muted-foreground">{{ t('recognitions.loading') }}</p>
   }
 </ng-container>

@@ -25,7 +25,15 @@ test('school and programme pages display the official decisions and their source
 
   const programPage = await page.goto(web + '/en/programs/' + program.id);
   expect(programPage?.status()).toBe(200);
-  await expect(recognitions.getByRole('heading', { name: /CAMES/ }).first()).toBeVisible();
-  await expect(recognitions.getByText(/Estimated expiry in 2030/).first()).toBeVisible();
+  await expect(recognitions.getByRole('heading', { name: 'Official records' })).toBeVisible();
+  const decision = recognitions.getByRole('listitem').filter({ hasText: '4211' });
+  const more = recognitions.getByRole('button', { name: 'Show more records' });
+  while (!(await decision.count()) && await more.isVisible()) {
+    const count = await recognitions.getByRole('listitem').count();
+    await more.click();
+    await expect(recognitions.getByRole('listitem')).not.toHaveCount(count);
+  }
+  await expect(decision.getByRole('heading', { name: /CAMES/ })).toBeVisible();
+  await expect(decision.getByText('Expiry not specified', { exact: false })).toBeVisible();
   await expect(recognitions.getByRole('link', { name: /4211/ })).toHaveAttribute('href', /^https:\/\/www\.lecames\.org\//);
 });
