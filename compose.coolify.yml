@@ -5,7 +5,7 @@
 # Differences with compose.prod.yml, and only these:
 #   - No traefik service and no `ports:`: Coolify's own Traefik is the proxy.
 #   - Images come from GHCR (built by the CI), never built on the VPS.
-#     IMAGE_TAG=latest by default; a rollback sets IMAGE_TAG=sha-<40-char commit>.
+#     Coolify supplies the Git checkout SHA for every service, including backup.
 #   - The entry network is Coolify's external proxy network.
 #   - The shared middlewares and the HTTP -> HTTPS redirect live in Coolify's
 #     dynamic proxy configuration, versioned as
@@ -65,7 +65,7 @@ services:
     logging: *default-logging
 
   api:
-    image: ghcr.io/ibrahima-isi/meetstudent-api:${IMAGE_TAG:-latest}
+    image: ghcr.io/ibrahima-isi/meetstudent-api:sha-${SOURCE_COMMIT:?missing Coolify source commit}
     pull_policy: always
     restart: unless-stopped
     environment:
@@ -197,7 +197,7 @@ services:
       - traefik.http.routers.uploads.service=api
 
   web:
-    image: ghcr.io/ibrahima-isi/meetstudent-web:${IMAGE_TAG:-latest}
+    image: ghcr.io/ibrahima-isi/meetstudent-web:sha-${SOURCE_COMMIT:?missing Coolify source commit}
     pull_policy: always
     restart: unless-stopped
     environment:
@@ -240,7 +240,7 @@ services:
       - traefik.http.routers.web-http.service=noop@internal
 
   backoffice:
-    image: ghcr.io/ibrahima-isi/meetstudent-backoffice:${IMAGE_TAG:-latest}
+    image: ghcr.io/ibrahima-isi/meetstudent-backoffice:sha-${SOURCE_COMMIT:?missing Coolify source commit}
     pull_policy: always
     restart: unless-stopped
     environment:
@@ -280,7 +280,7 @@ services:
   # a restore runs the same image with writable volumes or S3 credentials
   # (see infra/backup/restore.sh).
   backup:
-    image: ghcr.io/ibrahima-isi/meetstudent-backup:${IMAGE_TAG:-latest}
+    image: ghcr.io/ibrahima-isi/meetstudent-backup:sha-${SOURCE_COMMIT:?missing Coolify source commit}
     pull_policy: always
     restart: unless-stopped
     environment:

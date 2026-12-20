@@ -130,7 +130,7 @@ The reference for the P2 implementation ([MS-89](https://groupeisi-ibrahimadiall
 
 1. Sign in as the bootstrap administrator and open a private PDF under the active CSP (§§4–5).
 2. Configure [encrypted off-site backups](docs/adr/0004-encrypted-offsite-backups-r2-eu.md) and the scheduled task. Run a backup manually, restore into a disposable stack and open a restored document (§§9.4–9.5).
-3. Test [image rollback](docs/adr/0003-coolify-raw-compose-ghcr.md) by pinning a previous `sha-<commit>` tag, then return to `latest` (§9.6). Qualify production S3 cutover ([MS-104](https://groupeisi-ibrahimadiallo.atlassian.net/browse/MS-104)–[MS-107](https://groupeisi-ibrahimadiallo.atlassian.net/browse/MS-107)) separately.
+3. Test [image rollback](docs/adr/0003-coolify-raw-compose-ghcr.md) with a previous commit that uses SHA-tagged images, then resume tracking `main` (§9.6). Qualify production S3 cutover ([MS-104](https://groupeisi-ibrahimadiallo.atlassian.net/browse/MS-104)–[MS-107](https://groupeisi-ibrahimadiallo.atlassian.net/browse/MS-107)) separately.
 
 **Web CSP.** P2 moves enforcement to the SSR server with a fresh nonce per HTML response and reports to `/api/v1/csp-report`. Before deployment, manually copy the updated Traefik dynamic file per [§9.1](docs/DEPLOY.md#91-proxy-configuration). After deployment, check two public `/fr` responses for distinct nonces and a single enforcing policy as in the [CSP smoke test](e2e/csp.spec.mjs).
 
