@@ -273,6 +273,27 @@
     "backHome": "Retour à l'accueil"
   },
   "auth": {
+    "social": {
+      "continue": "Continuer avec {{provider}}",
+      "wait": "Vérification de votre identité…",
+      "cancelled": "Connexion annulée.",
+      "failed": "Cette demande a échoué. Réessayez ou contactez l’assistance si le problème persiste.",
+      "existing": "Connectez-vous avec un moyen déjà enregistré, puis confirmez l’association de {{provider}} dans les paramètres.",
+      "finish": "Complétez votre profil pour terminer votre inscription.",
+      "optional": "Facultatif. Laissez les deux champs vides ou choisissez au moins 8 caractères.",
+      "recovery": "Si vous avez perdu votre seul accès Google ou Microsoft, la récupération exige une adresse confirmée par MeetStudent. Créer un mot de passe suspend cet accès jusqu’à sa réactivation dans les paramètres.",
+      "methods": "Moyens de connexion",
+      "verify": "Avant de modifier vos accès, votre adresse ou de supprimer votre compte, confirmez votre identité ici. Chaque action nécessite une nouvelle vérification.",
+      "verified": "Identité confirmée pour une seule action. Vous pouvez maintenant poursuivre.",
+      "reauth": "Vérifier avec {{provider}}",
+      "link": "Associer ce compte {{provider}} à votre profil ?",
+      "remove": "Retirer {{provider}} de votre profil ?",
+      "confirm": "Confirmer",
+      "unlink": "Retirer",
+      "resume": "Réactiver",
+      "add": "Associer",
+      "updated": "Moyens de connexion mis à jour."
+    },
     "fields": {
       "email": "Adresse e-mail",
       "emailPlaceholder": "vous@exemple.com",

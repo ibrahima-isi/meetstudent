@@ -281,3 +281,16 @@ the base `application.yml`) are all off. Only the actuator `health` endpoint is 
 ## Passwords
 
 User passwords (register and profile update) must be at least 8 characters, matching the web form.
+
+## Google and Microsoft sign-in
+
+Configure each provider separately in the API environment. Keep both disabled by default. Use a web application client and the public HTTPS origin in `FRONTEND_BASE_URL`. Register both exact redirect URIs per provider, replacing the example host.
+
+| Provider | Redirect URIs |
+| --- | --- |
+| Google | `https://example.org/fr/auth/callback/google` and `https://example.org/en/auth/callback/google` |
+| Microsoft | `https://example.org/fr/auth/callback/microsoft` and `https://example.org/en/auth/callback/microsoft` |
+
+Allow Google external accounts and Microsoft organizational and personal accounts. The client requests openid, email and profile. Configure the ID token to include auth_time for fresh authentication. An absent or stale authentication time blocks sensitive actions. Keep client secrets on the API only. For each provider set its OIDC_GOOGLE_CLIENT_ID and OIDC_GOOGLE_CLIENT_SECRET or OIDC_MICROSOFT_CLIENT_ID and OIDC_MICROSOFT_CLIENT_SECRET. Use the corresponding OIDC_GOOGLE_ENABLED or OIDC_MICROSOFT_ENABLED flag in a test environment first.
+
+Before enabling a provider in production, check personal and school accounts, both languages, cancellation, account selection, explicit linking, reauthentication, recovery and removal. Verify password access with each provider disabled. Check that the proxy omits callback query strings from access logs. Use one API instance or sticky routing for pending redirects. Existing links remain stored if a provider is switched off.

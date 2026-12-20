@@ -1449,19 +1449,63 @@ _NON_EU_REGION_PREFIXES = ("us-", "ap-", "ca-", "sa-", "me-", "af-", "il-", "cn-
 _NON_EU_EU_REGIONS = ("eu-west-2", "eu-central-2")
 
 
+def _extract_endpoint_host(endpoint: str) -> str:
+    """Returns the normalized lowercase hostname for an http(s) endpoint URL, or ''."""
+    raw = (endpoint or "").strip()
+    if not raw:
+        return ""
+    try:
+        parsed = urllib.parse.urlparse(raw)
+        hostname = parsed.hostname
+    except ValueError:
+        return ""
+    if parsed.scheme in ("http", "https") and hostname:
+        return hostname.rstrip(".").lower()
+    return ""
+
+
+def _host_matches_domain(host: str, domain: str) -> bool:
+    """Returns True when host equals domain or is a strict subdomain of domain."""
+    normalized_host = host.rstrip(".").lower()
+    normalized_domain = domain.lstrip(".").lower()
+    if not normalized_host or not normalized_domain:
+        return False
+    return normalized_host == normalized_domain or normalized_host.endswith("." + normalized_domain)
+
+
+def _has_embedded_provider_domain(host: str) -> bool:
+    """Reject provider names followed by extra DNS labels before applying custom region rules."""
+    labels = host.split(".")
+    for domain in ("amazonaws.com", "r2.cloudflarestorage.com", "scw.cloud", "ovh.net", "your-objectstorage.com"):
+        parts = domain.split(".")
+        for start in range(len(labels) - len(parts)):
+            if labels[start:start + len(parts)] == parts:
+                return True
+    return False
+
+
+def _is_hetzner_host(host: str) -> bool:
+    if _host_matches_domain(host, "your-objectstorage.com"):
+        return True
+    labels = host.rstrip(".").lower().split(".")
+    return len(labels) >= 2 and labels[-2] == "hetzner"
+
+
 def classify_s3_provider_identity(endpoint: str = "", provider: str = "") -> str:
     ep = (endpoint or "").strip().lower().rstrip("/")
     prov = (provider or "").strip().lower()
-    if "r2.cloudflarestorage.com" in ep:
-        return "cloudflare-r2"
-    if "your-objectstorage.com" in ep or "hetzner." in ep:
-        return "hetzner"
-    if "amazonaws.com" in ep:
-        return "aws"
-    if "scw.cloud" in ep:
-        return "scaleway"
-    if "ovh.net" in ep:
-        return "ovh"
+    host = _extract_endpoint_host(ep)
+    if host:
+        if _host_matches_domain(host, "r2.cloudflarestorage.com"):
+            return "cloudflare-r2"
+        if _is_hetzner_host(host):
+            return "hetzner"
+        if _host_matches_domain(host, "amazonaws.com"):
+            return "aws"
+        if _host_matches_domain(host, "scw.cloud"):
+            return "scaleway"
+        if _host_matches_domain(host, "ovh.net"):
+            return "ovh"
     if not ep:
         if prov in ("aws", ""):
             return "aws"
@@ -1475,20 +1519,18 @@ def classify_s3_provider_identity(endpoint: str = "", provider: str = "") -> str
 
 def check_eu_jurisdiction(endpoint: str = "", region: str = "", label: str = "backup") -> tuple[bool, str]:
     raw_ep = (endpoint or "").strip()
-    ep = raw_ep.lower()
     reg = (region or "").strip().lower()
 
-    if "your-objectstorage.com" in ep or "hetzner." in ep:
-        return False, f"{label} ({raw_ep}) uses Hetzner (same provider as the VPS); backup storage must use an independent provider"
-
     host = ""
-    if ep:
+    if raw_ep:
         try:
             parsed = parse_http_endpoint_url(raw_ep)
         except ValueError:
             return False, f"{label} ({raw_ep}) must be a valid http(s) URL without credentials, query, or fragment"
-        host = (parsed.hostname or "").lower()
-        if "your-objectstorage.com" in host or "hetzner." in host:
+        host = (parsed.hostname or "").rstrip(".").lower()
+        if _has_embedded_provider_domain(host):
+            return False, f"{label} ({raw_ep}) has extra DNS labels after a provider domain"
+        if _is_hetzner_host(host):
             return False, f"{label} ({raw_ep}) uses Hetzner (same provider as the VPS); backup storage must use an independent provider"
 
     if reg.startswith(_NON_EU_REGION_PREFIXES) or reg in _NON_EU_EU_REGIONS:
@@ -1497,12 +1539,12 @@ def check_eu_jurisdiction(endpoint: str = "", region: str = "", label: str = "ba
     if host and any(non_eu in host for non_eu in _NON_EU_EU_REGIONS):
         return False, f"{label} ({raw_ep}) targets a non-EU region"
 
-    if "r2.cloudflarestorage.com" in host:
-        if ".eu." in host:
+    if _host_matches_domain(host, "r2.cloudflarestorage.com"):
+        if _host_matches_domain(host, "eu.r2.cloudflarestorage.com"):
             return True, ""
         return False, f"{label} ({raw_ep}) is not an EU R2 endpoint (https://<ACCOUNT_ID>.eu.r2.cloudflarestorage.com)"
 
-    if not host or "amazonaws.com" in host:
+    if not host or _host_matches_domain(host, "amazonaws.com"):
         if reg in _EU_AWS_REGIONS:
             return True, ""
         return False, f"{label} region '{region}' is not an EU AWS region"
@@ -1510,7 +1552,12 @@ def check_eu_jurisdiction(endpoint: str = "", region: str = "", label: str = "ba
     if any(marker in host for marker in (".eu.", ".eu-", "-eu-")):
         return True, ""
 
-    if reg in _EU_CUSTOM_REGIONS and (reg in host or ".scw.cloud" in host or ".cloud.ovh.net" in host):
+    host_labels = host.split(".")
+    if reg in _EU_CUSTOM_REGIONS and (
+        reg in host_labels
+        or _host_matches_domain(host, "scw.cloud")
+        or _host_matches_domain(host, "cloud.ovh.net")
+    ):
         return True, ""
 
     return False, f"{label} ({raw_ep}, region '{region}') is not an EU endpoint"

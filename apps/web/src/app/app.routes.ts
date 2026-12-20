@@ -20,6 +20,13 @@ export const routes: Routes = [
     canActivate: [localeGuard],
     children: [
       {
+        path: 'auth/callback/:provider',
+        title: 'pageTitle.login',
+        loadComponent: () => import('./features/auth/social/social-callback.component').then(
+          m => m.SocialCallbackComponent,
+        ),
+      },
+      {
         // Pathless, prefix match: every page except the 404 shares one frame (skip
         // link + navbar), the signed-in ones included. They sit before the landing
         // `''` so `home`, `profile` and `schools/:id` are tried first; each carries

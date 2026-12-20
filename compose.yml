@@ -75,6 +75,12 @@ services:
       MAIL_SES_REGION: ${MAIL_SES_REGION:-eu-west-1}
       MAIL_FROM: ${MAIL_FROM:-}
       # Origin used in email links; https is only enforced under the prod profile (compose.prod.yml).
+      OIDC_GOOGLE_ENABLED: ${OIDC_GOOGLE_ENABLED:-false}
+      OIDC_GOOGLE_CLIENT_ID: ${OIDC_GOOGLE_CLIENT_ID:-}
+      OIDC_GOOGLE_CLIENT_SECRET: ${OIDC_GOOGLE_CLIENT_SECRET:-}
+      OIDC_MICROSOFT_ENABLED: ${OIDC_MICROSOFT_ENABLED:-false}
+      OIDC_MICROSOFT_CLIENT_ID: ${OIDC_MICROSOFT_CLIENT_ID:-}
+      OIDC_MICROSOFT_CLIENT_SECRET: ${OIDC_MICROSOFT_CLIENT_SECRET:-}
       FRONTEND_BASE_URL: ${FRONTEND_BASE_URL:-http://localhost:${WEB_PORT:-4200}}
       # Mailbox that receives the contact-form messages.
       CONTACT_RECIPIENT: ${CONTACT_RECIPIENT:-contact@meetstudent.com}

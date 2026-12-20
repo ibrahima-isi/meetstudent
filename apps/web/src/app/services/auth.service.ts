@@ -42,6 +42,10 @@ export class AuthService {
   private readonly loginClient = new HttpClient(inject(HttpBackend));
 
   login(username: string, password: string): Observable<User> {
+    return this.completeLogin(username, this.loginClient.post<LoginResponse>(this.apiUrl, { username, password }));
+  }
+
+  completeLogin(username: string, credentials: Observable<LoginResponse>): Observable<User> {
     const previousAccess = this.tokenService.token();
     const previousRefresh = this.tokenService.refreshToken();
     const sessionUnchanged = () => {
@@ -49,7 +53,7 @@ export class AuthService {
       return !this.tokenService.transition() && this.tokenService.token() === previousAccess && this.tokenService.refreshToken() === previousRefresh;
     };
     const profile = `${this.usersUrl}/email?email=${encodeURIComponent(username)}`;
-    return this.loginClient.post<LoginResponse>(this.apiUrl, { username, password }).pipe(
+    return credentials.pipe(
       switchMap(({ accessToken, refreshToken }) =>
         this.loginClient.get<User>(profile, { headers: { Authorization: `Bearer ${accessToken}` } }).pipe(
           tap(user => {

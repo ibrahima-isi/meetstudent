@@ -1,0 +1,69 @@
+<ng-container *transloco="let t">
+  @if (social.notice(); as notice) {
+    <p role="status" class="mb-4 text-sm text-foreground">{{ t(notice) }}</p>
+  }
+  @if (!settings()) {
+    @if (social.link(); as link) {
+      <p class="mb-3 text-foreground">{{ t('auth.social.existing', { provider: names[link.provider] }) }}</p>
+      <button type="button" class="btn btn-ghost mb-3" (click)="cancel()">{{ t('profile.cancel') }}</button>
+    }
+    @if (social.providers().length) {
+      <div class="mb-5 grid gap-3">
+        @for (provider of social.providers(); track provider) {
+          <button type="button" class="btn btn-secondary w-full" (click)="start(provider, 'login')" [disabled]="busy()">
+            {{ t('auth.social.continue', { provider: names[provider] }) }}
+          </button>
+        }
+      </div>
+    }
+  } @else if (social.methods(); as methods) {
+    @if (social.providers().length || methods.linked.length || methods.suspended.length || social.link()) {
+      <section class="space-y-4 rounded-2xl border border-border bg-card p-5 sm:p-6">
+        <h2 class="text-xl font-semibold text-foreground">{{ t('auth.social.methods') }}</h2>
+        @if (social.passwordless()) {
+          @if (social.verified()) {
+            <p role="status">{{ t('auth.social.verified') }}</p>
+          } @else {
+            <p class="text-sm text-muted-foreground">{{ t('auth.social.verify') }}</p>
+            @for (provider of methods.linked; track provider) {
+              @if (social.providers().includes(provider)) {
+                <button type="button" class="btn btn-secondary me-2" [disabled]="busy()" (click)="start(provider, 'reauth')">
+                  {{ t('auth.social.reauth', { provider: names[provider] }) }}
+                </button>
+              }
+            }
+          }
+        }
+        @if (remove() || social.link()?.provider; as provider) {
+          <p class="break-words">{{ t(remove() ? 'auth.social.remove' : 'auth.social.link', { provider: names[provider] }) }} {{ social.link()?.email }}</p>
+          @if (methods.hasPassword) {
+            <label class="block">{{ t('profile.currentPassword') }}
+              <input class="field-input mt-2" type="password" autocomplete="current-password" [formControl]="password" />
+            </label>
+          }
+          <button type="button" class="btn btn-primary me-2" (click)="confirm(provider)"
+            [disabled]="busy() || (methods.hasPassword ? !password.value : !social.verified())">
+            {{ t('auth.social.confirm') }}
+          </button>
+          <button type="button" class="btn btn-ghost" (click)="cancel()" [disabled]="busy()">{{ t('profile.cancel') }}</button>
+        } @else {
+          @for (provider of social.providers(); track provider) {
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span>{{ names[provider] }}</span>
+              @if (methods.linked.includes(provider)) {
+                <button type="button" class="btn btn-secondary" (click)="remove.set(provider)"
+                  [disabled]="busy() || (!methods.hasPassword && methods.linked.length === 1)">
+                  {{ t('auth.social.unlink') }}
+                </button>
+              } @else {
+                <button type="button" class="btn btn-secondary" (click)="start(provider, 'link')" [disabled]="busy()">
+                  {{ t(methods.suspended.includes(provider) ? 'auth.social.resume' : 'auth.social.add') }}
+                </button>
+              }
+            </div>
+          }
+        }
+      </section>
+    }
+  }
+</ng-container>
