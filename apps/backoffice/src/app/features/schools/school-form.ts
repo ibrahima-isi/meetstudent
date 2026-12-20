@@ -1,3 +1,4 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, computed, inject, input, output, signal, WritableSignal } from '@angular/core';
 import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { Observable, catchError, forkJoin, map, of, switchMap, tap, throwError } from 'rxjs';
@@ -15,12 +16,12 @@ interface ImageSlot {
   file: File | null;
   previewUrl: string | null;
   error: string;
-  removeSaved: boolean;
+  removalId: number | null;
   /** Set once the file was uploaded, so a retry after a failed save does not upload it again. */
   uploadedId: number | null;
 }
 
-const emptySlot = (): ImageSlot => ({ file: null, previewUrl: null, error: '', removeSaved: false, uploadedId: null });
+const emptySlot = (): ImageSlot => ({ file: null, previewUrl: null, error: '', removalId: null, uploadedId: null });
 
 const CATEGORY: Record<SlotName, SchoolMediaCategory> = { logo: 'SCHOOL_LOGO', cover: 'SCHOOL_COVER' };
 
@@ -254,26 +255,26 @@ export class SchoolForm implements OnInit, OnDestroy {
   }
 
   preview(slot: SlotName): string | null {
-    const { previewUrl, removeSaved } = this.slots[slot]();
-    return previewUrl ?? (removeSaved ? null : this.media.publicUrl(this.school()?.[slot]));
+    const { previewUrl, removalId } = this.slots[slot]();
+    return previewUrl ?? (removalId !== null ? null : this.media.publicUrl(this.school()?.[slot]));
   }
 
   canRemove(slot: SlotName): boolean {
-    const { file, removeSaved } = this.slots[slot]();
-    return file !== null || (!removeSaved && this.hasSavedImage(slot));
+    const { file, removalId } = this.slots[slot]();
+    return file !== null || (removalId === null && this.savedImageId(slot) !== null);
   }
 
   removeImage(slot: SlotName, input: HTMLInputElement) {
     this.revoke(this.slots[slot]().previewUrl);
-    this.slots[slot].set({ ...emptySlot(), removeSaved: this.hasSavedImage(slot) });
+    this.slots[slot].set({ ...emptySlot(), removalId: this.savedImageId(slot) });
     input.value = '';
     input.focus();
   }
 
-  private hasSavedImage(slot: SlotName): boolean {
+  private savedImageId(slot: SlotName): number | null {
     const school = this.school();
     const id = slot === 'logo' ? school?.logoMediaId : school?.coverMediaId;
-    return id != null || school?.[slot] != null;
+    return school?.[slot]?.id ?? id ?? null;
   }
 
   isSelected(tag: Tag): boolean {
@@ -289,10 +290,10 @@ export class SchoolForm implements OnInit, OnDestroy {
   onFile(slot: SlotName, event: Event) {
     const input = event.target as HTMLInputElement;
     const file = input.files?.[0] ?? null;
-    const { previewUrl, removeSaved } = this.slots[slot]();
+    const { previewUrl, removalId } = this.slots[slot]();
     this.revoke(previewUrl);
     if (!file) {
-      this.slots[slot].set({ ...emptySlot(), removeSaved });
+      this.slots[slot].set({ ...emptySlot(), removalId });
       return;
     }
     const error = validateImage(file);
@@ -356,6 +357,8 @@ export class SchoolForm implements OnInit, OnDestroy {
     const v = this.form.getRawValue();
     const code = v.code.trim();
     const selected = this.selectedTagIds();
+    const expectedLogoMediaId = this.slots.logo().removalId;
+    const expectedCoverMediaId = this.slots.cover().removalId;
     const input: SchoolInput = {
       ...(code ? { code } : {}),
       name: v.name.trim(),
@@ -367,8 +370,8 @@ export class SchoolForm implements OnInit, OnDestroy {
         .map((t) => ({ id: t.id, name: t.name })),
       ...(logoId !== null ? { logoMediaId: logoId } : {}),
       ...(coverId !== null ? { coverMediaId: coverId } : {}),
-      ...(this.slots.logo().removeSaved ? { removeLogo: true } : {}),
-      ...(this.slots.cover().removeSaved ? { removeCover: true } : {}),
+      ...(expectedLogoMediaId !== null ? { removeLogo: true, expectedLogoMediaId } : {}),
+      ...(expectedCoverMediaId !== null ? { removeCover: true, expectedCoverMediaId } : {}),
     };
     const school = this.school();
     return school ? this.schools.update(school.id, input) : this.schools.create(input);
@@ -377,6 +380,11 @@ export class SchoolForm implements OnInit, OnDestroy {
   private showError(err: unknown) {
     if (err instanceof UploadFailed) {
       this.error.set(messageFrom(err.cause, "L'envoi de l'image a échoué."));
+      return;
+    }
+    if (err instanceof HttpErrorResponse && err.status === 409 &&
+        (this.slots.logo().removalId !== null || this.slots.cover().removalId !== null)) {
+      this.error.set("Conflit lors de l’enregistrement. Vérifiez le code de l’école ou rechargez la fiche pour vérifier les images.");
       return;
     }
     const fields = fieldErrorsFrom(err);

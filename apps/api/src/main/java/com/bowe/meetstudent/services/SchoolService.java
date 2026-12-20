@@ -3,6 +3,7 @@ package com.bowe.meetstudent.services;
 import com.bowe.meetstudent.entities.Media;
 import com.bowe.meetstudent.entities.Program;
 import com.bowe.meetstudent.entities.School;
+import com.bowe.meetstudent.exceptions.ConflictException;
 import com.bowe.meetstudent.exceptions.FieldValidationException;
 import com.bowe.meetstudent.repositories.MediaRepository;
 import com.bowe.meetstudent.repositories.ProgramRepository;
@@ -206,13 +207,20 @@ public class SchoolService {
     }
 
     @Transactional
-    public School patch(Integer id, School updates, boolean removeLogo, boolean removeCover) {
+    public School patch(Integer id, School updates, Integer logoIdToRemove, Integer coverIdToRemove) {
         return schoolRepository.findByIdForUpdate(id).map(existing -> {
+            boolean removeLogo = logoIdToRemove != null;
+            boolean removeCover = coverIdToRemove != null;
             if (removeLogo && updates.getLogoMediaId() != null) {
                 throw new FieldValidationException("logoMediaId", "A logo cannot be removed and replaced in the same request");
             }
             if (removeCover && updates.getCoverMediaId() != null) {
                 throw new FieldValidationException("coverMediaId", "A cover cannot be removed and replaced in the same request");
+            }
+            // Compare both previews under the school lock before scheduling any deletion.
+            if ((removeLogo && !logoIdToRemove.equals(existing.getLogoMediaId()))
+                    || (removeCover && !coverIdToRemove.equals(existing.getCoverMediaId()))) {
+                throw new ConflictException("School image changed. Reload the school before removing it.");
             }
             requireExistingTags(updates);
             imageValidator.requireSchoolLogo(updates.getLogoMediaId(), existing.getLogoMediaId());

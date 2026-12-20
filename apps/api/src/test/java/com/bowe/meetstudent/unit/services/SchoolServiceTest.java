@@ -96,7 +96,7 @@ class SchoolServiceTest {
         Mockito.when(schoolRepository.findByIdForUpdate(1)).thenReturn(Optional.of(school));
         Mockito.when(schoolRepository.save(any(School.class))).thenReturn(school);
 
-        schoolService.patch(1, updates, false, false);
+        schoolService.patch(1, updates, null, null);
 
         assertEquals("Updated School", school.getName());
         assertEquals(20, school.getLogoMediaId());
@@ -111,7 +111,7 @@ class SchoolServiceTest {
         Mockito.doThrow(new com.bowe.meetstudent.exceptions.FieldValidationException("logoMediaId", "no"))
                 .when(imageValidator).requireSchoolLogo(20, 10);
 
-        assertThrows(com.bowe.meetstudent.exceptions.FieldValidationException.class, () -> schoolService.patch(1, updates, false, false));
+        assertThrows(com.bowe.meetstudent.exceptions.FieldValidationException.class, () -> schoolService.patch(1, updates, null, null));
 
         assertEquals(10, school.getLogoMediaId());
         Mockito.verify(mediaService, Mockito.never()).deleteById(any());
@@ -137,7 +137,7 @@ class SchoolServiceTest {
         Mockito.when(schoolRepository.findByIdForUpdate(1)).thenReturn(Optional.of(school));
         Mockito.when(schoolRepository.save(any(School.class))).thenReturn(school);
 
-        schoolService.patch(1, updates, false, false);
+        schoolService.patch(1, updates, null, null);
 
         Mockito.verify(mediaService, Mockito.never()).deleteById(any());
     }

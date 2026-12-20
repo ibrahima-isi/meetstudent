@@ -125,9 +125,29 @@ describe('SchoolForm', () => {
       const request = backend.expectOne(`${api}/schools/7`);
       expect(request.request.body[flag]).toBeTrue();
       expect(request.request.body[otherFlag]).toBeUndefined();
+      expect(request.request.body.expectedLogoMediaId).toBe(slot === 'logo' ? 3 : undefined);
+      expect(request.request.body.expectedCoverMediaId).toBe(slot === 'cover' ? 4 : undefined);
       request.flush({ ...school, [slot]: null });
     });
   }
+
+  it('keeps the original removal target and prompts a reload on conflict', () => {
+    setup(existing);
+    Array.from(el().querySelectorAll('button'))
+      .find((button) => button.textContent?.trim() === 'Retirer le logo')!.click();
+    fixture.componentRef.setInput('school', {
+      ...existing, logoMediaId: 8, logo: { id: 8, publicUrl: '/uploads/public/new.png' },
+    });
+    fixture.detectChanges();
+
+    submit();
+    const request = backend.expectOne(`${api}/schools/7`);
+    expect(request.request.body.expectedLogoMediaId).toBe(3);
+    request.flush({}, { status: 409, statusText: 'Conflict' });
+    fixture.detectChanges();
+    expect(saved).toEqual([]);
+    expect(el().textContent).toContain('rechargez la fiche');
+  });
 
   it('keeps the saved logo when a new selection after removal is invalid', () => {
     setup(existing);

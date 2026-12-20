@@ -165,7 +165,7 @@ public class SchoolController {
         @Parameter(description = "ID of the school to update") @PathVariable int id) {
         try (var ignored = mediaWriteGate.enterWrite()) {
             School updates = schoolMapper.toEntity(newSchoolDTO);
-            School saved = schoolService.patch(id, updates, newSchoolDTO.removeLogo(), newSchoolDTO.removeCover());
+            School saved = schoolService.patch(id, updates, newSchoolDTO.logoIdToRemove(), newSchoolDTO.coverIdToRemove());
             SchoolDTO dto = schoolMapper.toDTO(saved);
             dto.setAverageRate(schoolRateService.getAverageNoteBySchoolId(saved.getId()));
             return ResponseEntity.ok(dto);
@@ -181,7 +181,7 @@ public class SchoolController {
         @Parameter(description = "ID of the school to patch") @PathVariable int id) {
         try (var ignored = mediaWriteGate.enterWrite()) {
             School updates = schoolMapper.toEntity(schoolDTO);
-            School saved = schoolService.patch(id, updates, schoolDTO.removeLogo(), schoolDTO.removeCover());
+            School saved = schoolService.patch(id, updates, schoolDTO.logoIdToRemove(), schoolDTO.coverIdToRemove());
             SchoolDTO dto = schoolMapper.toDTO(saved);
             dto.setAverageRate(schoolRateService.getAverageNoteBySchoolId(saved.getId()));
             return ResponseEntity.ok(dto);

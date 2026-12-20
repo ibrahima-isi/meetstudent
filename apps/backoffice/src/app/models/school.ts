@@ -44,4 +44,6 @@ export interface SchoolInput {
   coverMediaId?: number;
   removeLogo?: boolean;
   removeCover?: boolean;
+  expectedLogoMediaId?: number;
+  expectedCoverMediaId?: number;
 }
