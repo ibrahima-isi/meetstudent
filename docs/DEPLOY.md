@@ -579,6 +579,9 @@ Risks this setup accepts, to keep in mind:
 | `JWT_ACCESS_TTL_MINUTES` | no, default `15` | access token lifetime |
 | `POSTGRES_DB`, `POSTGRES_USER` | no, default `meetstudent` | database name and user |
 | `BO_API_URL` | no, default `https://${DOMAIN}/api/v1` | API base URL of the back office |
+| `OIDC_GOOGLE_ENABLED`, `OIDC_MICROSOFT_ENABLED` | no | Both default to `false`. Keep each provider disabled until tested with personal and institutional accounts. |
+| `OIDC_GOOGLE_CLIENT_ID`, `OIDC_GOOGLE_CLIENT_SECRET` | no | Google web client credentials. Store the secret in Coolify and register both [callback URLs](../apps/api/docs/production.md#google-and-microsoft-sign-in) under `FRONTEND_BASE_URL`. |
+| `OIDC_MICROSOFT_CLIENT_ID`, `OIDC_MICROSOFT_CLIENT_SECRET` | no | Microsoft web client credentials. Store the secret in Coolify and register both language callbacks for Microsoft. |
 | `MAIL_ENABLED`, `MAIL_PROVIDER`, `MAIL_SES_REGION`, `MAIL_FROM`, `CONTACT_RECIPIENT`, `FRONTEND_BASE_URL` | no | mail, as in section 2 and 2b (off by default) |
 | `SPRING_MAIL_*`, `SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_ENABLE`, `SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_REQUIRED`, `APP_CONTACT_MAIL_*`, `APP_MAIL_TEST_COOLDOWN_SECONDS` | no | SMTP settings and mail tuning, as in section 2 |
 | `R2_ENDPOINT`, `R2_BUCKET`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | for backups on R2, keys secret | the Cloudflare R2 EU backup bucket (9.4); keep during the 30-day overlap when moving backups off R2 |
