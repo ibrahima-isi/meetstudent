@@ -208,7 +208,7 @@ jobs:
   # The `production` environment holds the deploy secrets (coolify-deploy/04).
   deploy:
     name: deploy / production
-    needs: [api, web, backoffice]
+    needs: [api, web, backoffice, compose]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     environment: production
@@ -236,7 +236,7 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      # Tags sha-<full commit SHA> and latest (infra/docker-bake.hcl reads GITHUB_SHA).
+      # Tags only sha-<full commit SHA> (infra/docker-bake.hcl reads GITHUB_SHA).
       - name: Build and push the production images
         uses: docker/bake-action@59cb1203cd42bcefd40a1b6d73b589e48c86040e # v7.5.0
         with:
@@ -244,18 +244,11 @@ jobs:
           files: infra/docker-bake.hcl
           push: true
 
-      # The only deploy trigger (Coolify's auto deploy stays off): the resource's
-      # "Deploy Webhook (auth required)". Secrets of the `production` environment,
-      # passed by env, never echoed. Any answer but 2xx fails the run: --fail for
-      # 4xx/5xx, and a redirect (which deploys nothing) is refused, not followed;
-      # an answer that never comes fails it after 60 s. POST: since v4.5 Coolify
-      # answers a GET on /api/v1/deploy with 405.
-      - name: Ask Coolify to deploy
+      - name: Deploy and verify the merged commit in Coolify
         env:
           COOLIFY_TOKEN: ${{ secrets.COOLIFY_TOKEN }}
           COOLIFY_WEBHOOK: ${{ secrets.COOLIFY_WEBHOOK }}
-        run: |
-          curl -fsS -L --max-redirs 0 --max-time 60 -X POST -H "Authorization: Bearer $COOLIFY_TOKEN" "$COOLIFY_WEBHOOK"
+        run: scripts/deploy-coolify.sh
 
   # Renders compose.coolify.yml with dummy variables and checks what the Coolify
   # stack guarantees (no published port, GHCR images, isolated Postgres...).
@@ -275,3 +268,16 @@ jobs:
       # Every variable of the stack and secret of the deploy job is in the guide.
       - name: Check the Coolify deployment guide
         run: infra/tests/deploy-docs.test.sh
+
+      - name: Test commit tags and the Coolify deployment against a local server
+        run: |
+          infra/tests/ci-images.test.sh \
+            test_each_production_image_is_tagged_only_with_its_commit \
+            test_no_image_is_tagged_without_a_full_commit_sha \
+            test_main_publishes_every_image_to_ghcr_after_the_tests \
+            test_deploy_ends_by_calling_the_coolify_webhook_with_the_production_secrets \
+            test_webhook_step_asks_coolify_once_with_the_bearer_token \
+            test_webhook_failure_turns_the_deploy_red \
+            test_webhook_step_never_prints_the_token \
+            test_unverified_deployment_never_passes \
+            test_superseded_commit_never_requests_a_deployment

@@ -418,13 +418,14 @@ Coolify install, the DNS and the R2 bucket are the owner's steps, in the step-by
 
 ```
 Merge an authorized pull request into main on GitHub
-  -> CI: api, web, backoffice tests green
+  -> CI: api, web, backoffice and Compose checks green
   -> deploy / production: push ghcr.io/ibrahima-isi/meetstudent-{api,web,backoffice,backup}
-                          (sha-<40-char commit> and latest), then call the Coolify deploy webhook
-  -> Coolify pulls the images (never builds) and restarts the stack behind its own Traefik
+                          (sha-<40-char commit> only), then request deployment if main still matches
+  -> Coolify pulls the four images for its Git checkout and restarts the stack
+  -> CI waits for the returned deployment UUID to finish on the expected commit
 ```
 
-Follow the [GitHub Flow policy](../AGENTS.md) for PR and merge authorization. Production starts from the resulting update to `main` after all three app checks pass. Coolify's automatic deploy stays off. The CI webhook starts deployment.
+Follow the [GitHub Flow policy](../AGENTS.md) for PR and merge authorization. Production starts from the resulting update to `main` after all three app checks and Compose validation pass. Coolify's automatic deploy stays off. The CI webhook starts deployment.
 
 Server decisions kept from the original plan (the rest is in the ADRs and the sections below):
 
@@ -573,7 +574,7 @@ Risks this setup accepts, to keep in mind:
 | `JWT_SECRET_KEY` | yes, secret | `openssl rand -base64 48` |
 | `POSTGRES_PASSWORD` | yes, secret | `openssl rand -base64 32 \| tr -d '/+=\n'`; applied only when the database volume is created |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | yes (password secret) | first admin account, password at least 12 characters (section 4) |
-| `IMAGE_TAG` | no, default `latest` | image tag of the four services; `sha-<40-char commit>` to roll back (9.6) |
+| `SOURCE_COMMIT` | supplied by Coolify | Full Git SHA used in all four image names. Leave it under Coolify control. Remove legacy `IMAGE_TAG` settings. |
 | `PROXY_NETWORK`, `PROXY_HTTP_ENTRYPOINT`, `PROXY_HTTPS_ENTRYPOINT`, `PROXY_CERT_RESOLVER` | no | see 9.1 |
 | `API_EDGE_NETWORK`, `TRUSTED_PROXIES` | no, default `meetstudent-api-edge` and `10[.]250[.]77[.][0-9]+` | the API's dedicated network and the regex of the peers it trusts for `X-Forwarded-*` (9.1); change both together with the subnet |
 | `JWT_ACCESS_TTL_MINUTES` | no, default `15` | access token lifetime |
@@ -602,8 +603,7 @@ See [API media storage configuration](../apps/api/docs/production.md#media-stora
 
 ### 9.3 GitHub `production` environment and the deploy webhook
 
-1. Coolify: Settings -> Advanced -> **API Access** on; Keys & Tokens -> an API token with the **deploy**
-   permission.
+1. Coolify: Settings -> Advanced -> **API Access** on; Keys & Tokens -> an API token with **deploy** and **read** permissions. The status check needs read access. Neither write nor access to sensitive data is required.
 2. GitHub -> Settings -> Environments -> **`production`**, deployment branches restricted to **`main`**.
    Its two secrets, readable only by a job of that environment on `main`:
    - `COOLIFY_WEBHOOK`: the resource's Webhooks -> "Deploy Webhook (auth required)" URL.
@@ -611,17 +611,32 @@ See [API media storage configuration](../apps/api/docs/production.md#media-stora
 3. The webhook URL must be reachable from GitHub's runners. With the "SSH tunnel only" dashboard option it
    is not, and every deploy job fails at its last step: the dashboard then needs its HTTPS hostname.
 
-The `deploy / production` job runs only on a push to `main`, after `api / build-and-test`,
-`web / build-and-test` and `backoffice / build-and-test` pass. It builds and pushes the four images, then
-calls `curl -fsS -L --max-redirs 0 --max-time 60 -X POST -H "Authorization: Bearer $COOLIFY_TOKEN" "$COOLIFY_WEBHOOK"` (a POST: Coolify answers a GET with 405; secrets
-passed by environment, never printed): any answer other than 2xx, a redirect included (use the exact `https://`
-URL Coolify shows), turns the run red, and the images are already on
-GHCR, so a redeploy from Coolify (or a re-run of the job) finishes the job. A hung push or webhook stops the
-job after 30 minutes (the call itself after 60 seconds). Deploys run one at a time (concurrency group
-`deploy-production`): a running deploy is never cancelled, and a newer push never cancels a run on `main`.
-GitHub keeps only one pending run per group, though: if two pushes land while a deploy runs, the older
-pending one is cancelled and only the newest deploys, which is the one wanted. The job is not a required
-check: it only exists on `main`.
+**Before the first deployment with commit tags**, verify the token permissions above and keep
+automatic Git deployments off. Use the HTTPS webhook for one application
+(`/api/v1/deploy?uuid=<application-uuid>`, optionally with `&force=false`).
+Keep the resource on `main` without a custom commit or a user-defined `SOURCE_COMMIT`.
+Coolify supplies [the deployed commit](https://coolify.io/docs/applications/configuration/environment-variables)
+for Compose interpolation. If the build environment lacks it, enable **Source commit availability →
+Available during build** under Advanced → Build. Never enter a fixed value for normal deployments.
+
+On a push to `main`, the three application checks and `compose / validate-coolify` must pass before
+`deploy / production` publishes the images. The job checks the head of `main` after publication and
+fails without sending the webhook for a superseded build. Only one deployment runs at a time. GitHub can replace
+an older pending run with a newer one.
+
+[The deployment script](../scripts/deploy-coolify.sh) posts once and polls
+`GET /api/v1/deployments/<deployment-uuid>` up to 60 times at ten-second intervals.
+Every request has a 60-second limit. The job has a 30-minute limit. A successful deployment requires
+`finished` and the exact GitHub SHA. A rejected request, unverified response, timeout or different
+commit fails the step. Check the deployment history before retrying, since the server can continue
+after CI loses contact. If `main` moved during the request, allow the newer run to finish.
+A missing tag fails the pull. Never substitute another image.
+
+For the first rollout, compare the running containers on the VPS with the full merge SHA.
+Run `docker ps --filter label=coolify.applicationUuid=<uuid> --format '{{.Names}} {{.Image}}'`
+with the production resource UUID in place of `<uuid>`. Check the API, web, back-office and backup image references for the same
+`sha-<commit>` suffix, then check public pages and sign in to the back office. The deployment
+status alone does not verify application health.
 
 After the very first run, set each package to **public** (GitHub -> Packages -> `meetstudent-api`,
 `meetstudent-web`, `meetstudent-backoffice`, `meetstudent-backup` -> Package settings -> Change visibility):
@@ -709,11 +724,12 @@ a backup.
 
 ### 9.6 Rollback
 
-Set `IMAGE_TAG=sha-<full 40-character commit>` of a good commit in the resource's variables, then
-**Redeploy** in Coolify: the four images of that commit are pulled from GHCR, nothing is rebuilt. While
-`IMAGE_TAG` is pinned, every following deploy (webhook included) stays on that version: set it back to
-`latest` once `main` is fixed. Flyway migrations only go forward: to undo one, restore (9.5) the backup taken
-before it.
+Prefer an authorized revert PR on `main` that preserves the commit-based deployment configuration.
+For an urgent rollback, select a known good Git revision in Coolify that already uses this Compose
+contract and has all four published images. Verify the running images as in 9.3. Restore tracking of
+`main` after recovery. For releases predating this contract, use the revert PR path so the old
+Compose default cannot select a stale image. Flyway migrations only go forward. Restoring the
+pre-migration backup (9.5) requires a separate recovery decision.
 
 ### 9.7 Routine
 

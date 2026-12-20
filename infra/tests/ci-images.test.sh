@@ -31,13 +31,13 @@ assert_eq() { # expected actual message
 # named explicitly: by default bake would also merge compose.yml into it.
 bake_print() { GITHUB_SHA="$SHA" docker buildx bake -f "$BAKE_FILE" --print 2>/dev/null; }
 
-test_each_production_image_is_tagged_with_its_commit_and_latest() {
+test_each_production_image_is_tagged_only_with_its_commit() {
   local def
   def="$(bake_print)" || { fail "docker buildx bake --print failed"; return; }
   assert_eq "meetstudent-api meetstudent-backoffice meetstudent-backup meetstudent-web" \
     "$(jq -r '.target | keys | join(" ")' <<<"$def")" "images built"
   for img in meetstudent-api meetstudent-web meetstudent-backoffice meetstudent-backup; do
-    assert_eq "$REGISTRY/$img:sha-$SHA $REGISTRY/$img:latest" \
+    assert_eq "$REGISTRY/$img:sha-$SHA" \
       "$(jq -r --arg t "$img" '.target[$t].tags | join(" ")' <<<"$def")" "$img tags"
     assert_eq "linux/amd64" \
       "$(jq -r --arg t "$img" '.target[$t].platforms | join(" ")' <<<"$def")" "$img platforms"
@@ -99,7 +99,7 @@ test_pull_request_builds_every_image_without_pushing() {
 test_main_publishes_every_image_to_ghcr_after_the_tests() {
   local j
   j="$(job deploy)"
-  assert_eq "api,web,backoffice" "$(jq -r '.needs | join(",")' <<<"$j")" "deploy needs"
+  assert_eq "api,web,backoffice,compose" "$(jq -r '.needs | join(",")' <<<"$j")" "deploy needs"
   assert_eq "github.event_name == 'push' && github.ref == 'refs/heads/main'" \
     "$(jq -r '.if' <<<"$j")" "deploy condition"
   assert_eq "production" "$(jq -r '.environment' <<<"$j")" "deploy environment"
@@ -144,27 +144,39 @@ test_deploys_queue_instead_of_cancelling_each_other() {
 # Once the images are pushed, the deploy job asks Coolify to deploy through the
 # resource's authenticated webhook. Nothing else may trigger a deploy.
 
-# A local stand-in for Coolify's webhook: answers $1 to a POST and, like
-# Coolify since v4.5, 405 to a GET. Appends the request's method, path and
-# Authorization header to $2. Prints its port once listening.
+# Simulate queue acceptance separately from the final deployment result.
 fake_coolify() {
-  # exec: the background job's pid is the server itself, so kill stops it.
-  exec python3 -u - "$1" "$2" <<'PY'
-import http.server, sys
-status, log = int(sys.argv[1]), sys.argv[2]
+  exec python3 -u - "$1" "$2" "$SHA" <<'PY'
+import http.server, json, sys
+scenario, log, sha = sys.argv[1:]
 class H(http.server.BaseHTTPRequestHandler):
-    def do_GET(self): self.answer(405)
-    def do_POST(self): self.answer(status)
-    def answer(self, status):
+    def do_POST(self):
+        record = dict(resource_uuid="test", deployment_uuid="run123")
+        if scenario == "empty": record.pop("deployment_uuid")
+        if scenario == "wrong-resource": record["resource_uuid"] = "other"
+        self.answer(int(scenario) if scenario.isdigit() else 200, {"deployments": [record]})
+    def do_GET(self):
+        if self.path != "/api/v1/deployments/run123":
+            return self.answer(404, {})
+        state = {"wrong-commit": "finished", "wrong-id": "finished", "200": "finished", "300": "finished"}.get(scenario, scenario)
+        if scenario == "progress":
+            state = ["queued", "in_progress", "finished"][min(self.server.polls, 2)]
+        self.server.polls += 1
+        self.answer(403 if scenario == "forbidden" else 200, {
+            "status": state, "deployment_uuid": "other" if scenario == "wrong-id" else "run123",
+            "commit": "a"*40 if scenario == "wrong-commit" else sha, "logs": "private-fixture",
+        })
+    def answer(self, status, body):
         with open(log, "a") as f:
             f.write("%s %s %s\n" % (self.command, self.path, self.headers.get("Authorization", "")))
         self.send_response(status)
-        if 300 <= status < 400:
+        if status == 302:
             self.send_header("Location", "https://127.0.0.1:1/api/v1/deploy")
         self.end_headers()
-        self.wfile.write(b'{"message":"fake coolify"}')
+        self.wfile.write(json.dumps(body).encode())
     def log_message(self, *a): pass
 s = http.server.HTTPServer(("127.0.0.1", 0), H)
+s.polls = 0
 print(s.server_address[1], flush=True)
 s.serve_forever()
 PY
@@ -174,14 +186,23 @@ PY
 # against a fake Coolify answering $1. Sets step_status, step_output, step_seen.
 TOKEN="test-coolify-token-$$"
 run_webhook_step() {
-  local script tmp port pid
+  local script tmp port pid main=$SHA
+  if [[ $# -gt 1 ]]; then main=$2; fi
   script="$(job deploy | jq -r '[(.steps // [])[] | select((.env // {}) | has("COOLIFY_TOKEN"))][0].run // "false"')"
   tmp="$(mktemp -d)"
+  # Keep the branch lookup and polling delay local to the fixture.
+  cat >"$tmp/git" <<'SH'
+#!/bin/sh
+[ "$*" = "ls-remote --exit-code origin refs/heads/main" ] || exit 2
+printf '%s\trefs/heads/main\n' "$TEST_MAIN"
+SH
+  printf '#!/bin/sh\nexit 0\n' >"$tmp/sleep"
+  chmod +x "$tmp/git" "$tmp/sleep"
   fake_coolify "$1" "$tmp/seen" >"$tmp/port" &
   pid=$!
   for _ in $(seq 50); do [[ -s "$tmp/port" ]] && break; sleep 0.1; done
   port="$(cat "$tmp/port")"
-  step_output="$(COOLIFY_TOKEN="$TOKEN" COOLIFY_WEBHOOK="http://127.0.0.1:$port/api/v1/deploy?uuid=test" \
+  step_output="$(PATH="$tmp:$PATH" TEST_MAIN="$main" GITHUB_SHA="$SHA" COOLIFY_TOKEN="$TOKEN" COOLIFY_WEBHOOK="http://127.0.0.1:$port/api/v1/deploy?uuid=test" \
     bash --noprofile --norc -eo pipefail -c "$script" 2>&1)"
   step_status=$?
   step_seen="$(cat "$tmp/seen" 2>/dev/null)"
@@ -207,15 +228,36 @@ test_deploy_ends_by_calling_the_coolify_webhook_with_the_production_secrets() {
 }
 
 test_webhook_step_asks_coolify_once_with_the_bearer_token() {
-  run_webhook_step 200
-  assert_eq "0" "$step_status" "exit status on 200 (output: $step_output)"
-  assert_eq "POST /api/v1/deploy?uuid=test Bearer $TOKEN" "$step_seen" "requests received by Coolify"
+  run_webhook_step progress
+  assert_eq "0" "$step_status" "exit status after completion (output: $step_output)"
+  local get="GET /api/v1/deployments/run123 Bearer $TOKEN"
+  assert_eq "POST /api/v1/deploy?uuid=test Bearer $TOKEN
+$get
+$get
+$get" "$step_seen" "requests received by Coolify"
+}
+
+test_unverified_deployment_never_passes() {
+  local scenario
+  for scenario in empty wrong-resource failed cancelled-by-user skipped wrong-commit wrong-id forbidden unknown queued; do
+    run_webhook_step "$scenario"
+    [[ "$step_status" -ne 0 ]] || fail "$scenario reported success"
+    [[ "$step_output" != *"private-fixture"* ]] || fail "private deployment data printed"
+  done
+}
+
+test_superseded_commit_never_requests_a_deployment() {
+  run_webhook_step 200 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+  [[ "$step_status" -ne 0 ]] || fail "superseded build reported a successful deployment"
+  assert_eq "" "$step_seen" "no webhook for superseded build"
+  run_webhook_step 200 ""
+  [[ "$step_status" -ne 0 && -z "$step_seen" ]] || fail "missing main revision must stop deployment"
 }
 
 test_webhook_failure_turns_the_deploy_red() {
   local code
   # A redirect (say http:// to https://) deploys nothing: it must not pass either.
-  for code in 302 401 404 500; do
+  for code in 300 302 304 401 404 500; do
     run_webhook_step "$code"
     [[ -n "$step_seen" ]] || fail "Coolify was never called (answer $code)"
     [[ "$step_status" -ne 0 ]] || fail "webhook answering $code left the step green"
@@ -264,7 +306,7 @@ test_the_token_is_read_only_by_default() {
 test_a_hung_deploy_is_stopped() {
   assert_eq "30" "$(job deploy | jq -r '."timeout-minutes"')" "deploy timeout-minutes"
   local run
-  run="$(job deploy | jq -r '.steps[-1].run')"
+  run="$(cat scripts/deploy-coolify.sh)"
   [[ "$run" == *"--max-time 60"* ]] || fail "webhook curl has no --max-time 60: $run"
   [[ "$run" == *"-fsS -L --max-redirs 0"* ]] || fail "webhook curl lost -fsS -L --max-redirs 0: $run"
 }
