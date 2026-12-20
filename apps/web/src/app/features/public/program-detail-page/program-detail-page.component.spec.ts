@@ -68,6 +68,10 @@ describe('ProgramDetailPageComponent', () => {
     }
     await navigation;
     await settle();
+    if (answer !== 'skip' && answer && typeof answer === 'object' && 'id' in answer) {
+      http.expectOne(`/api/v1/programs/${id}/recognitions`).flush([]);
+      await settle();
+    }
   }
 
   function respond(answer: unknown) {
@@ -78,6 +82,69 @@ describe('ProgramDetailPageComponent', () => {
       req.flush(answer as object);
     }
   }
+
+  it('identifies the programme listing separately without implying recognition or open admissions', async () => {
+    const url = 'https://www.sencampus.com/formations/licence-professionnelle-genie-civil';
+    await open('5', { ...full, catalogueSourceUrl: url }, 'fr');
+
+    const listing = q('app-recognitions aside');
+    expect(listing?.textContent).toContain('Source de la formation');
+    expect(listing?.textContent).toContain('sencampus.com');
+    expect(listing?.textContent).toContain('les admissions sont ouvertes');
+    expect(listing?.querySelector('a')?.getAttribute('href')).toBe(url);
+    expect(listing?.querySelector('a')?.getAttribute('rel')).toContain('noreferrer');
+    expect(q('app-recognitions section')).toBeNull();
+  });
+
+  it('does not render an unsafe listing link', async () => {
+    await open('5', { ...full, catalogueSourceUrl: 'javascript:alert(1)' });
+    expect(q('app-recognitions aside')).toBeNull();
+  });
+
+  it('keeps programme details on a recognition error and retries only the official records', async () => {
+    await open('5', 'skip');
+    respond(full);
+    await settle();
+    http.expectOne('/api/v1/programs/5/recognitions').flush(null, { status: 503, statusText: 'Down' });
+    await settle();
+    expect(byId('program-name')?.textContent).toContain('Computer Science');
+    expect(q('[role="alert"]')?.textContent).toContain('official records');
+    (q('[role="alert"] button') as HTMLButtonElement).click();
+    const source = 'https://www.lecames.org/diplome_cames/web/site/repertoire-simple';
+    http.expectOne('/api/v1/programs/5/recognitions').flush([
+      {
+        authority: 'CAMES', kind: 'RECOGNITION', reference: '2498', sourceUrl: source,
+        startsAt: 2022, endsAt: 2027, scope: null, programName: full.name, programId: 5,
+      },
+    ]);
+    await settle();
+    const records = q('app-recognitions');
+    expect(records?.textContent).toContain('whether admissions are open');
+    expect(records?.textContent).toContain('Recognition');
+    expect(records?.textContent).toContain('CAMES');
+    expect(records?.textContent).toContain('2498');
+    expect(records?.textContent).toContain('Select Senegal');
+    expect(records?.textContent).toContain('2022');
+    expect(records?.textContent).toContain('Estimated expiry in 2027');
+    expect(records?.querySelector('a')?.getAttribute('href')).toBe(source);
+    expect(records?.querySelector('a')?.getAttribute('rel')).toContain('noopener');
+    expect(q('[role="alert"]')).toBeNull();
+  });
+
+  it('cancels stale requests and hides the section when no record is available', async () => {
+    await open('5', 'skip');
+    respond(full);
+    await settle();
+    const previous = http.expectOne('/api/v1/programs/5/recognitions');
+    await harness.navigateByUrl('/programs/6', ProgramDetailPageComponent);
+    respond({ ...full, id: 6 });
+    await settle();
+    expect(previous.cancelled).toBeTrue();
+    http.expectOne('/api/v1/programs/6/recognitions').flush([]);
+    await settle();
+    expect(q('app-recognitions section')).toBeNull();
+    expect(q('[role="alert"]')).toBeNull();
+  });
 
   it('shows a subject cover when the programme has no photo', async () => {
     await open('5', { ...full, name: 'Médecine' });

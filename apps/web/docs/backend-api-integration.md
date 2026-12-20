@@ -126,6 +126,14 @@ The contract is **asymmetric**: you *write* an id, you *read* an object.
 - `GET /api/v1/accreditations` and `GET /api/v1/accreditations/name/{name}` are public, page size 20, and sort by `name,id` by default (an explicit `?sort=` wins, an unknown property is 400). Writes stay ADMIN-only.
 - `AccreditationService.listAccreditations` / `searchAccreditationsByName` replace the unpaged `getAccreditations()` (with its signal cache) and `getSchoolAccreditations()` (it called `/accreditations/school/{id}`, which does not exist); nothing consumed them. The search trims the term, `encodeURIComponent`s the path segment and answers an empty page, without a request, for a term containing `/ \ % ;` or equal to `.`/`..`; a blank term lists all.
 
+### Verified decisions on detail pages (MS-132)
+
+- School and programme details can include `catalogueSourceUrl`. The web displays this listing source separately from the official decisions. Neither establishes that admissions are open.
+- `GET /api/v1/schools/{id}/recognitions` returns institutional acts and programme decisions. The school page links each programme decision to the programme identified by `programId` and `programName`.
+- `GET /api/v1/programs/{id}/recognitions` returns only decisions covering that programme. A school's approval does not imply that all its programmes are accredited.
+- The shared panel shows the authority, decision type, source reference, original scope and years. ANAQ-Sup and CAMES expiry years are estimates. An unknown end year does not imply continuing validity.
+- Empty arrays hide the panel. A failed request can be retried independently of the page.
+
 ### MediaDTO shape
 
 ```ts
@@ -247,10 +255,6 @@ Surface `verificationStatus` in the profile UI.
   category exists. The user avatar was *not* migrated to the FK model. Confirm
   intended behavior before wiring avatar upload — this looks like an unfinished
   seam in the backend, not something to work around blindly.
-- **`SchoolDTO` has no `accreditations`.** `src/app/services/school.service.ts:45`
-  does `accreditations: school.accreditations || []`, which silently yields `[]`
-  forever. Pre-existing, unrelated to this migration — flag it, don't silently "fix"
-  it by inventing an endpoint.
 - **Uncommitted change** in the frontend repo:
   `src/app/features/student/home-page/home-page.component.html` (1 line). Review
   or stash before starting so it doesn't get tangled into the migration commits.

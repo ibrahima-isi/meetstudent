@@ -107,6 +107,92 @@ describe('SchoolDetailPageComponent', () => {
     });
   });
 
+  it('distinguishes the archived school listing from a sourced decision', async () => {
+    const http = TestBed.inject(HttpTestingController);
+    await firstValueFrom(TestBed.inject(TranslocoService).load('fr'));
+    const url = 'https://web.archive.org/web/20250502195732id_/https://mesrisenegal.sn/epes.pdf#page=2';
+    const school = { ...mockSchool, catalogueSourceUrl: url };
+    schoolServiceSpy.getSchool.and.returnValue(of(school));
+    await renderAt('/schools/7');
+    await harness.fixture.whenStable();
+    http.expectOne('/api/v1/schools/7/recognitions').flush([{
+      authority: 'MESRI', kind: 'APPROVAL', reference: 'AP-2017', sourceUrl: url,
+      startsAt: 2017, endsAt: null, scope: 'Licence en droit', programId: null, programName: null,
+    }]);
+    await harness.fixture.whenStable();
+    const panel = harness.routeNativeElement!.querySelector('app-recognitions')!;
+    expect(panel.querySelector('aside a')?.getAttribute('href')).toBe(url);
+    expect(panel.querySelector('aside')?.textContent).toContain('Source de l’établissement');
+    expect(panel.querySelector('aside')?.textContent).toContain('archive');
+    expect(panel.querySelector('section')?.textContent).toContain('AP-2017');
+    expect(panel.textContent?.match(/les admissions sont ouvertes/g)?.length).toBe(1);
+    http.verify();
+  });
+
+  it('shows institutional acts and names the only programme covered by an accreditation', async () => {
+    const http = TestBed.inject(HttpTestingController);
+    await firstValueFrom(TestBed.inject(TranslocoService).load('fr'));
+    await renderAt('/schools/7');
+    await harness.fixture.whenStable();
+    const source = 'https://web.archive.org/web/20250502195732id_/https://mesrisenegal.sn/liste.pdf#page=5';
+    http.expectOne('/api/v1/schools/7/recognitions').flush([
+      {
+        authority: 'MESRI', kind: 'APPROVAL', reference: 'AP-2017', sourceUrl: source,
+        startsAt: 2017, endsAt: null, scope: 'Licence en droit', programId: null, programName: null,
+      },
+      {
+        authority: 'ANAQ-Sup', kind: 'ACCREDITATION', reference: '7394',
+        sourceUrl: 'https://anaqsup.sn/acreditations/', startsAt: 2026, endsAt: 2031,
+        scope: null, programId: 13, programName: 'Doctorat en éducation',
+      },
+    ]);
+    await harness.fixture.whenStable();
+    const page = harness.routeNativeElement!;
+    const records = page.querySelectorAll('app-recognitions li');
+    expect(records.length).toBe(2);
+    expect(page.querySelector('app-recognitions')?.textContent).toContain('les admissions sont ouvertes');
+    expect(records[0].textContent).toContain('Agrément');
+    expect(records[0].textContent).toContain('MESRI');
+    expect(records[0].textContent).toContain('AP-2017');
+    expect(records[0].textContent).toContain('Source archivée');
+    expect(records[0].textContent).toContain('2017');
+    expect(records[0].textContent).toContain('Échéance non précisée');
+    expect(records[0].textContent).toContain('Licence en droit');
+    expect(records[0].querySelector('a')?.getAttribute('href')).toBe(source);
+    expect(records[1].textContent).toContain('Accréditation');
+    expect(records[1].textContent).toContain('ANAQ-Sup');
+    expect(records[1].textContent).toContain('Échéance estimée en 2031');
+    expect(records[1].querySelector('a[href="/fr/programs/13"]')?.textContent).toContain('Doctorat en éducation');
+    http.verify();
+  });
+
+  it('keeps long lists compact and lets readers expand all the records', async () => {
+    const http = TestBed.inject(HttpTestingController);
+    await firstValueFrom(TestBed.inject(TranslocoService).load('fr'));
+    await renderAt('/schools/7');
+    await harness.fixture.whenStable();
+    http.expectOne('/api/v1/schools/7/recognitions').flush(
+      [1, 2, 3, 4].map((id) => ({
+        authority: 'MESRI', kind: 'AUTHORIZATION', reference: `HA-${id}`,
+        sourceUrl: 'https://mesrisenegal.sn/liste.pdf', startsAt: null, endsAt: 2027,
+        scope: null, programId: null, programName: null,
+      })),
+    );
+    await harness.fixture.whenStable();
+    const panel = harness.routeNativeElement!.querySelector('app-recognitions')!;
+    const toggle = panel.querySelector<HTMLButtonElement>('button')!;
+    expect(panel.querySelectorAll('li:not([hidden])').length).toBe(3);
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    toggle.click();
+    await harness.fixture.whenStable();
+    expect(panel.querySelectorAll('li:not([hidden])').length).toBe(4);
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    expect(panel.textContent).toContain('Habilitation');
+    expect(panel.textContent).toContain('Année de décision non précisée');
+    expect(panel.textContent).toContain('Échéance en 2027');
+    http.verify();
+  });
+
   it('loads the school named by the URL, with no input from a parent', async () => {
     const component = await renderAt('/schools/7');
 
@@ -128,6 +214,7 @@ describe('SchoolDetailPageComponent', () => {
     if (!previous.cancelled) previous.flush({ ...mockSchool, programs: [{ id: 24, name: 'History' }] });
     await harness.fixture.whenStable();
 
+    http.expectOne('/api/v1/schools/8/recognitions').flush([]);
     expect(harness.routeNativeElement?.textContent).toContain('School Eight');
     expect(harness.routeNativeElement?.textContent).toContain('Computing');
     expect(harness.routeNativeElement?.textContent).not.toContain('History');
@@ -152,6 +239,7 @@ describe('SchoolDetailPageComponent', () => {
       ...mockSchool, programs: [{ id: 5, name: 'Computing', courses: [{ id: 9, name: 'Algorithms' }] }],
     });
     await harness.fixture.whenStable();
+    http.expectOne('/api/v1/schools/7/recognitions').flush([]);
     const page = harness.routeNativeElement!;
     page.querySelectorAll<HTMLButtonElement>('[data-testid="school-rating"] app-star-rating button')[3].click();
     await harness.fixture.whenStable();
@@ -167,6 +255,7 @@ describe('SchoolDetailPageComponent', () => {
     if (!previousRating.cancelled) previousRating.flush({ ...mockSchool, rating: 4.5 });
     await harness.fixture.whenStable();
 
+    http.expectOne('/api/v1/schools/8/recognitions').flush([]);
     expect(page.querySelector('[data-testid="school-aggregate"]')?.textContent?.trim()).toBe('3');
     expect(page.textContent).not.toContain('Algorithms');
     http.verify();
@@ -180,6 +269,7 @@ describe('SchoolDetailPageComponent', () => {
     await renderAt('/schools/7');
     http.expectOne('/api/v1/schools/7').flush({ ...mockSchool, averageRate: 2 });
     await harness.fixture.whenStable();
+    http.expectOne('/api/v1/schools/7/recognitions').flush([]);
     const page = harness.routeNativeElement!;
     page.querySelectorAll<HTMLButtonElement>('[data-testid="school-rating"] app-star-rating button')[3].click();
     await harness.fixture.whenStable();
@@ -194,6 +284,7 @@ describe('SchoolDetailPageComponent', () => {
     if (!oldAggregate.cancelled) oldAggregate.flush({ ...mockSchool, averageRate: 3.5 });
     await harness.fixture.whenStable();
 
+    http.expectOne('/api/v1/schools/7/recognitions').flush([]);
     expect(page.querySelector('[data-testid="school-aggregate"]')?.textContent?.trim()).toBe('4.6');
     http.verify();
   });
@@ -405,7 +496,7 @@ describe('SchoolDetailPageComponent', () => {
       const text = await renderIn('fr');
 
       expect(text).toContain('Retour');
-      expect(text).toContain('Formations disponibles (2)');
+      expect(text).toContain('Formations recensées (2)');
       expect(text).toContain('3 ans');
       expect(text).toContain('1 an');
       expect(text).toContain('5 places disponibles');
@@ -423,7 +514,7 @@ describe('SchoolDetailPageComponent', () => {
       const text = await renderIn('en');
 
       expect(text).toContain('Back');
-      expect(text).toContain('Available programmes (2)');
+      expect(text).toContain('Listed programmes (2)');
       expect(text).toContain('3 years');
       expect(text).toContain('1 year');
       expect(text).toContain('5 places available');

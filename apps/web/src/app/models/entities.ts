@@ -96,6 +96,8 @@ export interface Accreditation extends AbstractEntity {
 }
 
 export interface School extends BaseEntity {
+  /** Detail response only. The listing source does not establish accreditation. */
+  catalogueSourceUrl?: string | null;
   creation?: string;
   address: Address;
   /** Write: id of an already-uploaded media (ADMIN-only upload). */
@@ -128,6 +130,8 @@ export function programLevelKey(level: string | null | undefined): string | null
 }
 
 export interface Program extends BaseEntity {
+  /** Detail response only. The listing source does not establish accreditation. */
+  catalogueSourceUrl?: string | null;
   /** Optional, plain text. */
   description?: string | null;
   /** Seats the administrator declares open; absent when unknown (0 means full). */

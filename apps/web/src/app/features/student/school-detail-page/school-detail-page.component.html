@@ -108,21 +108,7 @@
           <h2 class="text-foreground mb-3 text-xl font-bold">{{ t('schoolDetail.about') }}</h2>
           <p class="text-muted-foreground leading-relaxed">{{ detail.description || t('common.noDescription') }}</p>
 
-          <!-- Accreditations and Tags as Buttons -->
           <div class="mt-6 space-y-4">
-            @if (detail.accreditations && detail.accreditations!.length > 0) {
-              <div>
-                <h3 class="text-sm font-bold text-muted-foreground uppercase tracking-wider mb-3">{{ t('schoolDetail.accreditations') }}</h3>
-                <div class="flex flex-wrap gap-2">
-                  @for (acc of detail.accreditations; track acc.id) {
-                    <button class="px-4 py-2 bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 text-sm font-semibold rounded-lg border border-emerald-100 dark:border-emerald-500/30 hover:bg-emerald-100 dark:hover:bg-emerald-500/20 transition-colors cursor-pointer">
-                      {{ acc.name }}
-                    </button>
-                  }
-                </div>
-              </div>
-            }
-
             @if (detail.tags && detail.tags!.length > 0) {
               <div>
                 <h3 class="text-sm font-bold text-muted-foreground uppercase tracking-wider mb-3">{{ t('schoolDetail.expertise') }}</h3>
@@ -137,6 +123,10 @@
             }
           </div>
         </div>
+
+        @if (detail.id != null) {
+          <app-recognitions target="schools" [entityId]="detail.id" [catalogueSourceUrl]="detail.catalogueSourceUrl" />
+        }
 
         <div class="space-y-4">
           <div class="flex items-center justify-between mb-4">

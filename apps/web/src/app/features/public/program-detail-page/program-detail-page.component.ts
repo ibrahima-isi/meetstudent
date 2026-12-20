@@ -11,6 +11,7 @@ import { ProgramService } from '@services/program.service';
 import { WishlistService } from '@services/wishlist.service';
 import { PageTitleService } from '@shared/page-title';
 import { ErrorStateComponent } from '@shared/components/error-state/error-state.component';
+import { RecognitionsComponent } from '@shared/components/recognitions/recognitions.component';
 import { WishlistHeartComponent } from '@shared/components/wishlist-heart/wishlist-heart.component';
 
 /**
@@ -20,7 +21,7 @@ import { WishlistHeartComponent } from '@shared/components/wishlist-heart/wishli
  */
 @Component({
   selector: 'app-program-detail-page',
-  imports: [RouterLink, LucideAngularModule, TranslocoDirective, ErrorStateComponent, WishlistHeartComponent],
+  imports: [RouterLink, LucideAngularModule, TranslocoDirective, ErrorStateComponent, WishlistHeartComponent, RecognitionsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './program-detail-page.component.html',
 })
