@@ -77,6 +77,7 @@ describe('AccreditationsPageComponent', () => {
     listAccreditations.and.returnValue(new Subject<never>());
     await open('/accreditations');
 
+    expect(q('section h1')?.textContent).toContain('Explore the accreditations');
     expect(q('[aria-busy="true"]')).not.toBeNull();
   });
 

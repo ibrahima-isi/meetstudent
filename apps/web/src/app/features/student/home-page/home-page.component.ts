@@ -1,3 +1,4 @@
+import { NamePicker } from '@shared/components/name-picker';
 import { ChangeDetectionStrategy, Component, signal, computed, inject } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { Observable, Subject, catchError, debounceTime, distinctUntilChanged, map, merge, of, switchMap, tap } from 'rxjs';
@@ -23,7 +24,7 @@ const PAGE_SIZE = 12;
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-home-page',
-  imports: [CommonModule, FormsModule, LucideAngularModule, ImageWithFallbackComponent, StarRatingComponent, TranslocoDirective, ErrorStateComponent],
+  imports: [CommonModule, FormsModule, NamePicker, LucideAngularModule, ImageWithFallbackComponent, StarRatingComponent, TranslocoDirective, ErrorStateComponent],
   templateUrl: './home-page.component.html'
 })
 export class HomePageComponent {

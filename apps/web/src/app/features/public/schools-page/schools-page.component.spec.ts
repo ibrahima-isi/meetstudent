@@ -100,9 +100,28 @@ describe('SchoolsPageComponent translations', () => {
   it('renders in English when English is active', async () => {
     await render('en');
 
-    expect(text()).toContain('Discover the best schools in Senegal');
+    expect(fixture.nativeElement.querySelector('section h1')?.textContent).toContain('Discover the best schools in Senegal');
     // English puts zero with many.
     expect(text()).toContain('0 schools found');
+  });
+
+  it('searches a long city list without applying an unconfirmed filter', async () => {
+    const cities = ['Thiès', ...Array.from({ length: 10 }, (_, i) => 'City ' + i)];
+    const service = TestBed.inject(SchoolService) as jasmine.SpyObj<SchoolService>;
+    service.getCatalogueCities.and.returnValue(of(cities));
+    await render('fr');
+    fixture.componentInstance.showFilters.set(true);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const field = fixture.nativeElement.querySelector('#catalogue-city') as HTMLInputElement;
+    expect(field.getAttribute('role')).toBe('combobox');
+    field.value = 'thies';
+    field.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[role=option]')?.textContent).toContain('Thiès');
+    field.dispatchEvent(new Event('blur'));
+    fixture.detectChanges();
+    expect(fixture.componentInstance.activeFiltersCount()).toBe(0);
   });
 
   it('labels the no-filter choice in the active language, not in the data', async () => {

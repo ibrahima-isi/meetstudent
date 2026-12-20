@@ -302,6 +302,87 @@ describe('ForumPageComponent', () => {
   });
 
   describe('school filter', () => {
+    it('retries an incomplete school list without losing the draft or offering partial results', async () => {
+      await open('/forum', { role: 'ROLE_STUDENT', answer: 'skip' });
+      threadsRequest().flush(page([thread()]));
+      schoolsRequest().flush({ content: [{ id: 1, name: 'ISI' }], number: 0, totalPages: 2 });
+      schoolsRequest().flush(null, { status: 503, statusText: 'Unavailable' });
+      await settle();
+      byId('forum-new')!.click();
+      await settle();
+      const title = byId<HTMLInputElement>('forum-title')!;
+      title.value = 'Study options';
+      title.dispatchEvent(new Event('input'));
+      expect(byId('forum-filter')).toBeNull();
+      expect(byId('forum-school')).toBeNull();
+      el().querySelector<HTMLButtonElement>('app-error-state button')!.click();
+      schoolsRequest().flush({ content: [{ id: 1, name: 'ISI' }, { id: 2, name: 'UCAD' }], totalPages: 1 });
+      await settle();
+      expect(byId('forum-filter')?.textContent).toContain('UCAD');
+      expect(byId('forum-school')?.textContent).toContain('UCAD');
+      expect(title.value).toBe('Study options');
+    });
+
+    it('offers schools beyond the first API page when opening a discussion', async () => {
+      await open('/forum', { role: 'ROLE_STUDENT', answer: 'skip' });
+      threadsRequest().flush(page([]));
+      const first = Array.from({ length: 10 }, (_, i) => ({ id: i + 1, name: 'School ' + i }));
+      schoolsRequest().flush({ content: first, number: 0, totalPages: 2 });
+      const next = schoolsRequest();
+      expect(next.request.params.get('page')).toBe('1');
+      next.flush({ content: [{ id: 11, name: 'Université de Thiès' }], number: 1, totalPages: 2 });
+      await settle();
+      byId('forum-new')!.click();
+      await settle();
+      const field = byId<HTMLInputElement>('forum-school')!;
+      field.value = 'thies';
+      field.dispatchEvent(new Event('input'));
+      await settle();
+      expect(el().querySelector('[role=option]')?.textContent).toContain('Université de Thiès');
+      field.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+      await settle();
+      expect(field.value).toBe('Université de Thiès');
+    });
+
+    it('ranks longer lists by name, word and substring', async () => {
+      const schools = ['Polytechnique', 'La Technique', 'Téchno', ...Array(8).fill('Arts')]
+        .map((name, i) => ({ id: i + 1, name }));
+      await open('/forum', { schools });
+      const input = byId<HTMLInputElement>('forum-filter')!;
+      expect(input.getAttribute('role')).toBe('combobox');
+      input.value = 'TECH';
+      input.dispatchEvent(new Event('input'));
+      await settle();
+      const labels = () => Array.from(el().querySelectorAll('[role=option]'), row => row.textContent!.trim());
+      expect(labels()).toEqual(['Téchno', 'La Technique', 'Polytechnique']);
+      input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+      await settle();
+      const request = threadsRequest();
+      expect(request.request.params.get('schoolId')).toBe('3');
+      request.flush(page([]));
+      await settle();
+      expect(input.value).toBe('Téchno');
+    });
+
+    it('scrolls to the last option when ArrowUp reopens a closed list', async () => {
+      await open('/forum', { schools: Array.from({ length: 30 }, (_, i) => ({ id: i + 1, name: 'School ' + i })) });
+      const field = byId<HTMLInputElement>('forum-filter')!;
+      field.focus();
+      field.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+      await settle();
+      field.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp' }));
+      await settle();
+      const list = el().querySelector('[role=listbox]')!;
+      const last = list.lastElementChild!;
+      expect(field.getAttribute('aria-activedescendant')).toBe(last.id);
+      expect(last.getBoundingClientRect().bottom).toBeLessThanOrEqual(list.parentElement!.getBoundingClientRect().bottom);
+    });
+
+    it('does not count All schools towards the ten-choice threshold', async () => {
+      await open('/forum', { schools: Array.from({ length: 10 }, (_, i) => ({ id: i + 1, name: 'School ' + i })) });
+      expect(byId('forum-filter')!.tagName).toBe('SELECT');
+    });
+
     it('lists the schools in a select and filters threads by the one picked, back to page one', async () => {
       await open('/forum?page=1', { answer: page([thread()], { number: 1, totalPages: 2, first: false }) });
 

@@ -11,6 +11,7 @@
     "interrupted": "Connexion interrompue. Rechargez la page, puis relancez votre action."
   },
   "common": {
+    "noResults": "Aucun résultat",
     "retry": "Réessayer",
     "defaultSchoolType": "Établissement",
     "noDescription": "Aucune description disponible",

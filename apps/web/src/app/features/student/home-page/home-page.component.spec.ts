@@ -163,6 +163,26 @@ describe('HomePageComponent data states', () => {
     expect(text()).toContain('No schools are listed yet');
   });
 
+  it('lets students type in both long filters and cancel an unmatched query', async () => {
+    const content = Array.from({ length: 11 }, (_, i) => ({
+      id: i + 1, name: 'School ' + i, type: 'Type ' + i, address: { city: 'City ' + i },
+    }));
+    await render(of({ content }));
+    fixture.componentInstance.showFilters.set(true);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(fixture.nativeElement.querySelectorAll('input[role=combobox]').length).toBe(2);
+    const city = q('[data-testid="city-filter"]') as HTMLInputElement;
+    city.value = 'missing';
+    city.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    expect(text()).toContain('No results');
+    city.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    fixture.detectChanges();
+    expect(city.value).toBe('');
+    expect(city.getAttribute('aria-expanded')).toBe('false');
+  });
+
   it('builds the city and type filters from the loaded schools', async () => {
     await render(
       of({
