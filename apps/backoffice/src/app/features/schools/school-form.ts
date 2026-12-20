@@ -15,11 +15,12 @@ interface ImageSlot {
   file: File | null;
   previewUrl: string | null;
   error: string;
+  removeSaved: boolean;
   /** Set once the file was uploaded, so a retry after a failed save does not upload it again. */
   uploadedId: number | null;
 }
 
-const emptySlot = (): ImageSlot => ({ file: null, previewUrl: null, error: '', uploadedId: null });
+const emptySlot = (): ImageSlot => ({ file: null, previewUrl: null, error: '', removeSaved: false, uploadedId: null });
 
 const CATEGORY: Record<SlotName, SchoolMediaCategory> = { logo: 'SCHOOL_LOGO', cover: 'SCHOOL_COVER' };
 
@@ -128,13 +129,25 @@ type ControlName = Field['name'] | 'description';
               />
             }
             <input
+              #fileInput
               [id]="slot + '-file'"
+              [disabled]="saving()"
               type="file"
               accept="image/jpeg,image/png,image/webp"
               (change)="onFile(slot, $event)"
               class="block w-full text-sm text-muted-foreground file:mr-3 file:rounded-md file:border file:border-border-strong file:bg-card file:px-3 file:py-1.5 file:text-sm file:font-medium hover:file:bg-accent"
             />
             <p class="text-xs text-muted-foreground">JPEG, PNG ou WebP, 10 Mo maximum.</p>
+            @if (canRemove(slot)) {
+              <button
+                type="button"
+                [disabled]="saving()"
+                (click)="removeImage(slot, fileInput)"
+                class="btn btn-secondary h-8 px-3 text-xs"
+              >
+                {{ slot === 'logo' ? 'Retirer le logo' : 'Retirer la couverture' }}
+              </button>
+            }
             @if (slots[slot]().error; as message) {
               <p class="text-xs text-destructive" [attr.data-error]="slot">{{ message }}</p>
             }
@@ -211,11 +224,6 @@ export class SchoolForm implements OnInit, OnDestroy {
     return known;
   });
 
-  private readonly previews: Record<SlotName, () => string | null> = {
-    logo: computed(() => this.slots.logo().previewUrl ?? this.media.publicUrl(this.school()?.logo)),
-    cover: computed(() => this.slots.cover().previewUrl ?? this.media.publicUrl(this.school()?.cover)),
-  };
-
   ngOnInit() {
     const school = this.school();
     if (school) {
@@ -246,7 +254,26 @@ export class SchoolForm implements OnInit, OnDestroy {
   }
 
   preview(slot: SlotName): string | null {
-    return this.previews[slot]();
+    const { previewUrl, removeSaved } = this.slots[slot]();
+    return previewUrl ?? (removeSaved ? null : this.media.publicUrl(this.school()?.[slot]));
+  }
+
+  canRemove(slot: SlotName): boolean {
+    const { file, removeSaved } = this.slots[slot]();
+    return file !== null || (!removeSaved && this.hasSavedImage(slot));
+  }
+
+  removeImage(slot: SlotName, input: HTMLInputElement) {
+    this.revoke(this.slots[slot]().previewUrl);
+    this.slots[slot].set({ ...emptySlot(), removeSaved: this.hasSavedImage(slot) });
+    input.value = '';
+    input.focus();
+  }
+
+  private hasSavedImage(slot: SlotName): boolean {
+    const school = this.school();
+    const id = slot === 'logo' ? school?.logoMediaId : school?.coverMediaId;
+    return id != null || school?.[slot] != null;
   }
 
   isSelected(tag: Tag): boolean {
@@ -262,9 +289,10 @@ export class SchoolForm implements OnInit, OnDestroy {
   onFile(slot: SlotName, event: Event) {
     const input = event.target as HTMLInputElement;
     const file = input.files?.[0] ?? null;
-    this.revoke(this.slots[slot]().previewUrl);
+    const { previewUrl, removeSaved } = this.slots[slot]();
+    this.revoke(previewUrl);
     if (!file) {
-      this.slots[slot].set(emptySlot());
+      this.slots[slot].set({ ...emptySlot(), removeSaved });
       return;
     }
     const error = validateImage(file);
@@ -273,7 +301,7 @@ export class SchoolForm implements OnInit, OnDestroy {
       this.slots[slot].set({ ...emptySlot(), error });
       return;
     }
-    this.slots[slot].set({ file, previewUrl: URL.createObjectURL(file), error: '', uploadedId: null });
+    this.slots[slot].set({ ...emptySlot(), file, previewUrl: URL.createObjectURL(file) });
   }
 
   errorOf(name: ControlName): string {
@@ -312,7 +340,7 @@ export class SchoolForm implements OnInit, OnDestroy {
       });
   }
 
-  /** Uploads the slot's pending file (once) and yields the media id to attach, or null to keep the current one. */
+  /** Uploads the slot's pending file once and yields the media id to attach, if any. */
   private attach(name: SlotName): Observable<number | null> {
     const slot = this.slots[name];
     const { file, uploadedId } = slot();
@@ -339,6 +367,8 @@ export class SchoolForm implements OnInit, OnDestroy {
         .map((t) => ({ id: t.id, name: t.name })),
       ...(logoId !== null ? { logoMediaId: logoId } : {}),
       ...(coverId !== null ? { coverMediaId: coverId } : {}),
+      ...(this.slots.logo().removeSaved ? { removeLogo: true } : {}),
+      ...(this.slots.cover().removeSaved ? { removeCover: true } : {}),
     };
     const school = this.school();
     return school ? this.schools.update(school.id, input) : this.schools.create(input);
