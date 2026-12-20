@@ -8,6 +8,7 @@ import { ImageWithFallbackComponent } from '@shared/components/image-with-fallba
 import { StarRatingComponent } from '@shared/components/star-rating/star-rating.component';
 import { CourseScheduleComponent } from '@shared/components/course-schedule/course-schedule.component';
 import { ErrorStateComponent } from '@shared/components/error-state/error-state.component';
+import { RecognitionsComponent } from '@shared/components/recognitions/recognitions.component';
 import { WishlistHeartComponent } from '@shared/components/wishlist-heart/wishlist-heart.component';
 import { ROLE_EXPERT, ROLE_STUDENT } from '@models/roles';
 import { School, Program, Course, programLevelKey } from '@models/entities';
@@ -24,7 +25,7 @@ import { PageTitleService } from '@shared/page-title';
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-school-detail-page',
-  imports: [CommonModule, LucideAngularModule, ImageWithFallbackComponent, StarRatingComponent, TranslocoDirective, CourseScheduleComponent, ErrorStateComponent, RouterLink, WishlistHeartComponent],
+  imports: [CommonModule, LucideAngularModule, ImageWithFallbackComponent, StarRatingComponent, TranslocoDirective, CourseScheduleComponent, ErrorStateComponent, RouterLink, WishlistHeartComponent, RecognitionsComponent],
   templateUrl: './school-detail-page.component.html'
 })
 export class SchoolDetailPageComponent {
@@ -49,6 +50,20 @@ export class SchoolDetailPageComponent {
    * its parent; it is reachable by URL now, so it fetches its own.
    */
   school = signal<School | null>(null);
+  protected readonly schoolAddress = computed(() => {
+    const address = this.school()?.address;
+    const location = address?.location?.trim();
+    const city = address?.city?.trim();
+    const country = address?.country?.trim();
+    if (!location && !city && !country) return null;
+
+    return {
+      header: [location, city].filter(Boolean).join(', '),
+      location,
+      cityCountry: [city, country].filter(Boolean).join(', '),
+    };
+  });
+
   /** The school request: 'error' shows the retry surface, never placeholder data. */
   schoolStatus = signal<'loading' | 'loaded' | 'error'>('loading');
   readonly isAuthenticated = computed(() => this.tokenService.isAuthenticated());

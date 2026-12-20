@@ -81,6 +81,10 @@
         </section>
       }
 
+      @if (p.id != null) {
+        <app-recognitions target="programs" [entityId]="p.id" [catalogueSourceUrl]="p.catalogueSourceUrl" />
+      }
+
       @if (p.courses && p.courses.length > 0) {
         <section data-testid="program-courses" class="bg-card rounded-xl border border-border shadow-sm p-6">
           <h2 class="text-foreground text-xl font-bold mb-4">{{ t('programDetail.courses', { count: p.courses.length }) }}</h2>

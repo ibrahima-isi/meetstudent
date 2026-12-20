@@ -43,7 +43,7 @@ const SCHOOLS_SIZE = 200;
           type="search"
           [formControl]="search"
           placeholder="Rechercher par nom"
-          class="field-input max-w-xs "
+          class="field-input field-search max-w-xs"
         />
         <button type="submit" class="btn btn-secondary">
           Rechercher

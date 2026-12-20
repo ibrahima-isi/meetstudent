@@ -5,6 +5,7 @@ import com.bowe.meetstudent.entities.School;
 import com.bowe.meetstudent.exceptions.ResourceNotFoundException;
 import com.bowe.meetstudent.mappers.implementations.SchoolMapper;
 import com.bowe.meetstudent.services.MediaWriteGate;
+import com.bowe.meetstudent.services.RecognitionService;
 import com.bowe.meetstudent.services.SchoolRateService;
 import com.bowe.meetstudent.services.SchoolService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -42,6 +43,7 @@ public class SchoolController {
     private final SchoolRateService schoolRateService;
     private final ModelMapper modelMapper;
     private final MediaWriteGate mediaWriteGate;
+    private final RecognitionService recognitions;
 
     @PostMapping
     @Operation(summary = "Create a new school", description = "Adds a new school/university to the platform.")
@@ -84,6 +86,7 @@ public class SchoolController {
         return this.schoolService.getSchoolById(id)
                 .map(school -> {
                     SchoolDTO schoolDTO = schoolMapper.toDTO(school);
+                    schoolDTO.setCatalogueSourceUrl(recognitions.schoolSource(id));
                     schoolDTO.setAverageRate(schoolRateService.getAverageNoteBySchoolId(school.getId()));
                     return new ResponseEntity<>(schoolDTO, HttpStatus.OK);
                 })

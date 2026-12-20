@@ -131,6 +131,14 @@ describe('ProgramsPage', () => {
   });
 
   describe('search', () => {
+    it('leaves room inside the search field for a magnifying glass', () => {
+      load([program(1)]);
+
+      const style = getComputedStyle(q<HTMLInputElement>('#search')!);
+      expect(style.backgroundImage).not.toBe('none');
+      expect(parseFloat(style.paddingInlineStart)).toBeGreaterThanOrEqual(44);
+    });
+
     const search = (term: string) => {
       const input = q<HTMLInputElement>('#search')!;
       input.value = term;

@@ -83,6 +83,16 @@ describe('ProgramForm', () => {
 
   afterEach(() => backend.verify());
 
+  it('reserves space for the school and level chevrons beside the selected values', () => {
+    setup(existing);
+
+    for (const selector of ['#schoolId', '#level']) {
+      const style = getComputedStyle(q(selector)!);
+      expect(style.backgroundImage).withContext(selector).not.toBe('none');
+      expect(parseFloat(style.paddingInlineEnd)).withContext(selector).toBeGreaterThanOrEqual(40);
+    }
+  });
+
   it('offers no accreditations before the program exists', () => {
     setup();
     expect(q('app-program-accreditations')).toBeNull();

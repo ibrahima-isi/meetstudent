@@ -4,7 +4,7 @@ import { Observable, Subject, catchError, debounceTime, filter, map, merge, of, 
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
-import { LucideAngularModule, Search, MapPin, Star, Filter, ArrowUpDown } from 'lucide-angular';
+import { LucideAngularModule, MapPin, Star, Filter } from 'lucide-angular';
 import { ImageWithFallbackComponent } from '@shared/components/image-with-fallback/image-with-fallback.component';
 import { ErrorStateComponent } from '@shared/components/error-state/error-state.component';
 import { Page, School } from '@models/entities';
@@ -43,11 +43,9 @@ export class SchoolsPageComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
   private readonly injector = inject(Injector);
 
-  readonly Search = Search;
   readonly MapPin = MapPin;
   readonly Star = Star;
   readonly Filter = Filter;
-  readonly ArrowUpDown = ArrowUpDown;
 
   schools = signal<School[]>([]);
   /** What the input shows right now; the API only hears the `term` the URL carries. */

@@ -88,12 +88,14 @@ describe('DockNavbarComponent', () => {
     expect(brand!.getAttribute('aria-label')).toBe("MeetStudent, retour à l'accueil");
   });
 
-  it('offers the public sections', async () => {
+  it('links directly to the catalogues and groups the informational links', async () => {
     await render();
-    expect(link('/fr/schools')).toBeTruthy();
-    expect(link('/fr#reviews')).toBeTruthy();
-    expect(link('/fr/about')?.textContent?.trim()).toBe('À propos');
-    expect(link('/fr/contact')?.textContent?.trim()).toBe('Contact');
+    expect(link('/fr/schools')?.textContent?.trim()).toBe('Établissements');
+    expect(link('/fr/programs')?.textContent?.trim()).toBe('Formations');
+    expect(link('/fr/courses')?.textContent?.trim()).toBe('Cours');
+    expect(link('/fr#reviews')).toBeNull();
+    expect(link('/fr/about')).toBeNull();
+    expect(link('/fr/contact')).toBeNull();
   });
 
   describe('anonymous account button', () => {
@@ -280,7 +282,7 @@ describe('DockNavbarComponent', () => {
     const panel = root().querySelector('#dock-menu') as HTMLElement;
 
     const hrefs = Array.from(panel.querySelectorAll('a')).map((a) => a.getAttribute('href'));
-    expect(hrefs).toEqual(['/fr/schools', '/fr/rankings/schools', '/fr#how-it-works', '/fr/programs', '/fr/courses', '/fr/accreditations', '/fr#reviews', '/fr/about', '/fr/contact', '/fr/forum', '/fr/login', '/fr/register']);
+    expect(hrefs).toEqual(['/fr/schools', '/fr/programs', '/fr/courses', '/fr/rankings/schools', '/fr/forum', '/fr#how-it-works', '/fr/accreditations', '/fr#reviews', '/fr/about', '/fr/contact', '/fr/login', '/fr/register']);
     expect(panel.querySelector('app-language-switcher')).toBeTruthy();
     expect(panel.querySelector('app-theme-toggle')).toBeTruthy();
     expect(panel.textContent).toContain('Pas encore de compte ?');
@@ -885,15 +887,15 @@ describe('DockNavbarComponent', () => {
       expect(root().querySelector('.links a[href="/fr#how-it-works"]')).toBeNull();
     });
 
-    it('opens a panel with the four destinations, localised, exposing the state', async () => {
+    it('opens a panel with the informational destinations, localised, exposing the state', async () => {
       await render();
       open();
       expect(trigger().getAttribute('aria-expanded')).toBe('true');
       expect(trigger().getAttribute('aria-controls')).toBe('discover-menu');
       expect(panel()!.getAttribute('role')).toBeNull();
       expect(panel()!.querySelector('[role="menu"], [role="menuitem"]')).toBeNull();
-      expect(hrefs()).toEqual(['/fr#how-it-works', '/fr/programs', '/fr/courses', '/fr/accreditations']);
-      expect(labels()).toEqual(['Comment ça marche', 'Formations', 'Cours', 'Accréditations']);
+      expect(hrefs()).toEqual(['/fr#how-it-works', '/fr/accreditations', '/fr#reviews', '/fr/about', '/fr/contact']);
+      expect(labels()).toEqual(['Comment ça marche', 'Accréditations', 'Avis', 'À propos', 'Contact']);
     });
 
     it('is translated in English', async () => {
@@ -903,7 +905,9 @@ describe('DockNavbarComponent', () => {
       await render();
       expect(trigger().textContent?.trim()).toBe('Discover');
       open();
-      expect(labels()).toEqual(['How it works', 'Programmes', 'Courses', 'Accreditations']);
+      expect(labels()).toEqual(['How it works', 'Accreditations', 'Reviews', 'About', 'Contact']);
+      expect(link('/fr/programs')?.textContent?.trim()).toBe('Programmes');
+      expect(link('/fr/courses')?.textContent?.trim()).toBe('Courses');
     });
 
     it('toggles closed with a second press', async () => {
@@ -1013,7 +1017,7 @@ describe('DockNavbarComponent', () => {
         expect(panel()).not.toBeNull();
 
         first.focus();
-        (link('/fr#reviews') as HTMLElement).focus();
+        (link('/fr/forum') as HTMLElement).focus();
         fixture.detectChanges();
         expect(panel()).toBeNull();
       });
@@ -1097,14 +1101,18 @@ describe('DockNavbarComponent', () => {
       });
     });
 
-    it('lists "Découvrir" then the three destinations, flat, in the mobile panel', async () => {
+    it('groups the informational links in a collapsed Discover section on mobile', async () => {
       await render();
       (root().querySelector('button.menu-btn') as HTMLButtonElement).click();
       fixture.detectChanges();
-      const items = Array.from(root().querySelectorAll('#dock-menu a')).slice(2, 6);
-      expect(items.map((a) => a.getAttribute('href'))).toEqual(['/fr#how-it-works', '/fr/programs', '/fr/courses', '/fr/accreditations']);
-      expect(items.map((a) => a.textContent?.trim())).toEqual(['Découvrir', 'Formations', 'Cours', 'Accréditations']);
-      expect(root().querySelector('#dock-menu .discover-trigger')).toBeNull();
+      const discover = root().querySelector<HTMLDetailsElement>('#dock-menu details')!;
+      expect(discover.open).toBeFalse();
+      expect(discover.querySelector('summary')?.textContent?.trim()).toBe('Découvrir');
+      const items = Array.from(discover.querySelectorAll('a'));
+      expect(items.map((a) => a.getAttribute('href'))).toEqual(['/fr#how-it-works', '/fr/accreditations', '/fr#reviews', '/fr/about', '/fr/contact']);
+      expect(items.map((a) => a.textContent?.trim())).toEqual(['Comment ça marche', 'Accréditations', 'Avis', 'À propos', 'Contact']);
+      expect(root().querySelector('#dock-menu > a[href="/fr/programs"]')?.textContent?.trim()).toBe('Formations');
+      expect(root().querySelector('#dock-menu > a[href="/fr/courses"]')?.textContent?.trim()).toBe('Cours');
     });
 
     it('labels the mobile entries in English', async () => {
@@ -1114,8 +1122,9 @@ describe('DockNavbarComponent', () => {
       await render();
       (root().querySelector('button.menu-btn') as HTMLButtonElement).click();
       fixture.detectChanges();
-      const items = Array.from(root().querySelectorAll('#dock-menu a')).slice(2, 6);
-      expect(items.map((a) => a.textContent?.trim())).toEqual(['Discover', 'Programmes', 'Courses', 'Accreditations']);
+      expect(root().querySelector('#dock-menu summary')?.textContent?.trim()).toBe('Discover');
+      const items = Array.from(root().querySelectorAll('#dock-menu details a'));
+      expect(items.map((a) => a.textContent?.trim())).toEqual(['How it works', 'Accreditations', 'Reviews', 'About', 'Contact']);
     });
   });
 
