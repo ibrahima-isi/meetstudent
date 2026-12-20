@@ -8,8 +8,10 @@ alter table schools add verified_name text;
 alter table programs add verified_name text;
 alter table programs add verified_school_id integer;
 alter table programs add verified_level varchar(20);
-alter table program_accreditations add verified_starts integer;
-alter table program_accreditations add verified_ends integer;
+create table program_decisions (
+    program_id integer, authority text, reference text, issued_year integer, ends_year integer,
+    refused boolean, source_url text, scope text, primary key (authority, reference)
+);
 create table school_habilitations (
     school_id integer, kind varchar, reference text, issued_year integer, ends_year integer, source_url text,
     scope text, programs_covered text, primary key (school_id, reference)

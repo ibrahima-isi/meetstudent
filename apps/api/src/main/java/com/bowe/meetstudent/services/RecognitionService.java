@@ -1,11 +1,15 @@
 package com.bowe.meetstudent.services;
 
-import com.bowe.meetstudent.dto.RecognitionDTO;
 import com.bowe.meetstudent.exceptions.ResourceNotFoundException;
 import com.bowe.meetstudent.repositories.ProgramRepository;
+import com.bowe.meetstudent.repositories.RecognitionRepository.Decision;
 import com.bowe.meetstudent.repositories.RecognitionRepository;
 import com.bowe.meetstudent.repositories.SchoolRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -26,14 +30,23 @@ public class RecognitionService {
     private final ProgramRepository programs;
     private final RecognitionRepository recognitions;
 
-    public List<RecognitionDTO> forSchool(int id) {
+    public Page<Decision> forSchool(int id, Pageable pageable) {
         if (!schools.existsById(id)) throw new ResourceNotFoundException("School not found");
-        return recognitions.forSchool(id).stream().filter(this::hasOfficialSource).toList();
+        return verifiedPage(recognitions.forSchool(id), pageable);
     }
 
-    public List<RecognitionDTO> forProgram(int id) {
+    public Page<Decision> forProgram(int id, Pageable pageable) {
         if (!programs.existsById(id)) throw new ResourceNotFoundException("Program not found");
-        return recognitions.forProgram(id).stream().filter(this::hasOfficialSource).toList();
+        return verifiedPage(recognitions.forProgram(id), pageable);
+    }
+
+    // Validate sources before computing totals so invalid links cannot create gaps between pages.
+    private Page<Decision> verifiedPage(List<Decision> decisions, Pageable pageable) {
+        var page = PageRequest.of(pageable.getPageNumber(), pageable.getPageSize());
+        var verified = decisions.stream().filter(this::hasOfficialSource).toList();
+        int start = (int) Math.min(page.getOffset(), verified.size());
+        int end = Math.min(start + page.getPageSize(), verified.size());
+        return new PageImpl<>(verified.subList(start, end), page, verified.size());
     }
 
     public String schoolSource(int id) {
@@ -56,7 +69,7 @@ public class RecognitionService {
         };
     }
 
-    private boolean hasOfficialSource(RecognitionDTO decision) {
+    private boolean hasOfficialSource(Decision decision) {
         if (decision.reference() == null || decision.reference().isBlank() || decision.sourceUrl() == null) {
             return false;
         }

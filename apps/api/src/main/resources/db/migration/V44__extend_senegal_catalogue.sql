@@ -24,7 +24,7 @@ CREATE TEMP TABLE catalogue_programs (
 ) ON COMMIT DROP;
 CREATE TEMP TABLE catalogue_decisions (
     program_key integer REFERENCES catalogue_programs, authority text, issued integer, url text, reference text,
-    title text, PRIMARY KEY (program_key, authority), UNIQUE (authority, reference)
+    title text, refused boolean NOT NULL DEFAULT false, PRIMARY KEY (authority, reference)
 ) ON COMMIT DROP;
 CREATE TEMP TABLE catalogue_acts (
     school_key integer REFERENCES catalogue_schools, reference text, kind text, issued integer, url text,
@@ -3581,7 +3581,7 @@ INSERT INTO catalogue_programs (key_id, school_key, name, level, reference, comp
     (13224, 3152, 'Licence AgroTIC', 'LICENCE', NULL, NULL, 'https://urdfs.sn/formation/', 0),
     (13225, 2071, 'Master en sciences mathématiques', 'MASTER', NULL, NULL, 'https://aims-senegal.org/structured-masters-program/', 0);
 
-INSERT INTO catalogue_decisions VALUES
+INSERT INTO catalogue_decisions (program_key, authority, issued, url, reference, title) VALUES
     (200, 'ANAQ', 2022, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=85#:~:text=Licence%20Multim%C3%A9dia%20internet%20et%20communication', '3554', 'Licence Multimédia internet et communication'),
     (249, 'CAMES', 2022, 'https://www.lecames.org/diplome_cames/web/site/repertoire-simple?page=32', '2499', 'master droit des affaires'),
     (267, 'ANAQ', 2024, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=44#:~:text=Licence%20professionnelle%20en%20G%C3%A9nie%20civil', '6176', 'Licence professionnelle en Génie civil'),
@@ -4177,6 +4177,182 @@ INSERT INTO catalogue_decisions VALUES
     (11848, 'CAMES', 2022, 'https://www.lecames.org/diplome_cames/web/site/repertoire-simple?page=37', '2557', 'diplôme d''etat de docteur en pharmacie'),
     (11849, 'CAMES', 2022, 'https://www.lecames.org/diplome_cames/web/site/repertoire-simple?page=37', '2578', 'diplome d''etat de docteur en medecine'),
     (11850, 'CAMES', 2022, 'https://www.lecames.org/diplome_cames/web/site/repertoire-simple?page=37', '2581', 'diplôme d''etat de docteur en chirurgie dentaire');
+
+-- Earlier awards and renewals retain their own register references.
+INSERT INTO catalogue_decisions (program_key, authority, issued, url, reference, title) VALUES
+    (103, 'ANAQ', 2015, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=82#:~:text=Licence%20en%20Sante%20Communautaire', '3668', 'Licence en Sante Communautaire'),
+    (180, 'ANAQ', 2021, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=99#:~:text=Licence%20en%20Sociologie', '3305', 'Licence en Sociologie'),
+    (249, 'ANAQ', 2021, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=95#:~:text=Master%20en%20droit%20des%20Affaires', '3388', 'Master en droit des Affaires'),
+    (518, 'ANAQ', 2026, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=11#:~:text=Doctorat%20%C3%89ducation%20et%20formation', '7279', 'Doctorat Éducation et formation'),
+    (552, 'ANAQ', 2016, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=74#:~:text=Licence%20d%27Anglais', '3836', 'Licence d''Anglais'),
+    (570, 'ANAQ', 2017, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=95#:~:text=Licence%20de%20Lettres%20modernes', '3395', 'Licence de Lettres modernes'),
+    (572, 'ANAQ', 2015, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=74#:~:text=Licence%20de%20G%C3%A9ographie', '3834', 'Licence de Géographie'),
+    (594, 'ANAQ', 2018, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=59#:~:text=Dipl%C3%B4me%20d%27Ing%C3%A9nieur%20de%20Conception%20en%20G%C3%A9nie%20Electrique', '4463', 'Diplôme d''Ingénieur de Conception en Génie Electrique'),
+    (815, 'ANAQ', 2021, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=89#:~:text=Licence%20Physique%20Chimie', '3484', 'Licence Physique Chimie'),
+    (982, 'ANAQ', 2016, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=75#:~:text=Licence%20de%20Lettres%20Modernes', '3814', 'Licence de Lettres Modernes'),
+    (998, 'ANAQ', 2016, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=73#:~:text=Licence%20en%20Sociologie', '3868', 'Licence en Sociologie'),
+    (1003, 'ANAQ', 2016, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=102#:~:text=Licence%20Tourisme', '3186', 'Licence Tourisme'),
+    (1005, 'ANAQ', 2021, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=92#:~:text=Licence%20de%20Management%20Informatis%C3%A9%20des%20Organisations', '3440', 'Licence de Management Informatisé des Organisations'),
+    (1011, 'ANAQ', 2015, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=82#:~:text=Licence%20de%20G%C3%A9ographie', '3678', 'Licence de Géographie'),
+    (1017, 'ANAQ', 2016, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=75#:~:text=Licence%20Agroforesterie', '3817', 'Licence Agroforesterie'),
+    (1159, 'ANAQ', 2016, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=76#:~:text=Licence%20de%20Finance-Comptabilit%C3%A9', '3808', 'Licence de Finance-Comptabilité'),
+    (1160, 'ANAQ', 2015, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=82#:~:text=Licence%20Economie%20Appliqu%C3%A9e', '3673', 'Licence Economie Appliquée'),
+    (1189, 'ANAQ', 2019, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=71#:~:text=Master%20Syst%C3%A8mes%20et%20R%C3%A9seaux', '3948', 'Master Systèmes et Réseaux'),
+    (1192, 'ANAQ', 2016, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=76#:~:text=Licence%20de%20Math%C3%A9matiques', '3801', 'Licence de Mathématiques'),
+    (1195, 'ANAQ', 2016, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=76#:~:text=Licence%20de%20Physique-Chimie', '3806', 'Licence de Physique-Chimie'),
+    (1255, 'ANAQ', 2021, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=89#:~:text=Master%20en%20Econom%C3%A9trie%20Bancaire%20et%20Financi%C3%A8re', '3480', 'Master en Econométrie Bancaire et Financière'),
+    (1331, 'ANAQ', 2017, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=92#:~:text=Licence%20de%20communication', '3451', 'Licence de communication'),
+    (1334, 'ANAQ', 2019, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=68#:~:text=Licence%20M%C3%A9tiers%20des%20Arts%20et%20de%20la%20Culture', '4012', 'Licence Métiers des Arts et de la Culture'),
+    (1341, 'ANAQ', 2019, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=68#:~:text=Master%20en%20Sciences%20Sociales%20des%20Religions', '4010', 'Master en Sciences Sociales des Religions'),
+    (1458, 'ANAQ', 2019, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=70#:~:text=Licence%20Conducteur%20des%20Travaux', '3960', 'Licence Conducteur des Travaux'),
+    (1467, 'ANAQ', 2019, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=62#:~:text=Dipl%C3%B4me%20Sup%C3%A9rieur%20d%27%C3%A9tudes%20Comptables%20et%20de%20Gestion', '4384', 'Diplôme Supérieur d''études Comptables et de Gestion'),
+    (1467, 'ANAQ', 2019, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=69#:~:text=Dipl%C3%B4me%20Sup%C3%A9rieur%20d%27%C3%A9tudes%20Comptables%20et%20de%20Gestion', '3996', 'Diplôme Supérieur d''études Comptables et de Gestion'),
+    (2176, 'ANAQ', 2020, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=108#:~:text=Licence%20de%20G%C3%A9om%C3%A8tre%20Topographe', '3078', 'Licence de Géomètre Topographe'),
+    (2176, 'CAMES', 2020, 'https://www.lecames.org/diplome_cames/web/site/repertoire-simple?page=50', '2161', 'licence en géomètre-topographe'),
+    (2823, 'ANAQ', 2020, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=100#:~:text=Licence%20Professionnelle%20en%20Informatique%20de%20Gestion', '3293', 'Licence Professionnelle en Informatique de Gestion'),
+    (2938, 'ANAQ', 2021, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=95#:~:text=Licence%20professionnelle%20en%20G%C3%A9nie%20logiciel', '3393', 'Licence professionnelle en Génie logiciel'),
+    (3141, 'CAMES', 2021, 'https://www.lecames.org/diplome_cames/web/site/repertoire-simple?page=42', '2338', 'licence professionnelle de professeur de français'),
+    (3183, 'ANAQ', 2016, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=79#:~:text=Licence%20Marketing%20Communication', '3738', 'Licence Marketing Communication'),
+    (3222, 'ANAQ', 2015, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=83#:~:text=Licence%20en%20T%C3%A9l%C3%A9informatique', '3634', 'Licence en Téléinformatique'),
+    (3247, 'ANAQ', 2016, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=78#:~:text=Licence%20en%20Commerce%20International', '3755', 'Licence en Commerce International'),
+    (4584, 'ANAQ', 2017, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=107#:~:text=Licence%20en%20Energie', '3113', 'Licence en Energie'),
+    (4600, 'ANAQ', 2017, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=107#:~:text=Master%20en%20Electrom%C3%A9canique', '3114', 'Master en Electromécanique'),
+    (4822, 'ANAQ', 2017, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=103#:~:text=Licence%20de%20droit%20des%20affaires', '3176', 'Licence de droit des affaires'),
+    (4831, 'ANAQ', 2018, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=65#:~:text=Licence%20en%20G%C3%A9nie%20Civil', '4317', 'Licence en Génie Civil'),
+    (4872, 'ANAQ', 2021, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=96#:~:text=Licence%20en%20Droit', '3386', 'Licence en Droit'),
+    (4951, 'ANAQ', 2012, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=93#:~:text=Licence%20en%20Droit%20Economique%20et%20des%20Affaires', '3418', 'Licence en Droit Economique et des Affaires'),
+    (4951, 'ANAQ', 2016, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=74#:~:text=Licence%20en%20Droit%20Economique%20et%20des%20Affaires', '3840', 'Licence en Droit Economique et des Affaires'),
+    (4951, 'CAMES', 2020, 'https://www.lecames.org/diplome_cames/web/site/repertoire-simple?page=49', '2258', 'licence en droit economique et des affaires'),
+    (4953, 'ANAQ', 2018, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=58#:~:text=Master%20Gestion%20des%20Ressources%20Humaines', '4477', 'Master Gestion des Ressources Humaines'),
+    (4970, 'ANAQ', 2019, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=72#:~:text=Licence%20en%20Transport%20Logistique', '3918', 'Licence en Transport Logistique'),
+    (11323, 'ANAQ', 2020, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=108#:~:text=Licence%20Marketing%20et%20Communication', '3090', 'Licence Marketing et Communication'),
+    (11347, 'ANAQ', 2026, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=4#:~:text=Master%20en%20Sciences%20de%20l%E2%80%99information%20et%20de%20la%20Communication%2C%20option%20Ing%C3%A9nierie%20documentaire', '7420', 'Master en Sciences de l’information et de la Communication, option Ingénierie documentaire'),
+    (11396, 'ANAQ', 2018, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=58#:~:text=Licence%20en%20R%C3%A9seaux%20et%20Syst%C3%A8mes%20Informatiques', '4479', 'Licence en Réseaux et Systèmes Informatiques'),
+    (11433, 'ANAQ', 2025, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=22#:~:text=Doctorat%20P%C3%A9trologie%20G%C3%A9ochimie%20et%20M%C3%A9tallog%C3%A9nie', '7020', 'Doctorat Pétrologie Géochimie et Métallogénie'),
+    (11434, 'ANAQ', 2025, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=22#:~:text=Doctorat%20G%C3%A9o-Ressources%2C%20Environnement%2C%20Imagerie%2C%20Am%C3%A9nagement', '7019', 'Doctorat Géo-Ressources, Environnement, Imagerie, Aménagement'),
+    (11435, 'ANAQ', 2025, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=22#:~:text=Doctorat%20G%C3%A9ologie%20Structurale%20et%20Tectonique', '7018', 'Doctorat Géologie Structurale et Tectonique'),
+    (11436, 'ANAQ', 2025, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=22#:~:text=Doctorat%20Dynamique%2C%20Environnement%20et%20Ressources%20des%20Bassins%20S%C3%A9dimentaires', '7017', 'Doctorat Dynamique, Environnement et Ressources des Bassins Sédimentaires'),
+    (11437, 'ANAQ', 2025, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=22#:~:text=Doctorat%20Syst%C3%A8mes%20%C3%89nerg%C3%A9tiques%20et%20Environnement', '7016', 'Doctorat Systèmes Énergétiques et Environnement'),
+    (11438, 'ANAQ', 2025, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=22#:~:text=Doctorat%20Sciences%20de%20l%27Atmosph%C3%A8re%2C%20du%20Climat%20et%20de%20l%27Oc%C3%A9an', '7015', 'Doctorat Sciences de l''Atmosphère, du Climat et de l''Océan'),
+    (11439, 'ANAQ', 2025, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=22#:~:text=Doctorat%20G%C3%A9nie%20des%20Proc%C3%A9d%C3%A9s%20et%20Environnement', '7014', 'Doctorat Génie des Procédés et Environnement'),
+    (11440, 'ANAQ', 2025, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=23#:~:text=Doctorat%20Sciences%20et%20G%C3%A9nie%20des%20Mat%C3%A9riaux', '7013', 'Doctorat Sciences et Génie des Matériaux'),
+    (11441, 'ANAQ', 2025, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=23#:~:text=Doctorat%20Physique%20de%20la%20Mati%C3%A8re%20Condens%C3%A9e', '7012', 'Doctorat Physique de la Matière Condensée'),
+    (11442, 'ANAQ', 2025, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=23#:~:text=Doctorat%20Physique%20Atomique%20et%20Nucl%C3%A9aire', '7011', 'Doctorat Physique Atomique et Nucléaire'),
+    (11443, 'ANAQ', 2025, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=23#:~:text=Doctorat%20M%C3%A9canique%20des%20Fluides%20et%20Applications', '7010', 'Doctorat Mécanique des Fluides et Applications'),
+    (11445, 'ANAQ', 2025, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=23#:~:text=Doctorat%20%C3%89lectronique%20syst%C3%A8mes%20t%C3%A9l%C3%A9communication', '7008', 'Doctorat Électronique systèmes télécommunication'),
+    (11446, 'ANAQ', 2025, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=23#:~:text=Doctorat%20Chimie%20Physique%20Appliqu%C3%A9e%20%C3%A0%20l%27%C3%89nergie', '7007', 'Doctorat Chimie Physique Appliquée à l''Énergie'),
+    (11447, 'ANAQ', 2025, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=23#:~:text=Doctorat%20Chimie%20mol%C3%A9culaire', '7006', 'Doctorat Chimie moléculaire'),
+    (11487, 'ANAQ', 2018, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=61#:~:text=Master%20en%20Commerce%20International', '4413', 'Master en Commerce International'),
+    (11488, 'ANAQ', 2018, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=60#:~:text=Licence%20en%20Commerce%20International', '4422', 'Licence en Commerce International'),
+    (11492, 'ANAQ', 2019, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=72#:~:text=Licence%20en%20Finance%20et%20Comptabilit%C3%A9', '3930', 'Licence en Finance et Comptabilité'),
+    (11493, 'ANAQ', 2019, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=72#:~:text=Licence%20en%20Transport%20et%20Logistique', '3932', 'Licence en Transport et Logistique'),
+    (11510, 'ANAQ', 2015, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=82#:~:text=Master%20Audit%20et%20Contr%C3%B4le%20de%20Gestion', '3659', 'Master Audit et Contrôle de Gestion'),
+    (11529, 'ANAQ', 2020, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=100#:~:text=Licence%20en%20Comptabilit%C3%A9%20Finance', '3295', 'Licence en Comptabilité Finance'),
+    (11536, 'ANAQ', 2017, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=104#:~:text=Master%20Droit%20Public', '3161', 'Master Droit Public'),
+    (11590, 'ANAQ', 2022, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=97#:~:text=Master%20Management%20de%20la%20Qualit%C3%A9%20et%20des%20Projets%20innovants', '3335', 'Master Management de la Qualité et des Projets innovants'),
+    (11595, 'ANAQ', 2022, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=104#:~:text=Licence%20Informatique%20et%20R%C3%A9seaux', '3159', 'Licence Informatique et Réseaux'),
+    (11595, 'ANAQ', 2022, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=52#:~:text=Licence%20Informatique%20et%20R%C3%A9seaux', '5475', 'Licence Informatique et Réseaux'),
+    (11600, 'ANAQ', 2024, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=46#:~:text=Master%20Gestion%20de%20projets', '6164', 'Master Gestion de projets'),
+    (11614, 'ANAQ', 2024, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=37#:~:text=Dipl%C3%B4me%20de%20Technicien%20Sup%C3%A9rieur%20de%20la%20Statistique', '6488', 'Diplôme de Technicien Supérieur de la Statistique'),
+    (11646, 'ANAQ', 2016, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=73#:~:text=Licence%20de%20Sociologie', '3862', 'Licence de Sociologie'),
+    (11660, 'ANAQ', 2024, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=51#:~:text=Master%20en%20Sciences%20Politiques%20et%20Relations%20Internationales', '5768', 'Master en Sciences Politiques et Relations Internationales'),
+    (11661, 'ANAQ', 2020, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=107#:~:text=Licence%20en%20Hygi%C3%A8ne%20Qualit%C3%A9%20S%C3%A9curit%C3%A9%20et%20Environnement', '3115', 'Licence en Hygiène Qualité Sécurité et Environnement'),
+    (11663, 'ANAQ', 2015, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=83#:~:text=Licence%20Informatique%20Industrielle', '3655', 'Licence Informatique Industrielle'),
+    (11677, 'ANAQ', 2019, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=63#:~:text=Dipl%C3%B4me%20Universitaire%20de%20Technologie%20%28DUT%29%20en%20Informatique%20de%20l%27ESP', '4364', 'Diplôme Universitaire de Technologie (DUT) en Informatique de l''ESP'),
+    (11719, 'ANAQ', 2023, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=55#:~:text=Licence%20en%20Sciences%20Infirmi%C3%A8res%20et%20Obst%C3%A9tricales%20OPTION%3A%20Infirmier', '4583', 'Licence en Sciences Infirmières et Obstétricales OPTION: Infirmier'),
+    (11743, 'ANAQ', 2023, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=53#:~:text=Master%20de%20Chimie%3A%20sp%C3%A9cialit%C3%A9%2C%20Chimie%20du%20Solide%20et%20des%20Mat%C3%A9riaux%20%28CSM%29', '5239', 'Master de Chimie: spécialité, Chimie du Solide et des Matériaux (CSM)'),
+    (11747, 'ANAQ', 2016, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=75#:~:text=Licence%20de%20Physique', '3819', 'Licence de Physique'),
+    (11794, 'ANAQ', 2021, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=96#:~:text=Master%20en%20T%C3%A9l%C3%A9informatique', '3347', 'Master en Téléinformatique'),
+    (11835, 'ANAQ', 2021, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=42#:~:text=Master%20Transport%20maritime', '6270', 'Master Transport maritime'),
+    (11838, 'ANAQ', 2021, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=31#:~:text=Licence%20en%20Gestion', '6742', 'Licence en Gestion'),
+    (11879, 'ANAQ', 2021, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=99#:~:text=Master%20en%20Management%20Portuaire%20et%20Maritime', '3307', 'Master en Management Portuaire et Maritime'),
+    (11879, 'CAMES', 2021, 'https://www.lecames.org/diplome_cames/web/site/repertoire-simple?page=39', '2294', 'master en management portuaire et maritime'),
+    (11883, 'ANAQ', 2018, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=65#:~:text=Licence%20de%20G%C3%A9nie%20Civil%20et%20Construction', '4315', 'Licence de Génie Civil et Construction'),
+    (11883, 'CAMES', 2020, 'https://www.lecames.org/diplome_cames/web/site/repertoire-simple?page=50', '2163', 'licence en génie civil et construction'),
+    (11884, 'ANAQ', 2016, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=79#:~:text=Licence%20Electrotechnique', '3728', 'Licence Electrotechnique'),
+    (11884, 'ANAQ', 2017, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=107#:~:text=Licence%20en%20Electrotechnique', '3102', 'Licence en Electrotechnique'),
+    (11884, 'CAMES', 2020, 'https://www.lecames.org/diplome_cames/web/site/repertoire-simple?page=50', '2162', 'licence en électrotechnique'),
+    (11886, 'ANAQ', 2018, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=65#:~:text=Licence%20en%20%C3%89lectrom%C3%A9canique%20et%20syst%C3%A8mes%20automatis%C3%A9s', '4311', 'Licence en Électromécanique et systèmes automatisés'),
+    (11890, 'ANAQ', 2018, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=65#:~:text=Master%20en%20G%C3%A9nie%20Civil%20et%20Construction', '4313', 'Master en Génie Civil et Construction'),
+    (11890, 'CAMES', 2020, 'https://www.lecames.org/diplome_cames/web/site/repertoire-simple?page=50', '2164', 'master en génie civil et construction'),
+    (11896, 'ANAQ', 2021, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=99#:~:text=Master%20Energie', '3311', 'Master Energie'),
+    (11933, 'ANAQ', 2016, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=78#:~:text=Master%20Finance%20Comptabilit%C3%A9', '3746', 'Master Finance Comptabilité'),
+    (11992, 'ANAQ', 2015, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=82#:~:text=Licence%20Commerce%20International%20et%20Marketing', '3662', 'Licence Commerce International et Marketing'),
+    (12002, 'ANAQ', 2014, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=88#:~:text=Licence%20en%20Electrotechnique%20Electrom%C3%A9canique%20froid%20climatisation', '3506', 'Licence en Electrotechnique Electromécanique froid climatisation'),
+    (12030, 'ANAQ', 2021, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=95#:~:text=Master%20Banque%20Finance%20Internationale', '3392', 'Master Banque Finance Internationale'),
+    (12041, 'ANAQ', 2020, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=107#:~:text=Licence%20professionnelle%20en%20R%C3%A9seaux%20informatiques', '3096', 'Licence professionnelle en Réseaux informatiques'),
+    (12046, 'ANAQ', 2018, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=43#:~:text=Master%20professionnel%20en%20G%C3%A9nie%20logiciel', '6261', 'Master professionnel en Génie logiciel'),
+    (12166, 'ANAQ', 2016, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=74#:~:text=Master%20en%20Informatique%20de%20Gestion', '3842', 'Master en Informatique de Gestion'),
+    (12166, 'CAMES', 2021, 'https://www.lecames.org/diplome_cames/web/site/repertoire-simple?page=45', '2359', 'master en informatique de gestion'),
+    (12217, 'ANAQ', 2021, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=89#:~:text=Licence%20de%20Droit%20Public', '3483', 'Licence de Droit Public'),
+    (12945, 'ANAQ', 2018, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=61#:~:text=Master%20Finance', '4416', 'Master Finance'),
+    (13077, 'ANAQ', 2016, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=74#:~:text=Licence%20en%20Sciences%20de%20Gestion', '3844', 'Licence en Sciences de Gestion'),
+    (13077, 'CAMES', 2021, 'https://www.lecames.org/diplome_cames/web/site/repertoire-simple?page=40', '2360', 'licence en sciences de gestion'),
+    (13217, 'ANAQ', 2019, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=71#:~:text=Bachelor%20Transport%20Logistique', '3946', 'Bachelor Transport Logistique'),
+    (13217, 'CAMES', 2020, 'https://www.lecames.org/diplome_cames/web/site/repertoire-simple?page=49', '2257', 'bachelor transport et logistique');
+
+-- Negative decisions never become editable accreditation links.
+INSERT INTO catalogue_decisions VALUES
+    (778, 'ANAQ', 2024, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=36#:~:text=Master%20Audit%20et%20Contr%C3%B4le%20de%20Gestion', '6516', 'Master Audit et Contrôle de Gestion', true),
+    (1253, 'ANAQ', 2018, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=57#:~:text=Licence%20en%20Economie%20Appliqu%C3%A9e', '4511', 'Licence en Economie Appliquée', true),
+    (2107, 'ANAQ', 2025, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=28#:~:text=Licence%20professionnelle%20en%20Commerce%20international', '6797', 'Licence professionnelle en Commerce international', true),
+    (2176, 'ANAQ', 2019, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=73#:~:text=Licence%20G%C3%A9om%C3%A8tre%20Topographe', '3873', 'Licence Géomètre Topographe', true),
+    (2881, 'ANAQ', 2025, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=33#:~:text=Master%20en%20Droit%20des%20activit%C3%A9s%20maritimes', '6642', 'Master en Droit des activités maritimes', true),
+    (2882, 'ANAQ', 2025, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=32#:~:text=Master%20en%20Relations%20internationales', '6652', 'Master en Relations internationales', true),
+    (2883, 'ANAQ', 2025, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=33#:~:text=Master%20en%20Administrations%20Publiques', '6643', 'Master en Administrations Publiques', true),
+    (2976, 'ANAQ', 2024, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=36#:~:text=Licence%20en%20Marketing', '6514', 'Licence en Marketing', true),
+    (2977, 'ANAQ', 2025, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=32#:~:text=Licence%20en%20Communication', '6693', 'Licence en Communication', true),
+    (3246, 'ANAQ', 2020, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=108#:~:text=Licence%20Banque%20Finance', '3087', 'Licence Banque Finance', true),
+    (3247, 'ANAQ', 2025, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=18#:~:text=Licence%20en%20Commerce%20international', '7128', 'Licence en Commerce international', true),
+    (3327, 'ANAQ', 2017, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=107#:~:text=Licence%20en%20Administration%20des%20Entreprises%20et%20Collectivit%C3%A9s', '3095', 'Licence en Administration des Entreprises et Collectivités', true),
+    (3361, 'ANAQ', 2024, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=45#:~:text=Licence%20professionnelle%20en%20Comptabilit%C3%A9%20Finance', '6170', 'Licence professionnelle en Comptabilité Finance', true),
+    (3880, 'ANAQ', 2019, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=62#:~:text=Master%20en%20Comptabilit%C3%A9%20Finance', '4388', 'Master en Comptabilité Finance', true),
+    (3880, 'ANAQ', 2019, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=68#:~:text=Master%20en%20Comptabilit%C3%A9%20Finance', '4000', 'Master en Comptabilité Finance', true),
+    (4304, 'ANAQ', 2024, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=38#:~:text=Licence%20en%20Communication%20digitale', '6375', 'Licence en Communication digitale', true),
+    (4831, 'ANAQ', 2016, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=79#:~:text=Licence%20en%20G%C3%A9nie%20Civil', '3732', 'Licence en Génie Civil', true),
+    (4843, 'ANAQ', 2016, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=79#:~:text=Licence%20G%C3%A9nie%20Civil', '3726', 'Licence Génie Civil', true),
+    (11322, 'ANAQ', 2025, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=28#:~:text=Executive%20Master%20en%20Finance', '6798', 'Executive Master en Finance', true),
+    (11384, 'ANAQ', 2024, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=41#:~:text=Master%20professionnel%20en%20Sciences%20Juridiques%3A%20sp%C3%A9cialit%C3%A9%20Carri%C3%A8re%20judiciaire%20et%20Sciences%20criminelles', '6313', 'Master professionnel en Sciences Juridiques: spécialité Carrière judiciaire et Sciences criminelles', true),
+    (11397, 'ANAQ', 2023, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=55#:~:text=Master%20G%C3%A9nie%20Civil', '4577', 'Master Génie Civil', true),
+    (11405, 'ANAQ', 2025, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=34#:~:text=Licence%20Droit%20des%20affaires', '6634', 'Licence Droit des affaires', true),
+    (11406, 'ANAQ', 2024, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=37#:~:text=Licence%20G%C3%A9nie%20des%20Industries%20chimiques', '6508', 'Licence Génie des Industries chimiques', true),
+    (11529, 'ANAQ', 2022, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=86#:~:text=Licence%20Comptabilit%C3%A9%20Finance', '3541', 'Licence Comptabilité Finance', true),
+    (11529, 'ANAQ', 2023, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=53#:~:text=Licence%20en%20Comptabilit%C3%A9%20Finance', '5117', 'Licence en Comptabilité Finance', true),
+    (11546, 'ANAQ', 2019, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=71#:~:text=Licence%20en%20Commerce%20et%20Echanges%20Internationaux', '3940', 'Licence en Commerce et Echanges Internationaux', true),
+    (11552, 'ANAQ', 2023, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=55#:~:text=Licence%20en%20G%C3%A9nie%20Civil', '4572', 'Licence en Génie Civil', true),
+    (11583, 'ANAQ', 2021, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=99#:~:text=Master%20Logistique%20et%20Transport', '3308', 'Master Logistique et Transport', true),
+    (11584, 'ANAQ', 2015, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=84#:~:text=Licence%20Banque%20Assurance%20Finance', '3626', 'Licence Banque Assurance Finance', true),
+    (11585, 'ANAQ', 2015, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=84#:~:text=Licence%20Transport%20Logistique', '3628', 'Licence Transport Logistique', true),
+    (11597, 'ANAQ', 2020, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=101#:~:text=Licence%20professionnelle%20%22Sciences%20Agroalimentaires%2C%20sp%C3%A9cialit%C3%A9%20agronomie%20et%20production%20v%C3%A9g%C3%A9tale%22', '3273', 'Licence professionnelle "Sciences Agroalimentaires, spécialité agronomie et production végétale"', true),
+    (11621, 'ANAQ', 2022, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=97#:~:text=Master%20Business%20Administration', '3342', 'Master Business Administration', true),
+    (11647, 'ANAQ', 2019, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=72#:~:text=Master%20en%20gestion%20des%20affaires%20juridiques%20et%20fiscales', '3914', 'Master en gestion des affaires juridiques et fiscales', true),
+    (11655, 'ANAQ', 2016, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=76#:~:text=Licence%20Gestion%20des%20Entreprises%20et%20des%20Administrations', '3790', 'Licence Gestion des Entreprises et des Administrations', true),
+    (11665, 'ANAQ', 2016, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=79#:~:text=Licence%20Gestion%20Financi%C3%A8re%20et%20Comptabilit%C3%A9', '3736', 'Licence Gestion Financière et Comptabilité', true),
+    (11665, 'ANAQ', 2019, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=108#:~:text=Licence%20en%20Gestion%20Financi%C3%A8re%20et%20Comptabilit%C3%A9', '3075', 'Licence en Gestion Financière et Comptabilité', true),
+    (11666, 'ANAQ', 2023, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=56#:~:text=Licence%20%C3%89nergies%20Renouvelables', '4543', 'Licence Énergies Renouvelables', true),
+    (11733, 'ANAQ', 2015, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=55#:~:text=Licence%20en%20Commerce%20International%20%28LCI%29', '4579', 'Licence en Commerce International (LCI)', true),
+    (11781, 'ANAQ', 2018, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=98#:~:text=Licence%20Transport%20Logistique', '3313', 'Licence Transport Logistique', true),
+    (11866, 'ANAQ', 2025, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=33#:~:text=Licence%20en%20Droit%20des%20Affaires', '6639', 'Licence en Droit des Affaires', true),
+    (11867, 'ANAQ', 2025, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=30#:~:text=Licence%20en%20Administration%20Publique%20et%20Territoriale', '6784', 'Licence en Administration Publique et Territoriale', true),
+    (11868, 'ANAQ', 2024, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=37#:~:text=Master%20en%20Ing%C3%A9nierie%20Juridique%2C%20Fiscale%20et%20Financi%C3%A8re', '6510', 'Master en Ingénierie Juridique, Fiscale et Financière', true),
+    (11896, 'ANAQ', 2018, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=65#:~:text=Master%20en%20Energie', '4301', 'Master en Energie', true),
+    (11950, 'ANAQ', 2017, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=105#:~:text=Licence%20en%20Comptabilit%C3%A9%20Gestion', '3136', 'Licence en Comptabilité Gestion', true),
+    (11950, 'ANAQ', 2025, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=32#:~:text=Licence%20Comptabilit%C3%A9%20Gestion', '6649', 'Licence Comptabilité Gestion', true),
+    (11976, 'ANAQ', 2025, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=33#:~:text=Licence%20en%20Mesures%20Physiques', '6646', 'Licence en Mesures Physiques', true),
+    (11989, 'ANAQ', 2025, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=29#:~:text=Master%20en%20Audit%20comptable%20financier%20et%20fiscal', '6788', 'Master en Audit comptable financier et fiscal', true),
+    (11994, 'ANAQ', 2025, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=28#:~:text=Licence%20en%20Ressources%20Humaines', '6796', 'Licence en Ressources Humaines', true),
+    (11998, 'ANAQ', 2015, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=83#:~:text=Licence%20en%20Informatique%20de%20Gestion', '3647', 'Licence en Informatique de Gestion', true),
+    (12027, 'ANAQ', 2012, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=72#:~:text=Master%20en%20Ing%C3%A9nierie%20Financi%C3%A8re', '3926', 'Master en Ingénierie Financière', true),
+    (12044, 'ANAQ', 2019, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=72#:~:text=Licence%20Professionnelle%20d%27Assistanat%20de%20Direction', '3924', 'Licence Professionnelle d''Assistanat de Direction', true),
+    (12080, 'ANAQ', 2026, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=14#:~:text=Master%20en%20Banque%20Assurance', '7232', 'Master en Banque Assurance', true),
+    (12088, 'ANAQ', 2024, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=45#:~:text=Master%20in%20Business%20Administration%20%28MBA%29', '6169', 'Master in Business Administration (MBA)', true),
+    (12141, 'ANAQ', 2023, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=53#:~:text=Licence%20en%20M%C3%A9thodes%20informatiques%20appliqu%C3%A9es%20%C3%A0%20la%20Gestion%20des%20Entreprises', '5128', 'Licence en Méthodes informatiques appliquées à la Gestion des Entreprises', true),
+    (12168, 'ANAQ', 2023, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=53#:~:text=Master%20en%20Hautes%20Etudes%20comptables%20et%20financi%C3%A8res', '5119', 'Master en Hautes Etudes comptables et financières', true),
+    (12183, 'ANAQ', 2024, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=41#:~:text=Licence%20en%20Sciences%20de%20gestion%20et%20Droit%20des%20Affaires%20Internationales%20%28SGDAI%29', '6308', 'Licence en Sciences de gestion et Droit des Affaires Internationales (SGDAI)', true),
+    (12187, 'ANAQ', 2024, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=41#:~:text=Licence%20en%20Sciences%20de%20Gestion%20%28SG%29', '6309', 'Licence en Sciences de Gestion (SG)', true),
+    (12202, 'ANAQ', 2024, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=41#:~:text=Master%20en%20G%C3%A9nie%20logiciel%20%28GL%29', '6311', 'Master en Génie logiciel (GL)', true),
+    (12218, 'ANAQ', 2025, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=33#:~:text=Licence%20en%20sciences%20%C3%A9conomiques', '6641', 'Licence en sciences économiques', true),
+    (12379, 'ANAQ', 2025, 'https://anaqsup.sn/acreditations/?sf_data=results&sf_paged=33#:~:text=Licence%20en%20Gouvernance%20publique%20et%20d%C3%A9veloppement', '6645', 'Licence en Gouvernance publique et développement', true);
 
 INSERT INTO catalogue_acts VALUES
     (9, 'AD · 1424/07/AB/MMC', 'APPROVAL', 2007, 'https://web.archive.org/web/20250502195732id_/https://mesrisenegal.sn/wp-content/uploads/2022/02/Liste-des-Etablissements-prives-dEnseignement-superieur-EPES-beneficiant-dune-Habilitation-institutionnelle-HA.pdf#page=3', 6, 'Agrément définitif — Ecole Internationale des Affaires', ''),
@@ -6972,19 +7148,32 @@ UPDATE catalogue_programs c SET target_id = a.id
 FROM added a JOIN catalogue_schools s ON s.target_id = a.school_id
 WHERE c.school_key = s.key_id AND c.name = a.name;
 
--- The registers give years. As in V38, the fifth anniversary is indicative only.
+-- Match V38 by reference before choosing a single editable link. Two decisions
+-- for the same program and agency can share an issue year. Preserve edited dates.
+UPDATE program_accreditations pa SET source_url = d.url, ends = NULL
+FROM catalogue_decisions d
+JOIN catalogue_programs p ON p.key_id = d.program_key
+JOIN accreditations a ON upper(a.code) = d.authority
+WHERE pa.program_id = p.target_id AND pa.accreditation_id = a.id
+  AND pa.source_reference = d.reference AND pa.source_url IS NOT NULL
+  AND NOT d.refused AND pa.starts = d.issued AND pa.ends = pa.starts + 5;
+
+-- The registers give years. No expiry was published.
 WITH authorities AS (
     SELECT upper(code) AS code, min(id) AS id FROM accreditations
     GROUP BY upper(code) HAVING count(*) = 1
 )
-INSERT INTO program_accreditations AS pa
+INSERT INTO program_accreditations
     (program_id, accreditation_id, starts, ends, source_url, source_reference, source_name)
-SELECT p.target_id, a.id, d.issued, d.issued + 5, d.url, d.reference, d.title
+SELECT DISTINCT ON (p.target_id, a.id) p.target_id, a.id, d.issued, NULL, d.url, d.reference, d.title
 FROM catalogue_decisions d JOIN catalogue_programs p ON p.key_id = d.program_key
 JOIN authorities a ON a.code = d.authority
-WHERE p.target_id IS NOT NULL
-ON CONFLICT (program_id, accreditation_id) DO UPDATE SET source_url = excluded.source_url
-WHERE pa.source_reference = excluded.source_reference AND pa.starts = excluded.starts AND pa.ends = excluded.ends;
+WHERE p.target_id IS NOT NULL AND NOT d.refused
+  AND NOT EXISTS (SELECT FROM catalogue_decisions later
+                  WHERE later.program_key = d.program_key AND later.authority = d.authority
+                    AND later.refused AND later.issued >= d.issued)
+ORDER BY p.target_id, a.id, d.issued DESC, d.reference
+ON CONFLICT (program_id, accreditation_id) DO NOTHING;
 
 -- Restore dead ministry URLs with the archived PDF at the relevant physical page.
 INSERT INTO school_habilitations AS h
@@ -7010,19 +7199,24 @@ WHERE p.target_id IS NOT NULL;
 -- An earlier or later change of institution, program, level or dates must not inherit a citation.
 ALTER TABLE schools ADD COLUMN verified_name text;
 ALTER TABLE programs ADD COLUMN verified_name text, ADD COLUMN verified_school_id integer, ADD COLUMN verified_level varchar(20);
-ALTER TABLE program_accreditations ADD COLUMN verified_starts integer, ADD COLUMN verified_ends integer;
+CREATE TABLE program_decisions (
+    program_id integer NOT NULL REFERENCES programs(id) ON DELETE CASCADE,
+    authority text NOT NULL CHECK (authority IN ('ANAQ', 'CAMES')),
+    reference text NOT NULL, issued_year integer NOT NULL, ends_year integer CHECK (ends_year >= issued_year),
+    refused boolean NOT NULL, source_url text NOT NULL, scope text NOT NULL,
+    PRIMARY KEY (authority, reference)
+);
+CREATE INDEX program_decisions_program_idx ON program_decisions(program_id);
 
 UPDATE schools s SET verified_name = s.name
 FROM catalogue_schools c WHERE c.target_id = s.id AND s.source_url = c.url;
 UPDATE programs p SET verified_name = p.name, verified_school_id = p.school_id, verified_level = p.level
 FROM catalogue_programs c
 WHERE c.target_id = p.id AND p.source_url = c.url AND p.level IS NOT DISTINCT FROM c.level;
-UPDATE program_accreditations pa SET verified_starts = d.issued, verified_ends = d.issued + 5
-FROM catalogue_decisions d
-JOIN catalogue_programs p ON p.key_id = d.program_key
-JOIN accreditations a ON upper(a.code) = d.authority
-WHERE pa.program_id = p.target_id AND pa.accreditation_id = a.id
-  AND pa.source_reference = d.reference AND pa.source_url = d.url
-  AND pa.starts = d.issued AND pa.ends = d.issued + 5;
+-- A manual accreditation can coexist with multiple independent decisions.
+INSERT INTO program_decisions (program_id, authority, reference, issued_year, refused, source_url, scope)
+SELECT p.target_id, d.authority, d.reference, d.issued, d.refused, d.url, d.title
+FROM catalogue_decisions d JOIN catalogue_programs p ON p.key_id = d.program_key
+WHERE p.target_id IS NOT NULL;
 
 DROP FUNCTION pg_temp.catalogue_key(text);

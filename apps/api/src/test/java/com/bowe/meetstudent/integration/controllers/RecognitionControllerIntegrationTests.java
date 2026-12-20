@@ -46,55 +46,85 @@ class RecognitionControllerIntegrationTests {
                 insert into school_habilitation_programs (school_id, reference, program_id) values (1, 'HA-1', 10);
                 insert into accreditations (id, code) values (1, 'ANAQ'), (2, 'CAMES');
                 insert into program_accreditations
-                (program_id, accreditation_id, starts, ends, verified_starts, verified_ends, source_url, source_reference, source_name)
-                values (10, 1, 2025, 2030, 2025, 2030, 'https://anaqsup.sn/rapport.pdf', '101', 'Licence en finance'),
-                       (10, 2, 2023, 2028, 2023, 2028, 'https://www.lecames.org/repertoire?page=1', '202', 'Licence finance'),
-                       (11, 1, 2026, 2031, null, null, null, null, null);
+                (program_id, accreditation_id, starts, ends, source_url, source_reference, source_name)
+                values (10, 1, 2025, 2030, 'https://anaqsup.sn/rapport.pdf', '101', 'Licence en finance'),
+                       (10, 2, 2023, 2028, 'https://www.lecames.org/repertoire?page=1', '202', 'Licence finance'),
+                       (11, 1, 2026, 2031, null, null, null);
+                insert into program_decisions
+                select program_id, code, source_reference, starts, ends, false, source_url, source_name
+                from program_accreditations join accreditations on accreditation_id=accreditations.id
+                where source_reference is not null;
                 """);
+    }
+
+    @Test
+    void pagesVerifiedResultsInFixedOrderEvenWhenAnEarlierSourceIsInvalid() throws Exception {
+        jdbc.update("update school_habilitations set source_url='https://invalid.org' where reference='HA-1'");
+        mvc.perform(get("/api/v1/schools/1/recognitions?page=1&size=1&sort=authority,desc"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(3))
+                .andExpect(jsonPath("$.content.length()").value(1))
+                .andExpect(jsonPath("$.content[0].reference").value("101"));
+    }
+
+    @Test
+    void refusalAndPreviousAwardAreDistinctAcrossProgramPages() throws Exception {
+        jdbc.update("""
+                insert into program_decisions values
+                (10, 'ANAQ', '303', 2026, null, true, 'https://anaqsup.sn/decision', 'Licence Finance')
+                """);
+        mvc.perform(get("/api/v1/programs/10/recognitions?page=0&size=2"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(4))
+                .andExpect(jsonPath("$.content[1].kind").value("REFUSAL"))
+                .andExpect(jsonPath("$.content[1].endsAt").value(nullValue()));
+        mvc.perform(get("/api/v1/programs/10/recognitions?page=1&size=2"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[0].reference").value("101"));
     }
 
     @Test
     void schoolListsEachActOnceAndIdentifiesEachRecognizedDiploma() throws Exception {
         mvc.perform(get("/api/v1/schools/1/recognitions"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(4))
-                .andExpect(jsonPath("$[0].authority").value("MESRI"))
-                .andExpect(jsonPath("$[0].kind").value("AUTHORIZATION"))
-                .andExpect(jsonPath("$[0].reference").value("HA-1"))
-                .andExpect(jsonPath("$[0].startsAt").value(2020))
-                .andExpect(jsonPath("$[0].endsAt").value(nullValue()))
-                .andExpect(jsonPath("$[0].programId").value(nullValue()))
-                .andExpect(jsonPath("$[0].scope").value("Licences\nLicence Finance"))
-                .andExpect(jsonPath("$[0].sourceUrl").value("https://mesrisenegal.sn/act.pdf#page=5"))
-                .andExpect(jsonPath("$[1].kind").value("APPROVAL"))
-                .andExpect(jsonPath("$[1].endsAt").value(2020))
-                .andExpect(jsonPath("$[2].programId").value(10))
-                .andExpect(jsonPath("$[3].programName").value("Licence Finance"));
+                .andExpect(jsonPath("$.content.length()").value(4))
+                .andExpect(jsonPath("$.content[0].authority").value("MESRI"))
+                .andExpect(jsonPath("$.content[0].kind").value("AUTHORIZATION"))
+                .andExpect(jsonPath("$.content[0].reference").value("HA-1"))
+                .andExpect(jsonPath("$.content[0].startsAt").value(2020))
+                .andExpect(jsonPath("$.content[0].endsAt").value(nullValue()))
+                .andExpect(jsonPath("$.content[0].programId").value(nullValue()))
+                .andExpect(jsonPath("$.content[0].scope").value("Licences\nLicence Finance"))
+                .andExpect(jsonPath("$.content[0].sourceUrl").value("https://mesrisenegal.sn/act.pdf#page=5"))
+                .andExpect(jsonPath("$.content[1].kind").value("APPROVAL"))
+                .andExpect(jsonPath("$.content[1].endsAt").value(2020))
+                .andExpect(jsonPath("$.content[2].programId").value(10))
+                .andExpect(jsonPath("$.content[3].programName").value("Licence Finance"));
     }
 
     @Test
     void programIncludesOnlyItsExplicitlyLinkedActsAndSourcedDecisions() throws Exception {
         mvc.perform(get("/api/v1/programs/10/recognitions"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(3))
-                .andExpect(jsonPath("$[0].reference").value("HA-1"))
-                .andExpect(jsonPath("$[0].programId").value(10))
-                .andExpect(jsonPath("$[1].authority").value("ANAQ-Sup"))
-                .andExpect(jsonPath("$[1].kind").value("ACCREDITATION"))
-                .andExpect(jsonPath("$[1].scope").value("Licence en finance"))
-                .andExpect(jsonPath("$[1].sourceUrl").value("https://anaqsup.sn/rapport.pdf"))
-                .andExpect(jsonPath("$[1].startsAt").value(2025))
-                .andExpect(jsonPath("$[1].endsAt").value(2030))
-                .andExpect(jsonPath("$[2].authority").value("CAMES"))
-                .andExpect(jsonPath("$[2].kind").value("RECOGNITION"))
-                .andExpect(jsonPath("$[2].reference").value("202"));
+                .andExpect(jsonPath("$.content.length()").value(3))
+                .andExpect(jsonPath("$.content[0].reference").value("HA-1"))
+                .andExpect(jsonPath("$.content[0].programId").value(10))
+                .andExpect(jsonPath("$.content[1].authority").value("ANAQ-Sup"))
+                .andExpect(jsonPath("$.content[1].kind").value("ACCREDITATION"))
+                .andExpect(jsonPath("$.content[1].scope").value("Licence en finance"))
+                .andExpect(jsonPath("$.content[1].sourceUrl").value("https://anaqsup.sn/rapport.pdf"))
+                .andExpect(jsonPath("$.content[1].startsAt").value(2025))
+                .andExpect(jsonPath("$.content[1].endsAt").value(2030))
+                .andExpect(jsonPath("$.content[2].authority").value("CAMES"))
+                .andExpect(jsonPath("$.content[2].kind").value("RECOGNITION"))
+                .andExpect(jsonPath("$.content[2].reference").value("202"));
     }
 
     @ParameterizedTest
     @ValueSource(strings = {"schools/2", "programs/11", "programs/20"})
     void noImplicitCoverageOrCrossSchoolMatches(String path) throws Exception {
         mvc.perform(get("/api/v1/" + path + "/recognitions"))
-                .andExpect(status().isOk()).andExpect(jsonPath("$").isEmpty());
+                .andExpect(status().isOk()).andExpect(jsonPath("$.content").isEmpty());
     }
 
     @ParameterizedTest
@@ -112,7 +142,7 @@ class RecognitionControllerIntegrationTests {
     void aDecisionCannotFollowAChangedIdentity(String edit) throws Exception {
         jdbc.update(edit);
         mvc.perform(get("/api/v1/programs/10/recognitions"))
-                .andExpect(status().isOk()).andExpect(jsonPath("$").isEmpty());
+                .andExpect(status().isOk()).andExpect(jsonPath("$.content").isEmpty());
     }
 
     @Test
@@ -121,7 +151,7 @@ class RecognitionControllerIntegrationTests {
         jdbc.update("update program_accreditations set source_url='https://www.lecames.org.invalid/ref' where accreditation_id=2");
         jdbc.update("update school_habilitations set source_url='https://mesrisenegal.sn@invalid.org/act'");
         mvc.perform(get("/api/v1/schools/1/recognitions"))
-                .andExpect(status().isOk()).andExpect(jsonPath("$").isEmpty());
+                .andExpect(status().isOk()).andExpect(jsonPath("$.content").isEmpty());
     }
 
     @Test
@@ -132,8 +162,8 @@ class RecognitionControllerIntegrationTests {
                 archive.replace("mesrisenegal.sn", "mesrisenegal.sn.invalid"));
         mvc.perform(get("/api/v1/schools/1/recognitions"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(3))
-                .andExpect(jsonPath("$[0].sourceUrl").value(archive));
+                .andExpect(jsonPath("$.content.length()").value(3))
+                .andExpect(jsonPath("$.content[0].sourceUrl").value(archive));
     }
 
     @Test
