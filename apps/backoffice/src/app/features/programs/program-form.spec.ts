@@ -83,6 +83,19 @@ describe('ProgramForm', () => {
 
   afterEach(() => backend.verify());
 
+  it('selects a school by name without submitting the typed text or losing its id', () => {
+    setup(null, [...schools, ...Array.from({ length: 9 }, (_, i) => ({ id: 10 + i, name: 'Institut ' + i }))]);
+    type('#name', 'Master');
+    type('#schoolId', 'ÉCOLE B');
+    fixture.detectChanges();
+    expect(q('#schoolId')!.getAttribute('aria-expanded')).toBe('true');
+    q<HTMLElement>('[role=option]')!.click();
+    submit();
+    const req = backend.expectOne(api + '/programs');
+    expect(req.request.body.schoolId).toBe(8);
+    req.flush({ id: 1, name: 'Master', schoolId: 8 });
+  });
+
   it('reserves space for the school and level chevrons beside the selected values', () => {
     setup(existing);
 

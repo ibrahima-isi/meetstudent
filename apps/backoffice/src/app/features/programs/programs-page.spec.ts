@@ -73,6 +73,39 @@ describe('ProgramsPage', () => {
     settle();
   };
 
+  it('retries a missing page without offering incomplete school choices', () => {
+    listCall().flush(page([]));
+    const schools = () => backend.expectOne(r => r.url.endsWith('/schools'));
+    schools().flush({ content: [{ id: 1, name: 'Institut A' }], number: 0, totalPages: 2 });
+    schools().flush(null, { status: 503, statusText: 'Unavailable' });
+    settle();
+    click('[data-new]');
+    expect(q('#schoolId:enabled')).toBeNull();
+    click('[role=alert] button');
+    const retry = schools();
+    expect(retry.request.params.get('page')).toBe('1');
+    retry.flush({ content: [{ id: 2, name: 'Institut B' }], number: 1, totalPages: 2 });
+    settle();
+    expect(all('#schoolId option').map(o => o.textContent?.trim())).toEqual(['Aucune', 'Institut A', 'Institut B']);
+  });
+
+  it('finds a school from a later page when creating a program', () => {
+    listCall().flush(page([]));
+    const schools = Array.from({ length: 10 }, (_, i) => ({ id: i + 1, name: 'Institut ' + i }));
+    backend.expectOne(r => r.url.endsWith('/schools')).flush({ content: schools, number: 0, totalPages: 2 });
+    settle();
+    click('[data-new]');
+    expect(q('#schoolId:enabled')).toBeNull();
+    backend.expectOne(r => r.url.endsWith('/schools') && r.params.get('page') === '1')
+      .flush({ content: [{ id: 11, name: 'École de Thiès' }], number: 1, totalPages: 2 });
+    settle();
+    const field = q<HTMLInputElement>('#schoolId')!;
+    field.value = 'thies';
+    field.dispatchEvent(new Event('input'));
+    settle();
+    expect(q('[role=option]')?.textContent).toContain('École de Thiès');
+  });
+
   it('shows a loading state, then the first page of programs', () => {
     expect(el().textContent).toContain('Chargement');
     answerSchools();

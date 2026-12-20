@@ -115,6 +115,37 @@ describe('routes', () => {
     expect(el.querySelector('main [role=status]')?.textContent).toContain('Architecture');
   });
 
+  it('finds a school on page two and offers a single searchable programme field for long lists', async () => {
+    signInAdmin();
+    const harness = await RouterTestingHarness.create('/courses');
+    const el = harness.routeNativeElement as HTMLElement;
+    const http = TestBed.inject(HttpTestingController);
+    const items = Array.from({ length: 11 }, (_, i) => ({ id: i + 1, name: 'Institut ' + i, code: 'ABC' + i }));
+    http.expectOne(r => r.url.endsWith('/schools')).flush({ content: items, number: 0, totalPages: 2 });
+    harness.detectChanges();
+    expect(el.querySelector('#schoolId:enabled')).toBeNull();
+    http.expectOne(r => r.params.get('page') === '1').flush({
+      content: [{ id: 20, name: 'École de Thiès', programs: items }], number: 1, totalPages: 2,
+    });
+    harness.detectChanges();
+    const choose = (id: string, term: string) => {
+      const field = el.querySelector<HTMLInputElement>('#' + id)!;
+      field.value = term;
+      field.dispatchEvent(new Event('input'));
+      harness.detectChanges();
+      field.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+      harness.detectChanges();
+      return field.value;
+    };
+    expect(choose('schoolId', 'thies')).toBe('École de Thiès');
+    expect(el.querySelector('#programSearch')).toBeNull();
+    expect(choose('programId', 'abc9')).toBe('Institut 9 · ABC9');
+    choose('schoolId', 'thies');
+    expect(el.querySelector<HTMLInputElement>('#programId')!.value).toBe('Institut 9 · ABC9');
+    choose('schoolId', 'Institut 1');
+    expect(el.querySelector('#programId')).toBeNull();
+  });
+
   it('can retry the next page of schools without losing the course being entered', async () => {
     signInAdmin();
     const harness = await RouterTestingHarness.create('/courses');
@@ -129,7 +160,6 @@ describe('routes', () => {
     name.value = 'Culture générale';
     name.dispatchEvent(new Event('input'));
     const load = () => el.querySelector<HTMLButtonElement>('app-course-program-picker button')!.click();
-    load();
     schoolPage(1).flush(null, { status: 503, statusText: 'Unavailable' });
     harness.detectChanges();
     expect(el.querySelector('main [role=alert]')?.textContent).toContain('Réessayer');

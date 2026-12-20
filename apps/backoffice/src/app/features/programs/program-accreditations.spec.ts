@@ -56,6 +56,22 @@ describe('ProgramAccreditations', () => {
 
   afterEach(() => backend.verify());
 
+  it('selects from long lists with arrows and Enter without submitting the association', () => {
+    setup([], Array.from({ length: 9 }, (_, i) => ({ id: 10 + i, name: 'Badge ' + i })));
+    type('#accreditation', 'badge');
+    fixture.detectChanges();
+    const field = q<HTMLInputElement>('#accreditation')!;
+    const press = (key: string) => field.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+    press('ArrowDown');
+    fixture.detectChanges();
+    expect(field.getAttribute('aria-activedescendant')).toBe('accreditation-1');
+    press('Enter');
+    fixture.detectChanges();
+    expect(field.value).toBe('Badge 1');
+    expect(q('[data-link-error]')).toBeNull();
+    backend.expectNone(r => r.method === 'POST');
+  });
+
   it('lists the linked accreditations with their years', () => {
     setup();
     const rows = all('li[data-link-row]');
