@@ -56,7 +56,7 @@ type AccreditationLink = CourseAccreditation | ProgramAccreditation;
         <p class="text-sm text-muted-foreground">Aucune accréditation associée.</p>
       }
 
-      <div [formGroup]="form" class="flex flex-wrap items-end gap-3" (keydown.enter)="$event.preventDefault(); link()">
+      <div [formGroup]="form" class="flex flex-wrap items-end gap-3" (keydown.enter)="onEnter($event)">
         <div class="min-w-0 max-w-full space-y-1">
           <label [attr.for]="fieldId('accreditation')" class="block text-sm text-foreground">Accréditation</label>
           <app-name-picker [fieldId]="fieldId('accreditation')" formControlName="accreditationId"
@@ -154,6 +154,12 @@ export class AccreditationLinks implements OnInit {
 
   private remember(accreditation: Accreditation) {
     this.known.update((items) => [...items.filter((item) => item.id !== accreditation.id), accreditation]);
+  }
+
+  protected onEnter(event: Event) {
+    if (event instanceof KeyboardEvent && event.isComposing) return;
+    event.preventDefault();
+    this.link();
   }
 
   link() {

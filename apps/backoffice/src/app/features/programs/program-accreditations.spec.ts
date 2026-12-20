@@ -72,6 +72,21 @@ describe('ProgramAccreditations', () => {
     backend.expectNone(r => r.method === 'POST');
   });
 
+  it('does not link the previous accreditation when Enter confirms IME text', () => {
+    setup([], Array.from({ length: 9 }, (_, i) => ({ id: 10 + i, name: 'Badge ' + i })));
+    type('#accreditation', 'AACSB');
+    fixture.detectChanges();
+    q<HTMLElement>('[role=option]')!.click();
+    type('#startsAt', '2020');
+    type('#endsAt', '2025');
+    type('#accreditation', 'Badge');
+    fixture.detectChanges();
+    const enter = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true, isComposing: true });
+    q('#accreditation')!.dispatchEvent(enter);
+    expect(enter.defaultPrevented).toBeFalse();
+    backend.expectNone(r => r.method === 'POST');
+  });
+
   it('lists the linked accreditations with their years', () => {
     setup();
     const rows = all('li[data-link-row]');

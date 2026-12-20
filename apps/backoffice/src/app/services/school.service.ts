@@ -12,10 +12,10 @@ export class SchoolService {
 
   /** One page of schools by name; a non-blank `search` uses the name-search endpoint. */
   list(page: number, size: number, search = ''): Observable<Page<School>> {
-    const params = new HttpParams().set('page', page).set('size', size).set('sort', 'name,asc');
+    const params = new HttpParams().set('page', page).set('size', size);
     const term = search.trim();
     const url = term ? `${this.base}/name/${encodeURIComponent(term)}` : this.base;
-    return this.http.get<Page<School>>(url, { params });
+    return this.http.get<Page<School>>(url, { params: term ? params.set('sort', 'name,asc') : params });
   }
 
   create(input: SchoolInput): Observable<School> {

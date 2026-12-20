@@ -62,7 +62,7 @@ describe('ProgramsPage', () => {
   const answerSchools = (content = [{ id: 3, name: 'Ecole A' }]) => {
     const req = backend.expectOne((r) => r.url === `${api}/schools`);
     expect(req.request.params.get('size')).toBe('200');
-    expect(req.request.params.get('sort')).toBe('name,asc');
+    expect(req.request.params.has('sort')).toBeFalse();
     req.flush({ content });
   };
 
