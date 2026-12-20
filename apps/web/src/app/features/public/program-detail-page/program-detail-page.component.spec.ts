@@ -83,6 +83,15 @@ describe('ProgramDetailPageComponent', () => {
     }
   }
 
+  it('keeps the programme and its school link on the catalogue gradient', async () => {
+    await open('5', full);
+    const cover = q('section');
+    expect(cover?.querySelector('h1')?.textContent).toContain('Computer Science');
+    expect(cover?.querySelector('a[href="/en/schools/7"]')?.textContent).toContain('ISI Dakar');
+    const background = cover?.querySelector('[aria-hidden="true"]');
+    expect(background && getComputedStyle(background).backgroundImage).toContain('radial-gradient');
+  });
+
   it('identifies the programme listing separately without implying recognition or open admissions', async () => {
     const url = 'https://www.sencampus.com/formations/licence-professionnelle-genie-civil';
     await open('5', { ...full, catalogueSourceUrl: url }, 'fr');
@@ -194,7 +203,7 @@ describe('ProgramDetailPageComponent', () => {
       await open('5', full, 'en', wishlistStub(true));
 
       expect(heart()).not.toBeNull();
-      expect(heart()?.closest('.bg-gradient-to-br')).not.toBeNull();
+      expect(heart()?.closest('section')).toBe(byId('program-name')!.closest('section')!);
       expect(load).toHaveBeenCalledTimes(1);
     });
 

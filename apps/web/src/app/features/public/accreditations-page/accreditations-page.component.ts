@@ -8,6 +8,7 @@ import { pluralKey } from '@i18n/plural';
 import { Page, Accreditation } from '@models/entities';
 import { LocaleService } from '@services/locale.service';
 import { AccreditationService } from '@services/accreditation.service';
+import { CatalogueCoverComponent } from '@shared/components/catalogue-cover/catalogue-cover.component';
 import { ErrorStateComponent } from '@shared/components/error-state/error-state.component';
 
 /** Quiet time after the last keystroke before the URL (and so the API) is updated. */
@@ -16,7 +17,7 @@ const PAGE_SIZE = 12;
 
 @Component({
   selector: 'app-accreditations-page',
-  imports: [FormsModule, TranslocoDirective, ErrorStateComponent],
+  imports: [FormsModule, TranslocoDirective, CatalogueCoverComponent, ErrorStateComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './accreditations-page.component.html',
 })

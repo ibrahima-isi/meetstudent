@@ -9,15 +9,14 @@
 
   <div class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
     @if (schools().length > 0) {
-      <div class="min-w-0 sm:w-72">
+      <div class="min-w-0 sm:w-full sm:max-w-lg">
         <label for="forum-filter" class="mb-1.5 block text-sm font-medium text-foreground">{{ t('forum.filter.label') }}</label>
-        <select id="forum-filter" data-testid="forum-filter" class="field-input" (change)="filter($event)">
-          <option value="" [selected]="schoolId() === undefined">{{ t('forum.filter.all') }}</option>
-          @for (school of filterOptions(); track school.id) {
-            <option [value]="school.id" [selected]="schoolId() === school.id">{{ school.name }}</option>
-          }
-        </select>
+        <app-name-picker fieldId="forum-filter" testId="forum-filter" [options]="filterOptions()"
+          [placeholder]="t('forum.filter.all')" [noResults]="t('common.noResults')"
+          [numeric]="true" [ngModel]="schoolId() ?? null" (ngModelChange)="filter($event)" />
       </div>
+    } @else if (schoolsFailed()) {
+      <app-error-state [message]="t('schools.loadError')" (retry)="loadSchools()" />
     } @else {
       <span></span>
     }

@@ -1,3 +1,4 @@
+import { NamePicker } from '@shared/components/name-picker';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, signal } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
@@ -19,7 +20,7 @@ type AccreditationLink = CourseAccreditation | ProgramAccreditation;
 @Component({
   selector: 'app-accreditation-links',
   host: { class: 'block' },
-  imports: [ReactiveFormsModule, Alert],
+  imports: [NamePicker, ReactiveFormsModule, Alert],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <fieldset class="space-y-3">
@@ -55,19 +56,11 @@ type AccreditationLink = CourseAccreditation | ProgramAccreditation;
         <p class="text-sm text-muted-foreground">Aucune accréditation associée.</p>
       }
 
-      <div [formGroup]="form" class="flex flex-wrap items-end gap-3" (keydown.enter)="$event.preventDefault(); link()">
-        <div class="space-y-1">
+      <div [formGroup]="form" class="flex flex-wrap items-end gap-3" (keydown.enter)="onEnter($event)">
+        <div class="min-w-0 max-w-full space-y-1">
           <label [attr.for]="fieldId('accreditation')" class="block text-sm text-foreground">Accréditation</label>
-          <select
-            [id]="fieldId('accreditation')"
-            formControlName="accreditationId"
-            class="field-input "
-          >
-            <option value="">Choisir…</option>
-            @for (a of available(); track a.id) {
-              <option [value]="a.id">{{ a.name }}</option>
-            }
-          </select>
+          <app-name-picker [fieldId]="fieldId('accreditation')" formControlName="accreditationId"
+            [options]="available()" placeholder="Choisir…" noResults="Aucun résultat" [mandatory]="true" />
         </div>
         <div class="space-y-1">
           <label [attr.for]="fieldId('startsAt')" class="block text-sm text-foreground">Début (année)</label>
@@ -161,6 +154,12 @@ export class AccreditationLinks implements OnInit {
 
   private remember(accreditation: Accreditation) {
     this.known.update((items) => [...items.filter((item) => item.id !== accreditation.id), accreditation]);
+  }
+
+  protected onEnter(event: Event) {
+    if (event instanceof KeyboardEvent && event.isComposing) return;
+    event.preventDefault();
+    this.link();
   }
 
   link() {

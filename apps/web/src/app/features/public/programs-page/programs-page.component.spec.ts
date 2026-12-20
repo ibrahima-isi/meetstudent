@@ -86,6 +86,7 @@ describe('ProgramsPageComponent', () => {
     getPrograms.and.returnValue(new Subject<never>());
     await open('/programs');
 
+    expect(q('section h1')?.textContent).toContain('Explore the programmes');
     expect(q('[aria-busy="true"]')).not.toBeNull();
   });
 

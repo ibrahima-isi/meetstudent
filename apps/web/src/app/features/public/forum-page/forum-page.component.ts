@@ -1,9 +1,11 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { NamePicker } from '@shared/components/name-picker';
+import { FormsModule } from '@angular/forms';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { LucideAngularModule, MessageSquare, Lock, Plus } from 'lucide-angular';
-import { Subject, catchError, combineLatest, map, of, startWith, switchMap, tap } from 'rxjs';
+import { EMPTY, Subject, expand, reduce, catchError, combineLatest, map, of, startWith, switchMap, tap } from 'rxjs';
 import { pluralKey } from '@i18n/plural';
 import { ForumThread } from '@models/forum';
 import { ForumService } from '@services/forum.service';
@@ -17,8 +19,7 @@ import { ComposerSchool, ForumComposerComponent } from '../forum-shared/forum-co
 import { ForumGateComponent } from '../forum-shared/forum-gate.component';
 
 const PAGE_SIZE = 10;
-/** The API caps a page at 100: enough for a school picker. */
-const SCHOOLS_LIMIT = 100;
+const SCHOOL_PAGE_SIZE = 100;
 
 const positiveInt = (raw: string | null): number | undefined => (raw !== null && /^\d{1,9}$/.test(raw) && Number(raw) > 0 ? Number(raw) : undefined);
 
@@ -30,6 +31,8 @@ const positiveInt = (raw: string | null): number | undefined => (raw !== null &&
 @Component({
   selector: 'app-forum-page',
   imports: [
+    FormsModule,
+    NamePicker,
     RouterLink,
     TranslocoDirective,
     LucideAngularModule,
@@ -44,6 +47,7 @@ const positiveInt = (raw: string | null): number | undefined => (raw !== null &&
   templateUrl: './forum-page.component.html',
 })
 export class ForumPageComponent {
+  private readonly destroyRef = inject(DestroyRef);
   private readonly forum = inject(ForumService);
   private readonly schoolService = inject(SchoolService);
   private readonly route = inject(ActivatedRoute);
@@ -64,8 +68,8 @@ export class ForumPageComponent {
   protected readonly schoolId = signal<number | undefined>(undefined);
   protected readonly schools = signal<ComposerSchool[]>([]);
   protected readonly totalElements = signal(0);
-  private readonly schoolsLoaded = signal(false);
-  /** The filtered school when it is not among the (at most 100) schools listed. */
+  protected readonly schoolsFailed = signal(false);
+  /** The filtered school when it is not among the schools listed. */
   private readonly extraSchool = signal<ComposerSchool | null>(null);
   protected readonly filterOptions = computed(() => {
     const extra = this.extraSchool();
@@ -119,26 +123,30 @@ export class ForumPageComponent {
         this.status.set('loaded');
       });
 
-    this.schoolService
-      .getSchools(0, SCHOOLS_LIMIT)
-      .pipe(
-        catchError(() => of(null)),
-        takeUntilDestroyed(),
-      )
-      .subscribe((page) => {
-        if (page === null) return;
-        this.schoolsLoaded.set(true);
-        this.schools.set(
-          page.content
-            .map((s) => ({ id: s.id as number, name: s.name }))
-            .sort((a, b) => a.name.localeCompare(b.name, this.locale.active())),
-        );
-      });
+    this.loadSchools();
+  }
+
+  protected loadSchools(): void {
+    this.schoolsFailed.set(false);
+    const loadSchools = (page: number) => this.schoolService.getSchools(page, SCHOOL_PAGE_SIZE);
+    loadSchools(0).pipe(
+      expand((page, index) => index + 1 < page.totalPages ? loadSchools(index + 1) : EMPTY),
+      reduce((schools, page) => {
+        for (const school of page.content) {
+          if (school.id != null) schools.set(school.id, { id: school.id, name: school.name });
+        }
+        return schools;
+      }, new Map<number, ComposerSchool>()),
+      takeUntilDestroyed(this.destroyRef),
+    ).subscribe({
+      next: schools => this.schools.set([...schools.values()].sort((a, b) => a.name.localeCompare(b.name, this.locale.active()))),
+      error: () => this.schoolsFailed.set(true),
+    });
   }
 
   private readonly fetchExtraSchool = effect(() => {
     const id = this.schoolId();
-    if (!this.schoolsLoaded() || id === undefined) return;
+    if (!this.schools().length || id === undefined) return;
     if (this.schools().some((s) => s.id === id) || this.extraSchool()?.id === id) return;
     untracked(() =>
       this.schoolService.getSchool(id).subscribe({
@@ -157,9 +165,8 @@ export class ForumPageComponent {
   }
 
   /** The school picker changes the URL, which restarts the search from the first page. */
-  protected filter(event: Event): void {
-    const value = positiveInt((event.target as HTMLSelectElement).value);
-    void this.router.navigate([], { relativeTo: this.route, queryParams: { school: value ?? null, page: null }, queryParamsHandling: 'merge' });
+  protected filter(school: number | null): void {
+    void this.router.navigate([], { relativeTo: this.route, queryParams: { school, page: null }, queryParamsHandling: 'merge' });
   }
 
   protected created(thread: ForumThread): void {

@@ -1,3 +1,4 @@
+import { NamePicker } from '@shared/components/name-picker';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, output, signal } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
@@ -49,7 +50,7 @@ type FieldName =
 
 @Component({
   selector: 'app-program-form',
-  imports: [ReactiveFormsModule, Alert, ImageField, ProgramAccreditations],
+  imports: [NamePicker, ReactiveFormsModule, Alert, ImageField, ProgramAccreditations],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <form [formGroup]="form" (ngSubmit)="submit()" novalidate class="max-w-3xl space-y-6">
@@ -100,16 +101,12 @@ type FieldName =
         </div>
         <div class="space-y-1 md:col-span-4">
           <label for="schoolId" class="text-sm font-medium text-foreground">École</label>
-          <select
-            id="schoolId"
-            formControlName="schoolId"
-            class="field-input "
-          >
-            <option value="">Aucune</option>
-            @for (school of knownSchools(); track school.id) {
-              <option [value]="school.id">{{ school.name }}</option>
-            }
-          </select>
+          @if (schoolState() === 'loading') {
+            <p role="status" class="text-sm text-muted-foreground">Chargement des écoles…</p>
+          } @else if (schoolState() === 'ready') {
+            <app-name-picker fieldId="schoolId" formControlName="schoolId" [options]="knownSchools()"
+              placeholder="Aucune" noResults="Aucun résultat" [invalid]="errorOf('schoolId') ? true : null" />
+          }
           @if (errorOf('schoolId'); as message) {
             <p class="text-xs text-destructive" data-error="schoolId">{{ message }}</p>
           }
@@ -217,6 +214,7 @@ export class ProgramForm implements OnInit {
   /** The program to edit; null to create one. */
   readonly program = input<Program | null>(null);
   readonly schools = input<School[]>([]);
+  readonly schoolState = input<'loading' | 'failed' | 'ready'>('ready');
   readonly saved = output<Program>();
   readonly cancelled = output<void>();
 

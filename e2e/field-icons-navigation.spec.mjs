@@ -87,14 +87,16 @@ test('Back-office search and programme fields have space for their icons', async
   await expectSearchIcon(page.getByRole('searchbox', { name: 'Rechercher une filière par nom' }));
 
   await page.getByRole('button', { name: 'Nouvelle filière' }).click();
-  await expectSelectIcon(page.getByRole('combobox', { name: 'École' }));
+  const school = page.getByRole('combobox', { name: 'École' });
+  await expect(school).toHaveAttribute('aria-autocomplete', 'list');
+  await expectSearchIcon(school);
   const level = page.getByRole('combobox', { name: 'Niveau' });
   await expectSelectIcon(level);
   await level.selectOption({ index: 1 });
   await expect(level).not.toHaveValue('');
 });
 
-test('Direct catalogue entry renders the search icon and all three chevrons in dark mode', async ({ page }) => {
+test('Direct catalogue entry renders search icons and native chevrons in dark mode', async ({ page }) => {
   await page.setViewportSize({ width: 1680, height: 1050 });
   await page.emulateMedia({ colorScheme: 'dark' });
   await page.goto(web + '/fr/schools');
@@ -105,13 +107,16 @@ test('Direct catalogue entry renders the search icon and all three chevrons in d
   const filters = page.getByRole('button', { name: 'Filtres', exact: true });
   await filters.click();
   await expect(filters).toHaveAttribute('aria-expanded', 'true');
-  const selects = ['Trier les établissements', 'Ville', 'Statut de l’établissement'].map(name =>
+  const city = page.getByRole('combobox', { name: 'Ville', exact: true });
+  await expect(city).toHaveAttribute('aria-autocomplete', 'list');
+  await expectSearchIcon(city);
+  const selects = ['Trier les établissements', 'Statut de l’établissement'].map(name =>
     page.getByRole('combobox', { name, exact: true }),
   );
   for (const select of selects) await expectSelectIcon(select);
 
   // Computed CSS alone cannot detect a blocked or malformed SVG.
-  for (const field of [search, ...selects]) {
+  for (const field of [search, city, ...selects]) {
     await field.evaluate(async element => {
       const source = getComputedStyle(element).backgroundImage.match(/^url\("(.+)"\)$/);
       if (!source) throw new Error('Expected a single field icon');

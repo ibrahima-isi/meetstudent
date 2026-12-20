@@ -49,19 +49,9 @@
   @if (showSchool()) {
     <div>
       <label [for]="uid + '-school'" class="mb-1.5 block font-medium text-foreground">{{ t('forum.form.school') }}</label>
-      <select
-        [id]="uid + '-school'"
-        data-testid="forum-school"
-        formControlName="schoolId"
-        class="field-input"
-        [attr.aria-invalid]="schoolRefused() ? 'true' : null"
-        [attr.aria-describedby]="schoolRefused() ? uid + '-school-error' : null"
-      >
-        <option value="">{{ t('forum.form.noSchool') }}</option>
-        @for (school of schools(); track school.id) {
-          <option [value]="school.id">{{ school.name }}</option>
-        }
-      </select>
+      <app-name-picker [fieldId]="uid + '-school'" testId="forum-school" formControlName="schoolId"
+        [options]="schools()" [placeholder]="t('forum.form.noSchool')" [noResults]="t('common.noResults')"
+        [invalid]="schoolRefused() || null" [descriptionId]="schoolRefused() ? uid + '-school-error' : null" />
       @if (schoolRefused()) {
         <p [id]="uid + '-school-error'" data-testid="forum-school-error" class="mt-1.5 text-sm text-red-600 dark:text-red-400">{{ t('forum.errors.schoolInvalid') }}</p>
       }

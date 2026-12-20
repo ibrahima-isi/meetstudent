@@ -34,13 +34,13 @@ describe('SchoolService', () => {
     tags: [{ id: 2, name: 'PUBLIC' }],
   };
 
-  it('lists schools with page, size and a name sort', () => {
+  it('keeps the API default name and ID order across school pages', () => {
     service.list(2, 10).subscribe();
     const req = backend.expectOne((r) => r.url === `${api}/schools`);
     expect(req.request.method).toBe('GET');
     expect(req.request.params.get('page')).toBe('2');
     expect(req.request.params.get('size')).toBe('10');
-    expect(req.request.params.get('sort')).toBe('name,asc');
+    expect(req.request.params.has('sort')).toBeFalse();
     req.flush({ content: [], totalElements: 0, totalPages: 0, number: 2, size: 10 });
   });
 
