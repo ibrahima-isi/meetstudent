@@ -108,7 +108,11 @@ describe('routes', () => {
     http.expectOne((r) => r.url.endsWith('/schools')).flush({
       content: [
         { id: 1, name: 'École A', programs: [{ id: 11, name: 'Gestion' }] },
-        { id: 2, name: 'École B', programs: [{ id: 21, name: 'Finance' }, { id: 22, name: 'Réseaux' }] },
+        { id: 2, name: 'École B', programs: [
+          { id: 21, name: 'Finance' },
+          { id: 22, name: 'Réseaux' },
+          { id: 23, name: 'Architecture', code: 'RÉSE' },
+        ] },
       ],
       number: 0, totalPages: 1,
     });
@@ -140,7 +144,10 @@ describe('routes', () => {
     save();
     http.expectNone((r) => r.method === 'POST');
     expect(el.querySelector('#programId')!.textContent).not.toContain('Gestion');
-    type('programSearch', 'rése');
+    type('programSearch', 'RESE');
+    const programs = el.querySelector<HTMLSelectElement>('select#programId')!;
+    expect(Array.from(programs.options).slice(1).map(option => option.textContent?.trim()))
+      .toEqual(['Réseaux', 'Architecture · RÉSE']);
     expect(el.querySelector('#programId')!.textContent).not.toContain('Finance');
     choose('programId', 1);
     save();
@@ -149,6 +156,64 @@ describe('routes', () => {
     create.flush({ id: 48, ...create.request.body });
     harness.detectChanges();
     expect(el.querySelector('main [role=status]')?.textContent).toContain('Architecture');
+  });
+
+  it('ranks programme names ahead of code-only matches when creating a course', async () => {
+    signInAdmin();
+    const harness = await RouterTestingHarness.create('/courses');
+    const el = harness.routeNativeElement as HTMLElement;
+    const programs = [
+      { id: 1, name: 'Alpha', code: 'TECH' },
+      { id: 2, name: 'Beta Technique' },
+      { id: 3, name: 'Polytechnique' },
+      { id: 4, name: 'Technologie' },
+      ...Array.from({ length: 7 }, (_, i) => ({ id: 5 + i, name: 'Arts ' + i })),
+    ];
+    TestBed.inject(HttpTestingController).expectOne(r => r.url.endsWith('/schools')).flush({
+      content: [{ id: 1, name: 'École A', programs }], number: 0, totalPages: 1,
+    });
+    harness.detectChanges();
+    const school = el.querySelector<HTMLSelectElement>('#schoolId')!;
+    school.selectedIndex = 1;
+    school.dispatchEvent(new Event('change'));
+    harness.detectChanges();
+    const field = el.querySelector<HTMLInputElement>('#programId')!;
+    field.value = 'tech';
+    field.dispatchEvent(new Event('input'));
+    harness.detectChanges();
+    expect(Array.from(el.querySelectorAll('[role=option]'), row => row.textContent?.trim()))
+      .toEqual(['Technologie', 'Beta Technique', 'Polytechnique', 'Alpha · TECH']);
+  });
+
+  it('finds a school on page two and offers a single searchable programme field for long lists', async () => {
+    signInAdmin();
+    const harness = await RouterTestingHarness.create('/courses');
+    const el = harness.routeNativeElement as HTMLElement;
+    const http = TestBed.inject(HttpTestingController);
+    const items = Array.from({ length: 11 }, (_, i) => ({ id: i + 1, name: 'Institut ' + i, code: 'ABC' + i }));
+    http.expectOne(r => r.url.endsWith('/schools')).flush({ content: items, number: 0, totalPages: 2 });
+    harness.detectChanges();
+    expect(el.querySelector('#schoolId:enabled')).toBeNull();
+    http.expectOne(r => r.params.get('page') === '1').flush({
+      content: [{ id: 20, name: 'École de Thiès', programs: items }], number: 1, totalPages: 2,
+    });
+    harness.detectChanges();
+    const choose = (id: string, term: string) => {
+      const field = el.querySelector<HTMLInputElement>('#' + id)!;
+      field.value = term;
+      field.dispatchEvent(new Event('input'));
+      harness.detectChanges();
+      field.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+      harness.detectChanges();
+      return field.value;
+    };
+    expect(choose('schoolId', 'thies')).toBe('École de Thiès');
+    expect(el.querySelector('#programSearch')).toBeNull();
+    expect(choose('programId', 'abc9')).toBe('Institut 9 · ABC9');
+    choose('schoolId', 'thies');
+    expect(el.querySelector<HTMLInputElement>('#programId')!.value).toBe('Institut 9 · ABC9');
+    choose('schoolId', 'Institut 1');
+    expect(el.querySelector('#programId')).toBeNull();
   });
 
   it('can retry the next page of schools without losing the course being entered', async () => {
@@ -165,7 +230,6 @@ describe('routes', () => {
     name.value = 'Culture générale';
     name.dispatchEvent(new Event('input'));
     const load = () => el.querySelector<HTMLButtonElement>('app-course-program-picker button')!.click();
-    load();
     schoolPage(1).flush(null, { status: 503, statusText: 'Unavailable' });
     harness.detectChanges();
     expect(el.querySelector('main [role=alert]')?.textContent).toContain('Réessayer');

@@ -41,29 +41,14 @@
         @if (showFilters()) {
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
             <div>
-              <label class="block text-foreground mb-2">{{ t('schools.city') }}</label>
-              <select
-                data-testid="city-filter"
-                [(ngModel)]="selectedCity"
-                class="bg-card text-foreground placeholder:text-muted-foreground w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
-              >
-                <option value="">{{ t('schools.allCities') }}</option>
-                @for (city of cities(); track city) {
-                  <option [value]="city">{{ city }}</option>
-                }
-              </select>
+              <label for="home-city" class="block text-foreground mb-2">{{ t('schools.city') }}</label>
+              <app-name-picker fieldId="home-city" testId="city-filter" [(ngModel)]="selectedCity"
+                [options]="cities()" [placeholder]="t('schools.allCities')" [noResults]="t('common.noResults')" />
             </div>
             <div>
-              <label class="block text-foreground mb-2">{{ t('schools.type') }}</label>
-              <select
-                [(ngModel)]="selectedType"
-                class="bg-card text-foreground placeholder:text-muted-foreground w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
-              >
-                <option value="">{{ t('schools.allTypes') }}</option>
-                @for (type of types(); track type) {
-                  <option [value]="type">{{ type }}</option>
-                }
-              </select>
+              <label for="home-type" class="block text-foreground mb-2">{{ t('schools.type') }}</label>
+              <app-name-picker fieldId="home-type" testId="type-filter" [(ngModel)]="selectedType"
+                [options]="types()" [placeholder]="t('schools.allTypes')" [noResults]="t('common.noResults')" />
             </div>
           </div>
         }

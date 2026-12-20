@@ -1,3 +1,4 @@
+import { NamePicker } from '@shared/components/name-picker';
 import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, Injector, OnInit, afterNextRender, computed, inject, input, output, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { AbstractControl, NonNullableFormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
@@ -39,7 +40,7 @@ let nextId = 0;
  */
 @Component({
   selector: 'app-forum-composer',
-  imports: [ReactiveFormsModule, RouterLink, TranslocoDirective, LucideAngularModule],
+  imports: [NamePicker, ReactiveFormsModule, RouterLink, TranslocoDirective, LucideAngularModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block' },
   templateUrl: './forum-composer.component.html',

@@ -11,6 +11,7 @@
     "interrupted": "Connection interrupted. Reload the page, then try your action again."
   },
   "common": {
+    "noResults": "No results",
     "retry": "Retry",
     "defaultSchoolType": "School",
     "noDescription": "No description available",

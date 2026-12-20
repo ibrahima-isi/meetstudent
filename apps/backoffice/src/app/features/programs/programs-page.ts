@@ -1,18 +1,15 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { Program } from '@models/program';
-import { School } from '@models/school';
 import { MediaService } from '@services/media.service';
 import { ProgramService } from '@services/program.service';
-import { SchoolService } from '@services/school.service';
+import { injectSchoolChoices } from './school-choices';
 import { Alert } from '@shared/components/alert/alert';
 import { messageFrom } from '@shared/utils/http-errors';
 import { ProgramCourses } from './program-courses';
 import { ProgramForm } from './program-form';
 
 const PAGE_SIZE = 10;
-/** The schools endpoint is paginated: one large page feeds the names and the form's select. */
-const SCHOOLS_SIZE = 200;
 
 @Component({
   selector: 'app-programs-page',
@@ -20,7 +17,14 @@ const SCHOOLS_SIZE = 200;
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (editing(); as target) {
-      <app-program-form [program]="target.program" [schools]="schools()" (saved)="onSaved()" (cancelled)="editing.set(null)" />
+      @if (schoolChoices.state() === 'failed') {
+        <p class="text-sm text-destructive" role="alert">
+          Impossible de charger les écoles.
+          <button type="button" class="underline" (click)="schoolChoices.retry()">Réessayer</button>
+        </p>
+      }
+      <app-program-form [program]="target.program" [schools]="schoolChoices.items()"
+        [schoolState]="schoolChoices.state()" (saved)="onSaved()" (cancelled)="editing.set(null)" />
     } @else if (coursesProgram(); as target) {
       <app-program-courses [program]="target" (back)="coursesProgramId.set(null)" (changed)="load(page())" />
     } @else {
@@ -203,14 +207,13 @@ const SCHOOLS_SIZE = 200;
 })
 export class ProgramsPage {
   private readonly service = inject(ProgramService);
-  private readonly schoolService = inject(SchoolService);
+  protected readonly schoolChoices = injectSchoolChoices();
   private readonly media = inject(MediaService);
 
   readonly search = new FormControl('', { nonNullable: true });
   /** The search term currently applied to the list. */
   readonly query = signal('');
   readonly programs = signal<Program[]>([]);
-  readonly schools = signal<School[]>([]);
   readonly page = signal(0);
   readonly totalPages = signal(0);
   readonly total = signal(0);
@@ -226,17 +229,12 @@ export class ProgramsPage {
   readonly pendingDeleteId = signal<number | null>(null);
   readonly deleting = signal(false);
 
-  private readonly schoolNames = computed(() => new Map(this.schools().map((s) => [s.id, s.name])));
+  private readonly schoolNames = computed(() => new Map(this.schoolChoices.items().map((s) => [s.id, s.name])));
 
   /** Guards against a slow response overwriting a newer one. */
   private requestSeq = 0;
 
   constructor() {
-    this.schoolService.list(0, SCHOOLS_SIZE).subscribe({
-      next: (res) => this.schools.set(res.content),
-      // Names fall back to the school number and the form's select is just shorter.
-      error: () => undefined,
-    });
     this.load(0);
   }
 

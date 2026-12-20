@@ -77,6 +77,14 @@ describe('CoursesPageComponent', () => {
 
   afterEach(() => jasmine.clock().uninstall());
 
+  it('presents the translated course heading over a decorative mesh gradient', async () => {
+    await open('/courses', 'fr');
+
+    expect(q('section h1')?.textContent).toContain('Explorez les cours');
+    const backdrop = q('section [aria-hidden="true"]');
+    expect(backdrop && getComputedStyle(backdrop).backgroundImage).toContain('radial-gradient');
+  });
+
   it('shows a loading state while the first page is pending', async () => {
     listCourses.and.returnValue(new Subject<never>());
     await open('/courses');

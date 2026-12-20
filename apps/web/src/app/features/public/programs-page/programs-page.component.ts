@@ -11,6 +11,7 @@ import { LocaleService } from '@services/locale.service';
 import { MediaService } from '@services/media.service';
 import { ProgramLevelCount, ProgramService } from '@services/program.service';
 import { WishlistService } from '@services/wishlist.service';
+import { CatalogueCoverComponent } from '@shared/components/catalogue-cover/catalogue-cover.component';
 import { ErrorStateComponent } from '@shared/components/error-state/error-state.component';
 import { CatalogueFilterChipDirective } from '@shared/catalogue-filter-chip.directive';
 import { WishlistHeartComponent } from '@shared/components/wishlist-heart/wishlist-heart.component';
@@ -27,7 +28,7 @@ const COMPARE_MAX = 3;
 
 @Component({
   selector: 'app-programs-page',
-  imports: [FormsModule, RouterLink, LucideAngularModule, TranslocoDirective, ErrorStateComponent, ImageWithFallbackComponent, WishlistHeartComponent, CatalogueFilterChipDirective],
+  imports: [FormsModule, RouterLink, LucideAngularModule, TranslocoDirective, CatalogueCoverComponent, ErrorStateComponent, ImageWithFallbackComponent, WishlistHeartComponent, CatalogueFilterChipDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './programs-page.component.html',
 })

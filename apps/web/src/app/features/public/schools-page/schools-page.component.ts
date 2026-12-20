@@ -1,3 +1,4 @@
+import { NamePicker } from '@shared/components/name-picker';
 import { ChangeDetectionStrategy, Component, signal, computed, inject, OnInit, Injector, DestroyRef } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { Observable, Subject, catchError, debounceTime, filter, map, merge, of, switchMap, tap } from 'rxjs';
@@ -6,6 +7,7 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { LucideAngularModule, MapPin, Star, Filter } from 'lucide-angular';
 import { ImageWithFallbackComponent } from '@shared/components/image-with-fallback/image-with-fallback.component';
+import { CatalogueCoverComponent } from '@shared/components/catalogue-cover/catalogue-cover.component';
 import { ErrorStateComponent } from '@shared/components/error-state/error-state.component';
 import { CatalogueFilterChipDirective } from '@shared/catalogue-filter-chip.directive';
 import { Page, School } from '@models/entities';
@@ -28,10 +30,11 @@ const COMPARE_MAX = 3;
   selector: 'app-schools-page',
   imports: [
     CommonModule,
-    FormsModule,
+    FormsModule, NamePicker,
     LucideAngularModule,
     ImageWithFallbackComponent,
     TranslocoDirective,
+    CatalogueCoverComponent,
     ErrorStateComponent,
     CatalogueFilterChipDirective,
   ],
