@@ -25,7 +25,7 @@ const SCHOOLS_SIZE = 200;
       <app-program-courses [program]="target" (back)="coursesProgramId.set(null)" (changed)="load(page())" />
     } @else {
       <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <h1 class="text-2xl font-semibold text-foreground">Filières et cours</h1>
+        <h1 class="text-2xl font-semibold text-foreground">Filières</h1>
         <button
           type="button"
           data-new

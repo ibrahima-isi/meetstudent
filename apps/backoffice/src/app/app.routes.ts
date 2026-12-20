@@ -25,6 +25,10 @@ export const routes: Routes = [
         loadComponent: () => import('./features/programs/programs-page').then((m) => m.ProgramsPage),
       },
       {
+        path: 'courses',
+        loadComponent: () => import('./features/programs/new-course-page').then((m) => m.NewCoursePage),
+      },
+      {
         path: 'tags',
         loadComponent: () => import('./features/tags/tags-page').then((m) => m.TagsPage),
       },

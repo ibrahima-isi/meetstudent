@@ -22,6 +22,7 @@ export interface Program {
   annualFee?: number | null;
   level?: ProgramLevel | null;
   schoolId?: number | null;
+  schoolName?: string | null;
   photoMediaId?: number | null;
   photo?: (Pick<Media, 'id'> & Partial<Media>) | null;
   averageRate?: number | null;

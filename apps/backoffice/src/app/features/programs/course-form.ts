@@ -1,12 +1,13 @@
 import { ChangeDetectionStrategy, Component, OnInit, inject, input, output, signal } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormBuilder, FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Observable, catchError, map, of, switchMap, tap, throwError } from 'rxjs';
 import { Course, CourseInput } from '@models/course';
 import { CourseService } from '@services/course.service';
 import { MediaService } from '@services/media.service';
 import { Alert } from '@shared/components/alert/alert';
 import { ImageField } from '@shared/components/image-field/image-field';
+import { CourseProgramPicker } from './course-program-picker';
 import { CourseAccreditations } from './course-accreditations';
 import { applyFieldErrors, notBlank } from '@shared/utils/form-errors';
 import { fieldErrorsFrom, messageFrom } from '@shared/utils/http-errors';
@@ -18,11 +19,15 @@ class UploadFailed {
 
 @Component({
   selector: 'app-course-form',
-  imports: [ReactiveFormsModule, Alert, ImageField, CourseAccreditations],
+  imports: [ReactiveFormsModule, Alert, ImageField, CourseAccreditations, CourseProgramPicker],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <form [formGroup]="form" (ngSubmit)="submit()" novalidate class="max-w-2xl space-y-6">
-      <h2 class="text-xl font-semibold text-foreground">{{ course() ? 'Modifier le cours' : 'Nouveau cours' }}</h2>
+      @if (programId() != null) {
+        <h2 class="text-xl font-semibold text-foreground">{{ course() ? 'Modifier le cours' : 'Nouveau cours' }}</h2>
+      } @else {
+        <app-course-program-picker [control]="form.controls.programId" [error]="errorOf('programId')" [saving]="saving()" />
+      }
 
       <app-alert [message]="error()" />
 
@@ -41,18 +46,43 @@ class UploadFailed {
           }
         </div>
         <div class="space-y-1 md:col-span-2">
-          <label for="code" class="text-sm font-medium text-foreground">Code (5 caractères max., unique)</label>
+          <label for="code" class="text-sm font-medium text-foreground">Code</label>
           <input
             id="code"
             type="text"
             formControlName="code"
+            aria-describedby="code-help"
             [attr.aria-invalid]="errorOf('code') ? 'true' : null"
             class="field-input "
           />
+          <p id="code-help" class="text-xs text-muted-foreground">Unique, 5 caractères max.</p>
           @if (errorOf('code'); as message) {
             <p class="text-xs text-destructive" data-error="code">{{ message }}</p>
           }
         </div>
+      </div>
+
+      <div class="grid gap-4 sm:grid-cols-2">
+        @for (field of scheduleFields; track field.key) {
+          <div class="space-y-1">
+            <label [for]="field.key" class="text-sm font-medium text-foreground">
+              {{ field.label }}{{ required(field.key) ? ' *' : '' }}
+            </label>
+            <input
+              [id]="field.key"
+              type="text"
+              inputmode="numeric"
+              [formControlName]="field.key"
+              [attr.aria-required]="required(field.key)"
+              [attr.aria-invalid]="errorOf(field.key) ? 'true' : null"
+              [attr.aria-describedby]="errorOf(field.key) ? field.key + '-error' : null"
+              class="field-input"
+            />
+            @if (errorOf(field.key); as message) {
+              <p class="text-xs text-destructive" [id]="field.key + '-error'" [attr.data-error]="field.key">{{ message }}</p>
+            }
+          </div>
+        }
       </div>
 
       <div class="space-y-1">
@@ -91,6 +121,7 @@ class UploadFailed {
         </button>
         <button
           type="button"
+          [disabled]="saving()"
           data-cancel
           (click)="cancelled.emit()"
           class="btn btn-secondary"
@@ -107,14 +138,22 @@ export class CourseForm implements OnInit {
 
   /** The course to edit; null to create one. */
   readonly course = input<Course | null>(null);
-  readonly programId = input.required<number>();
+  readonly programId = input<number | null>(null);
   readonly saved = output<Course>();
   readonly cancelled = output<void>();
 
+  readonly scheduleFields = [
+    { key: 'durationHours', label: 'Durée (heures)' },
+    { key: 'semester', label: 'Semestre' },
+  ] as const;
+
   /** Limits mirror the columns of the `courses` table. */
   readonly form = inject(FormBuilder).nonNullable.group({
+    programId: new FormControl<number | null>(null, Validators.required),
     name: ['', [notBlank, Validators.maxLength(255)]],
     code: ['', Validators.maxLength(5)],
+    durationHours: ['', [Validators.pattern(/^[1-9]\d*$/), Validators.max(2147483647)]],
+    semester: ['', [Validators.pattern(/^[1-9]\d*$/), Validators.max(2147483647)]],
     description: ['', Validators.maxLength(1000)],
   });
 
@@ -127,7 +166,20 @@ export class CourseForm implements OnInit {
 
   ngOnInit() {
     const course = this.course();
-    if (course) this.form.setValue({ name: course.name ?? '', code: course.code ?? '', description: course.description ?? '' });
+    this.form.controls.programId.setValue(this.programId());
+    if (course) {
+      this.form.patchValue({ name: course.name, code: course.code ?? '', description: course.description ?? '' });
+    }
+    for (const { key } of this.scheduleFields) {
+      const control = this.form.controls[key];
+      if (this.required(key)) control.addValidators(Validators.required);
+      control.setValue(String(course?.[key] ?? ''));
+    }
+  }
+
+  // The API keeps existing values on a partial update. Only legacy gaps may stay empty.
+  required(key: 'durationHours' | 'semester'): boolean {
+    return !this.course() || this.course()?.[key] != null;
   }
 
   onFile(file: File | null) {
@@ -135,29 +187,47 @@ export class CourseForm implements OnInit {
     this.uploadedId = null;
   }
 
-  errorOf(name: 'name' | 'code' | 'description'): string {
+  errorOf(name: keyof typeof this.form.controls): string {
     const control = this.form.controls[name];
     if (!control.touched || !control.errors) return '';
     const errors = control.errors;
     if (typeof errors['server'] === 'string') return errors['server'];
-    if (errors['required']) return 'Le nom est obligatoire.';
+    if (name === 'programId') return 'Sélectionnez une école puis une filière.';
+    if (errors['required']) return name === 'name' ? 'Le nom est obligatoire.' : 'Ce champ est obligatoire.';
+    if (errors['pattern'] || errors['max']) return 'Saisissez un nombre entier entre 1 et 2 147 483 647.';
     if (errors['maxlength']) return `${errors['maxlength'].requiredLength} caractères maximum.`;
     return 'Valeur invalide.';
   }
 
   submit() {
     if (this.saving()) return;
-    if (this.form.invalid) {
+    const programId = this.form.controls.programId.value;
+    if (this.form.invalid || programId == null) {
       this.form.markAllAsTouched();
       return;
     }
     this.saving.set(true);
     this.error.set('');
 
+    const values = this.form.getRawValue();
+    const code = values.code.trim();
+    const description = values.description.trim();
+    const input: CourseInput = {
+      ...(code ? { code } : {}),
+      name: values.name.trim(),
+      ...(description || this.course() ? { description } : {}),
+      programId,
+      ...(values.durationHours ? { durationHours: Number(values.durationHours) } : {}),
+      ...(values.semester ? { semester: Number(values.semester) } : {}),
+    };
     this.attach()
       .pipe(
         catchError((err: unknown) => throwError(() => new UploadFailed(err))),
-        switchMap((photoId) => this.persist(photoId)),
+        switchMap((photoId) => {
+          if (photoId !== null) input.photoMediaId = photoId;
+          const course = this.course();
+          return course ? this.courses.update(course.id, input) : this.courses.create(input);
+        }),
       )
       .subscribe({
         next: (course) => {
@@ -181,27 +251,16 @@ export class CourseForm implements OnInit {
     );
   }
 
-  private persist(photoId: number | null): Observable<Course> {
-    const v = this.form.getRawValue();
-    const code = v.code.trim();
-    const description = v.description.trim();
-    const input: CourseInput = {
-      ...(code ? { code } : {}),
-      name: v.name.trim(),
-      ...(description || this.course() ? { description } : {}),
-      programId: this.programId(),
-      ...(photoId !== null ? { photoMediaId: photoId } : {}),
-    };
-    const course = this.course();
-    return course ? this.courses.update(course.id, input) : this.courses.create(input);
-  }
-
   private showError(err: unknown) {
     if (err instanceof UploadFailed) {
       this.error.set(messageFrom(err.cause, "L'envoi de l'image a échoué."));
       return;
     }
     const fields = fieldErrorsFrom(err);
+    if (fields?.['programId']) {
+      this.error.set('Cette filière est indisponible. Vérifiez son rattachement à une école et actualisez la liste.');
+      return;
+    }
     this.error.set(
       fields ? applyFieldErrors(this.form, fields)
         : err instanceof HttpErrorResponse && err.status === 409

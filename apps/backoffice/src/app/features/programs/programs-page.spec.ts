@@ -338,6 +338,11 @@ describe('ProgramsPage', () => {
       const name = q<HTMLInputElement>('#name')!;
       name.value = 'Nouveau cours';
       name.dispatchEvent(new Event('input'));
+      for (const [field, value] of [['durationHours', '30'], ['semester', '2']]) {
+        const input = q<HTMLInputElement>('#' + field)!;
+        input.value = value;
+        input.dispatchEvent(new Event('input'));
+      }
       click('button[type=submit]');
       backend.expectOne(`${api}/courses`).flush({ id: 99, name: 'Nouveau cours' });
       settle();
