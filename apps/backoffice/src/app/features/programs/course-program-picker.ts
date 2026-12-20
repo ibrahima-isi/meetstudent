@@ -43,7 +43,7 @@ import { injectSchoolChoices } from './school-choices';
               <label for="programId" class="text-sm font-medium text-foreground">Filière *</label>
               <app-name-picker fieldId="programId" [formControl]="control()" [options]="programs()"
                 [numeric]="true" [mandatory]="true" [showCode]="true" [invalid]="error() ? true : null"
-                [placeholder]="programs().length ? 'Sélectionner une filière' : 'Aucun résultat'" noResults="Aucun résultat" />
+                [nativeSearch]="query()" placeholder="Sélectionner une filière" noResults="Aucun résultat" />
             </div>
           </div>
         } @else {
@@ -64,12 +64,9 @@ export class CourseProgramPicker {
   protected readonly selected = signal<School | null>(null);
   protected readonly shortList = computed(() => (this.selected()?.programs?.length ?? 0) <= NATIVE_CHOICE_LIMIT);
   protected readonly query = signal('');
-  protected readonly programs = computed(() => {
-    const term = this.query().trim().toLocaleLowerCase('fr');
-    return (this.selected()?.programs ?? [])
-      .filter((p) => p.name.toLocaleLowerCase('fr').includes(term) || p.code?.toLocaleLowerCase('fr').includes(term))
-      .sort((a, b) => a.name.localeCompare(b.name, 'fr'));
-  });
+  protected readonly programs = computed(() =>
+    [...(this.selected()?.programs ?? [])].sort((a, b) => a.name.localeCompare(b.name, 'fr')),
+  );
 
   protected chooseSchool(id: string) {
     this.selected.set(this.schools.items().find((school) => school.id === Number(id)) ?? null);

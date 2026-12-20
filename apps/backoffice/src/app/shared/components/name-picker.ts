@@ -8,6 +8,7 @@ const fold = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLo
 
 function rank(name: string, term: string): number {
   if (name.startsWith(term)) return 0;
+  if (!name.includes(term)) return 3; // Only the code matched.
   for (let at = name.indexOf(term); at > 0; at = name.indexOf(term, at + 1)) {
     if (/[^\p{L}\p{N}]/u.test(name[at - 1])) return 1;
   }
@@ -25,8 +26,8 @@ function rank(name: string, term: string): number {
       <select #select [id]="fieldId()" [attr.data-testid]="testId()" class="field-input"
         [disabled]="disabled()" [attr.aria-invalid]="invalid()" [attr.aria-describedby]="descriptionId()"
         [attr.aria-required]="mandatory() || null" (change)="choose(select.value)" (blur)="touch()">
-        <option value="" [selected]="!value()">{{ placeholder() }}</option>
-        @for (item of choices(); track item.value) {
+        <option value="" [selected]="!value()">{{ matches().length || !term() ? placeholder() : noResults() }}</option>
+        @for (item of matches(); track item.value) {
           <option [value]="item.value" [selected]="item.value === value()">{{ item.label }}</option>
         }
       </select>
@@ -69,6 +70,7 @@ export class NamePicker implements ControlValueAccessor {
   readonly descriptionId = input<string | null>(null);
   readonly mandatory = input(false);
   readonly showCode = input(false);
+  readonly nativeSearch = input('');
   readonly numeric = input(false);
 
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
@@ -82,15 +84,20 @@ export class NamePicker implements ControlValueAccessor {
     const name = typeof option === 'string' ? option : option.name;
     const code = typeof option !== 'string' && this.showCode() ? option.code : null;
     const label = code ? name + ' · ' + code : name;
-    return { value, label, text: fold(label) };
+    const normalizedName = fold(name);
+    return { value, label, normalizedName, text: code ? fold(label) : normalizedName };
   }));
   protected readonly selectedLabel = computed(() => this.choices().find(item => item.value === this.value())?.label ?? '');
-  protected readonly results = computed(() => {
-    const term = fold(this.query()?.trim() ?? '');
-    if (!term) return [{ value: '', label: this.placeholder() }, ...this.choices()];
+  protected readonly term = computed(() => fold((this.query() ?? this.nativeSearch()).trim()));
+  protected readonly matches = computed(() => {
+    const term = this.term();
+    if (!term) return this.choices();
     return this.choices().filter(item => item.text.includes(term))
-      .sort((a, b) => rank(a.text, term) - rank(b.text, term));
+      .sort((a, b) => rank(a.normalizedName, term) - rank(b.normalizedName, term));
   });
+  protected readonly results = computed(() =>
+    this.term() ? this.matches() : [{ value: '', label: this.placeholder() }, ...this.matches()],
+  );
 
   constructor() {
     // The first arrow key can mount the list and move the highlight in the same render.
