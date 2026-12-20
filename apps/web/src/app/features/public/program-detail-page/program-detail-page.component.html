@@ -88,6 +88,7 @@
             @for (course of p.courses; track course.id) {
               <li data-testid="course-item" class="border-b border-border last:border-b-0 pb-4 last:pb-0">
                 <h3 class="text-foreground font-bold break-words">{{ course.name }}</h3>
+                <app-course-schedule [course]="course" />
                 @if (course.description) {
                   <p class="text-muted-foreground text-sm mt-1 whitespace-pre-line break-words">{{ course.description }}</p>
                 }

@@ -116,6 +116,7 @@
             </div>
             <div class="p-5 flex-1 flex flex-col gap-3">
               <h2 class="text-foreground text-xl font-bold line-clamp-2">{{ course.name }}</h2>
+              <app-course-schedule [course]="course" />
 
               @if (course.averageRate != null) {
                 <div data-testid="course-rate" class="flex items-center gap-1 text-sm">

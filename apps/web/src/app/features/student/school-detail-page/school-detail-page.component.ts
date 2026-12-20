@@ -6,6 +6,7 @@ import { Router, RouterLink } from '@angular/router';
 import { LucideAngularModule, ArrowLeft, MapPin, Heart, GraduationCap, Clock, Calendar, Euro, Users, Book, Star, X } from 'lucide-angular';
 import { ImageWithFallbackComponent } from '@shared/components/image-with-fallback/image-with-fallback.component';
 import { StarRatingComponent } from '@shared/components/star-rating/star-rating.component';
+import { CourseScheduleComponent } from '@shared/components/course-schedule/course-schedule.component';
 import { ErrorStateComponent } from '@shared/components/error-state/error-state.component';
 import { WishlistHeartComponent } from '@shared/components/wishlist-heart/wishlist-heart.component';
 import { ROLE_EXPERT, ROLE_STUDENT } from '@models/roles';
@@ -23,7 +24,7 @@ import { PageTitleService } from '@shared/page-title';
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-school-detail-page',
-  imports: [CommonModule, LucideAngularModule, ImageWithFallbackComponent, StarRatingComponent, TranslocoDirective, ErrorStateComponent, RouterLink, WishlistHeartComponent],
+  imports: [CommonModule, LucideAngularModule, ImageWithFallbackComponent, StarRatingComponent, TranslocoDirective, CourseScheduleComponent, ErrorStateComponent, RouterLink, WishlistHeartComponent],
   templateUrl: './school-detail-page.component.html'
 })
 export class SchoolDetailPageComponent {

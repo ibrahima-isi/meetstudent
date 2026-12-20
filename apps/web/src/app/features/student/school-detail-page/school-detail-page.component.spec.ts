@@ -726,7 +726,7 @@ describe('SchoolDetailPageComponent', () => {
           name: 'Prog',
           duration: 3,
           courses: [
-            { id: 10, name: 'Algorithmique', code: 'ALG', description: 'Structures de données et complexité.' },
+            { id: 10, name: 'Algorithmique', code: 'ALG', description: 'Structures de données et complexité.', durationHours: 24, semester: 1 },
             { id: 11, name: 'Réseaux', code: 'RES' },
           ],
         },
@@ -741,6 +741,8 @@ describe('SchoolDetailPageComponent', () => {
 
       const descriptions = harness.routeNativeElement!.querySelectorAll('[data-testid="course-description"]');
       expect(descriptions.length).toBe(1);
+      expect(descriptions[0].parentElement?.textContent).toContain('24 h');
+      expect(descriptions[0].parentElement?.textContent).toContain('Semester 1');
       expect(descriptions[0].textContent?.trim()).toBe('Structures de données et complexité.');
     });
 

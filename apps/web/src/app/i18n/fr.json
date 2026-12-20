@@ -553,6 +553,8 @@
     }
   },
   "courses": {
+    "hours": "{{ count }} h",
+    "semester": "Semestre {{ number }}",
     "heroTitle": "Explorez les cours",
     "heroText": "Recherchez les cours dispensés dans les formations des écoles et universités du Sénégal.",
     "searchPlaceholder": "Rechercher un cours...",
@@ -589,6 +591,8 @@
     "rowName": "Cours",
     "rowCode": "Code",
     "rowProgram": "Formation",
+    "rowDuration": "Durée",
+    "rowSemester": "Semestre",
     "rowRate": "Note moyenne"
   },
   "accreditations": {
