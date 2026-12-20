@@ -212,12 +212,13 @@ describe('AccreditationsPageComponent', () => {
 
   it('keeps the search icon inside the input padding, clear of the typed text', async () => {
     await open('/accreditations');
-    const icon = input().parentElement!.querySelector('svg')!.getBoundingClientRect();
-    const box = input().getBoundingClientRect();
-    const textStart = box.left + parseFloat(getComputedStyle(input()).paddingLeft);
+    const style = getComputedStyle(input());
+    const inset = parseFloat(style.backgroundPositionX);
+    const iconWidth = parseFloat(style.backgroundSize);
 
-    expect(icon.left).toBeGreaterThanOrEqual(box.left);
-    expect(icon.right).toBeLessThanOrEqual(textStart);
+    expect(style.backgroundImage).not.toBe('none');
+    expect(inset).toBeGreaterThanOrEqual(12);
+    expect(inset + iconWidth + 8).toBeLessThanOrEqual(parseFloat(style.paddingInlineStart));
   });
 
   // The API says nothing about who recognises an accreditation or where, so neither does the page.

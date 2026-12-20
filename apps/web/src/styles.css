@@ -42,6 +42,8 @@
 }
 
 :root {
+  --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18' fill='none' stroke='%2351516a' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 7 5 5 5-5'/%3E%3C/svg%3E");
+  --search-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2351516a' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m16 16 4 4'/%3E%3C/svg%3E");
   --font-size: 17px;
   --background: #ffffff;
   --foreground: oklch(0.145 0 0);
@@ -82,6 +84,8 @@
 }
 
 .dark {
+  --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18' fill='none' stroke='%23c5c5d3' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 7 5 5 5-5'/%3E%3C/svg%3E");
+  --search-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23c5c5d3' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m16 16 4 4'/%3E%3C/svg%3E");
   --background: oklch(0.145 0 0);
   --foreground: oklch(0.985 0 0);
   --card: oklch(0.205 0 0);
@@ -127,6 +131,32 @@
     /* Paths the router does not see (skip link `#main`, a hash on first load); router-driven
        anchors use ViewportScroller.setOffset in app.config.ts. Keep both at 96px. */
     scroll-padding-top: 96px;
+  }
+}
+
+/* Reserve room for the glyphs, including on fields that use padding utilities. */
+select:not([multiple], [size]) {
+  appearance: none;
+  padding-inline-end: 2.75rem;
+  background-image: var(--select-chevron);
+  background-position: right 1rem center;
+  background-repeat: no-repeat;
+  background-size: 1.125rem;
+}
+
+input.field-search {
+  padding-inline-start: 3rem;
+  background-image: var(--search-icon);
+  background-position: left 1rem center;
+  background-repeat: no-repeat;
+  background-size: 1.25rem;
+}
+
+@media (forced-colors: active) {
+  select:not([multiple], [size]) {
+    appearance: auto;
+    padding-inline-end: 1rem;
+    background-image: none;
   }
 }
 

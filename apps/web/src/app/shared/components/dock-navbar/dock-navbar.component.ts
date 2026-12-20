@@ -1,4 +1,4 @@
-import { DOCUMENT } from '@angular/common';
+import { DOCUMENT, NgTemplateOutlet } from '@angular/common';
 import {
   afterNextRender,
   ChangeDetectionStrategy,
@@ -39,7 +39,7 @@ import { nextDockVisible, SCROLL_DELTA_PX } from './dock-visibility';
  */
 @Component({
   selector: 'app-dock-navbar',
-  imports: [RouterLink, TranslocoDirective, LucideAngularModule, LanguageSwitcherComponent, ThemeToggleComponent, WishlistCartComponent],
+  imports: [RouterLink, NgTemplateOutlet, TranslocoDirective, LucideAngularModule, LanguageSwitcherComponent, ThemeToggleComponent, WishlistCartComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     '(window:scroll)': 'onScroll()',
@@ -74,10 +74,10 @@ import { nextDockVisible, SCROLL_DELTA_PX } from './dock-visibility';
       .links a { padding: 0.45rem 0.55rem; }
       .links a:hover, .panel a.item:hover { background: var(--accent); color: var(--foreground); }
       .discover { position: relative; display: inline-flex; }
-      .discover-trigger { display: inline-flex; align-items: center; gap: 0.25rem; border: 0; background: transparent; cursor: pointer; padding: 0.45rem 0.55rem; border-radius: 9999px; font: inherit; font-size: 0.9rem; color: var(--muted-foreground); transition: background-color 0.15s, color 0.15s; }
+      .discover-trigger { display: inline-flex; align-items: center; gap: 0.4rem; border: 0; background: transparent; cursor: pointer; padding: 0.45rem 0.55rem; border-radius: 9999px; font: inherit; font-size: 0.9rem; color: var(--muted-foreground); transition: background-color 0.15s, color 0.15s; }
       .discover-trigger:hover, .discover-trigger[aria-expanded='true'] { background: var(--accent); color: var(--foreground); }
       .discover-trigger:focus-visible, .discover-panel a:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
-      .discover-panel { position: absolute; top: calc(100% + 0.9rem); left: 0; z-index: 1; min-width: 13rem; max-width: calc(100vw - 2rem); display: flex; flex-direction: column; gap: 0.15rem; padding: 0.5rem; border-radius: 1rem; background: var(--card); border: 1px solid var(--border-strong); box-shadow: 0 16px 48px -16px rgb(0 0 0 / 0.35); }
+      .discover-panel { position: absolute; top: calc(100% + 0.75rem); left: 0; z-index: 1; min-width: 13rem; max-width: calc(100vw - 2rem); display: flex; flex-direction: column; gap: 0.15rem; padding: 0.5rem; border-radius: 1rem; background: var(--card); border: 1px solid var(--border-strong); box-shadow: 0 16px 48px -16px rgb(0 0 0 / 0.35); }
       /* Scoped under .links so it outranks the bar's own ".links a" rules, container queries included. */
       .links .discover-panel a { display: block; padding: 0.55rem 0.9rem; border-radius: 0.75rem; font-size: 0.95rem; color: var(--foreground); text-decoration: none; white-space: nowrap; }
       .links .discover-panel a:hover { background: var(--accent); }
@@ -96,6 +96,12 @@ import { nextDockVisible, SCROLL_DELTA_PX } from './dock-visibility';
       .panel { pointer-events: auto; width: 100%; max-width: 72rem; max-height: calc(100dvh - 5.5rem); overflow-y: auto; margin-top: 0.5rem; display: flex; flex-direction: column; gap: 0.25rem; padding: 0.75rem; border-radius: 1.5rem; background: var(--card); border: 1px solid var(--border-strong); box-shadow: 0 16px 48px -16px rgb(0 0 0 / 0.35); }
       .brand:focus-visible, .links a:focus-visible, .panel a.item:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
       .panel a.item { font-size: 1rem; padding: 0.75rem 1rem; }
+      .mobile-discover summary { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.75rem 1rem; border-radius: 1rem; color: var(--muted-foreground); cursor: pointer; list-style: none; }
+      .mobile-discover summary::-webkit-details-marker { display: none; }
+      .mobile-discover summary:hover, .mobile-discover[open] summary { background: var(--accent); color: var(--foreground); }
+      .mobile-discover summary:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+      .mobile-discover[open] summary lucide-icon { rotate: 180deg; }
+      .mobile-discover-links { display: grid; margin: 0.25rem 1rem 0.5rem; padding-inline-start: 0.5rem; border-inline-start: 1px solid var(--border-strong); }
       /* The panel scrolls on a phone: without this the flex column squeezes the action buttons to their text height. */
       .panel .btn { flex-shrink: 0; }
       @container (min-width: 73rem) { .links { display: flex; } .wide-only { display: inline-flex; } .menu-btn, .panel { display: none; } }
@@ -111,7 +117,10 @@ import { nextDockVisible, SCROLL_DELTA_PX } from './dock-visibility';
         </a>
         <div class="links">
           <a [routerLink]="['/', lang(), 'schools']">{{ t('nav.schools') }}</a>
+          <a [routerLink]="['/', lang(), 'programs']">{{ t('nav.discoverPrograms') }}</a>
+          <a [routerLink]="['/', lang(), 'courses']">{{ t('nav.discoverCourses') }}</a>
           <a [routerLink]="['/', lang(), 'rankings', 'schools']">{{ t('nav.rankings') }}</a>
+          <a [routerLink]="['/', lang(), 'forum']">{{ t('nav.forum') }}</a>
           <div class="discover" (focusout)="onDiscoverFocusOut($event)">
             <button
               type="button"
@@ -125,17 +134,10 @@ import { nextDockVisible, SCROLL_DELTA_PX } from './dock-visibility';
             </button>
             @if (discoverOpen()) {
               <div class="discover-panel" id="discover-menu" (click)="discoverOpen.set(false)">
-                <a [routerLink]="['/', lang()]" fragment="how-it-works">{{ t('nav.howItWorks') }}</a>
-                <a [routerLink]="['/', lang(), 'programs']">{{ t('nav.discoverPrograms') }}</a>
-                <a [routerLink]="['/', lang(), 'courses']">{{ t('nav.discoverCourses') }}</a>
-                <a [routerLink]="['/', lang(), 'accreditations']">{{ t('nav.discoverAccreditations') }}</a>
+                <ng-container [ngTemplateOutlet]="discoverLinks" />
               </div>
             }
           </div>
-          <a [routerLink]="['/', lang()]" fragment="reviews">{{ t('nav.reviews') }}</a>
-          <a [routerLink]="['/', lang(), 'about']">{{ t('nav.about') }}</a>
-          <a [routerLink]="['/', lang(), 'contact']">{{ t('nav.contact') }}</a>
-          <a [routerLink]="['/', lang(), 'forum']">{{ t('nav.forum') }}</a>
         </div>
         <div class="actions">
           <span class="wide-only switchers">
@@ -198,15 +200,19 @@ import { nextDockVisible, SCROLL_DELTA_PX } from './dock-visibility';
       @if (menuOpen()) {
         <nav class="panel" id="dock-menu" [attr.aria-label]="t('nav.primary')">
           <a class="item" [routerLink]="['/', lang(), 'schools']">{{ t('nav.schools') }}</a>
-          <a class="item" [routerLink]="['/', lang(), 'rankings', 'schools']">{{ t('nav.rankings') }}</a>
-          <a class="item" [routerLink]="['/', lang()]" fragment="how-it-works">{{ t('nav.discover') }}</a>
           <a class="item" [routerLink]="['/', lang(), 'programs']">{{ t('nav.discoverPrograms') }}</a>
           <a class="item" [routerLink]="['/', lang(), 'courses']">{{ t('nav.discoverCourses') }}</a>
-          <a class="item" [routerLink]="['/', lang(), 'accreditations']">{{ t('nav.discoverAccreditations') }}</a>
-          <a class="item" [routerLink]="['/', lang()]" fragment="reviews">{{ t('nav.reviews') }}</a>
-          <a class="item" [routerLink]="['/', lang(), 'about']">{{ t('nav.about') }}</a>
-          <a class="item" [routerLink]="['/', lang(), 'contact']">{{ t('nav.contact') }}</a>
+          <a class="item" [routerLink]="['/', lang(), 'rankings', 'schools']">{{ t('nav.rankings') }}</a>
           <a class="item" [routerLink]="['/', lang(), 'forum']">{{ t('nav.forum') }}</a>
+          <details class="mobile-discover">
+            <summary>
+              {{ t('nav.discover') }}
+              <lucide-icon [img]="ChevronDown" class="h-4 w-4" aria-hidden="true" />
+            </summary>
+            <div class="mobile-discover-links" (click)="menuOpen.set(false)">
+              <ng-container [ngTemplateOutlet]="discoverLinks" />
+            </div>
+          </details>
           <div class="settings"><app-language-switcher (openChange)="onLanguageOpen($event)" /><app-theme-toggle /></div>
           @if (signedIn()) {
             <a class="btn btn-primary btn-lg" [routerLink]="['/', lang(), 'home']">{{ t('nav.mySpace') }}</a>
@@ -220,6 +226,13 @@ import { nextDockVisible, SCROLL_DELTA_PX } from './dock-visibility';
           }
         </nav>
       }
+      <ng-template #discoverLinks>
+        <a class="item" [routerLink]="['/', lang()]" fragment="how-it-works">{{ t('nav.howItWorks') }}</a>
+        <a class="item" [routerLink]="['/', lang(), 'accreditations']">{{ t('nav.discoverAccreditations') }}</a>
+        <a class="item" [routerLink]="['/', lang()]" fragment="reviews">{{ t('nav.reviews') }}</a>
+        <a class="item" [routerLink]="['/', lang(), 'about']">{{ t('nav.about') }}</a>
+        <a class="item" [routerLink]="['/', lang(), 'contact']">{{ t('nav.contact') }}</a>
+      </ng-template>
     </header>
   `,
 })

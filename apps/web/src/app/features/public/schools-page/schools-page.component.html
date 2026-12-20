@@ -18,18 +18,15 @@
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
       <div class="space-y-4">
         <!-- Search Bar -->
-        <div class="relative">
-          <lucide-icon [img]="Search" class="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground"></lucide-icon>
-          <input
-            type="text"
-            [ngModel]="searchQuery()"
-            (ngModelChange)="onSearchInput($event)"
-            [placeholder]="t('schools.searchPlaceholder')"
-            [attr.aria-label]="t('schools.searchPlaceholder')"
-            maxlength="50"
-            class="w-full pl-12 pr-4 py-3 border border-gray-300 dark:border-gray-600 rounded-lg bg-card text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
-          />
-        </div>
+        <input
+          type="text"
+          [ngModel]="searchQuery()"
+          (ngModelChange)="onSearchInput($event)"
+          [placeholder]="t('schools.searchPlaceholder')"
+          [attr.aria-label]="t('schools.searchPlaceholder')"
+          maxlength="50"
+          class="w-full field-search pr-4 py-3 border border-gray-300 dark:border-gray-600 rounded-lg bg-card text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+        />
 
         <!-- Filter and Sort Controls -->
         <div class="flex items-center gap-3 flex-wrap">
@@ -49,16 +46,14 @@
           </button>
 
           <!-- Sort Dropdown -->
-          <div class="flex items-center gap-2">
-            <lucide-icon [img]="ArrowUpDown" class="w-4 h-4 text-muted-foreground"></lucide-icon>
-            <select
-              [(ngModel)]="sortBy"
-              class="px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-card text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-foreground"
-            >
-              <option value="name">{{ t('schools.sortName') }}</option>
-              <option value="city">{{ t('schools.sortCity') }}</option>
-            </select>
-          </div>
+          <select
+            [(ngModel)]="sortBy"
+            [attr.aria-label]="t('schools.sortBy')"
+            class="px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-card text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-foreground"
+          >
+            <option value="name">{{ t('schools.sortName') }}</option>
+            <option value="city">{{ t('schools.sortCity') }}</option>
+          </select>
         </div>
 
         <!-- Filters -->

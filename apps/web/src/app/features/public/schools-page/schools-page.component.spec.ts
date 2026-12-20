@@ -323,6 +323,18 @@ describe('SchoolsPageComponent server search', () => {
 
   afterEach(() => jasmine.clock().uninstall());
 
+  it('reserves space inside the catalogue search and sort fields for their icons', async () => {
+    await open('/schools');
+
+    const searchStyle = getComputedStyle(input());
+    expect(searchStyle.backgroundImage).not.toBe('none');
+    expect(parseFloat(searchStyle.paddingInlineStart)).toBeGreaterThanOrEqual(44);
+
+    const sortStyle = getComputedStyle(q('select')!);
+    expect(sortStyle.backgroundImage).not.toBe('none');
+    expect(parseFloat(sortStyle.paddingInlineEnd)).toBeGreaterThanOrEqual(40);
+  });
+
   it('without ?q= lists one page of 12 and never searches by name', async () => {
     await open('/schools');
 
