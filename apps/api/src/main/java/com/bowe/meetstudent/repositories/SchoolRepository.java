@@ -2,8 +2,10 @@ package com.bowe.meetstudent.repositories;
 
 import com.bowe.meetstudent.entities.Program;
 import com.bowe.meetstudent.entities.School;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -17,6 +19,10 @@ import java.util.Optional;
 public interface SchoolRepository extends JpaRepository<School, Integer> {
 
     List<School> findAllBy(Pageable pageable);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select s from School s where s.id = :id")
+    Optional<School> findByIdForUpdate(@Param("id") Integer id);
 
     // Fetch one bag at a time, after pagination, to avoid a Cartesian product and in-memory paging.
     @Query("select s from School s left join fetch s.tags where s.id in :ids")
