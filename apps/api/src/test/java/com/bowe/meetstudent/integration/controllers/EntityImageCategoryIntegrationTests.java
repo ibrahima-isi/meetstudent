@@ -310,6 +310,7 @@ class EntityImageCategoryIntegrationTests {
         var courseDto = TestDataUtil.createCourseDto();
         courseDto.setPhotoMediaId(diploma.getId());
         var dto = TestDataUtil.createProgramDto();
+        dto.setSchoolId(school(null, null).getId());
         dto.setCourses(List.of(courseDto));
 
         send(HttpMethod.POST, "/api/v1/programs", objectMapper.writeValueAsString(dto))
@@ -326,6 +327,7 @@ class EntityImageCategoryIntegrationTests {
         var c2 = TestDataUtil.createCourseDto();
         c2.setPhotoMediaId(shared.getId());
         var dto = TestDataUtil.createProgramDto();
+        dto.setSchoolId(school(null, null).getId());
         dto.setCourses(List.of(c1, c2));
 
         send(HttpMethod.POST, "/api/v1/programs", objectMapper.writeValueAsString(dto))
@@ -340,6 +342,7 @@ class EntityImageCategoryIntegrationTests {
         var c2 = TestDataUtil.createCourseDto();
         c2.setPhotoMediaId(media(MediaCategory.COURSE_PHOTO).getId());
         var dto = TestDataUtil.createProgramDto();
+        dto.setSchoolId(school(null, null).getId());
         dto.setCourses(List.of(c1, c2));
 
         send(HttpMethod.POST, "/api/v1/programs", objectMapper.writeValueAsString(dto))
@@ -480,6 +483,8 @@ class EntityImageCategoryIntegrationTests {
     void creatingACourseWithADiplomaAsPhotoIsRefused() throws Exception {
         Media diploma = media(MediaCategory.DIPLOMA, 42);
         var dto = TestDataUtil.createCourseDto();
+        dto.setProgramId(programRepository.save(Program.builder().name("Computing")
+                .school(school(null, null)).build()).getId());
         dto.setPhotoMediaId(diploma.getId());
 
         send(HttpMethod.POST, "/api/v1/courses", objectMapper.writeValueAsString(dto))
@@ -492,6 +497,8 @@ class EntityImageCategoryIntegrationTests {
     void creatingACourseWithACorrectPhotoIsAccepted() throws Exception {
         Media photo = media(MediaCategory.COURSE_PHOTO);
         var dto = TestDataUtil.createCourseDto();
+        dto.setProgramId(programRepository.save(Program.builder().name("Computing")
+                .school(school(null, null)).build()).getId());
         dto.setPhotoMediaId(photo.getId());
 
         send(HttpMethod.POST, "/api/v1/courses", objectMapper.writeValueAsString(dto))

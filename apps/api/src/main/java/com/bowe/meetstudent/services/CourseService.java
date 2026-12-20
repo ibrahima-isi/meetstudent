@@ -2,6 +2,7 @@ package com.bowe.meetstudent.services;
 
 import com.bowe.meetstudent.entities.Course;
 import com.bowe.meetstudent.exceptions.ConflictException;
+import com.bowe.meetstudent.exceptions.FieldValidationException;
 import com.bowe.meetstudent.repositories.CourseRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -84,8 +85,17 @@ public class CourseService {
             if (updates.getName() != null) existing.setName(updates.getName());
             if (updates.getCode() != null) existing.setCode(updates.getCode());
             if (updates.getDescription() != null) existing.setDescription(normalizeDescription(updates.getDescription()));
+            if (updates.getDurationHours() != null) existing.setDurationHours(updates.getDurationHours());
+            if (updates.getSemester() != null) existing.setSemester(updates.getSemester());
             if (updates.getPhotoMediaId() != null) existing.setPhotoMediaId(updates.getPhotoMediaId());
-            if (updates.getProgram() != null) existing.setProgram(updates.getProgram());
+            var program = updates.getProgram();
+            if (program != null && (existing.getProgram() == null
+                    || !program.getId().equals(existing.getProgram().getId()))) {
+                if (program.getSchool() == null) {
+                    throw new FieldValidationException("programId", "Program must belong to a school");
+                }
+                existing.setProgram(program);
+            }
             
             return courseRepository.save(existing);
         }).orElseThrow(() -> new com.bowe.meetstudent.exceptions.ResourceNotFoundException("Course not found"));

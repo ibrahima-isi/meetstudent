@@ -211,7 +211,7 @@ main() {
   PROG_ID=$(curl -fsS -H "Authorization: Bearer $ADMIN_TOK" -H 'Content-Type: application/json' \
     -d "{\"name\":\"Ingenieur\",\"code\":\"ING04\",\"duration\":3,\"schoolId\":$SCHOOL_ID}" "http://127.0.0.1:$API_PORT/api/v1/programs" | jq -r '.id')
   COURSE_ID=$(curl -fsS -H "Authorization: Bearer $ADMIN_TOK" -H 'Content-Type: application/json' \
-    -d "{\"name\":\"Systemes\",\"code\":\"SYS04\",\"programId\":$PROG_ID}" "http://127.0.0.1:$API_PORT/api/v1/courses" | jq -r '.id')
+    -d "{\"name\":\"Systemes\",\"code\":\"SYS04\",\"programId\":$PROG_ID,\"durationHours\":36,\"semester\":2}" "http://127.0.0.1:$API_PORT/api/v1/courses" | jq -r '.id')
   check "school/program/course fixture created ($SCHOOL_ID/$PROG_ID/$COURSE_ID)" test -n "$SCHOOL_ID" -a -n "$PROG_ID" -a -n "$COURSE_ID"
   S2_UID=$(curl -fsS -H "Authorization: Bearer $S2_TOK" "http://127.0.0.1:$API_PORT/api/v1/users/email/s2@meetstudent.test" | jq -r '.id')
 

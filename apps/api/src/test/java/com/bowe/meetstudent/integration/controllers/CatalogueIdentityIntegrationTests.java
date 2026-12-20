@@ -4,6 +4,7 @@ import com.bowe.meetstudent.TestDataUtil;
 import com.bowe.meetstudent.support.ResetStateExtension;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -78,7 +79,7 @@ class CatalogueIdentityIntegrationTests {
         int course = createId("courses", "Existing course");
         String programBody = """
                 {"id":%d,"name":"New program","schoolId":%d,
-                 "courses":[{"id":%d,"name":"New course"}]}
+                 "courses":[{"id":%d,"name":"New course","durationHours":45,"semester":3}]}
                 """.formatted(program, school, course);
 
         JsonNode created;
@@ -99,6 +100,8 @@ class CatalogueIdentityIntegrationTests {
         assertNotEquals(program, programId);
         assertNotEquals(course, courseId);
         assertEquals(programId, created.at("/courses/0/programId").asInt());
+        assertEquals(45, created.at("/courses/0/durationHours").asInt());
+        assertEquals(3, created.at("/courses/0/semester").asInt());
         assertName("programs", programId, "New program");
         assertName("courses", courseId, "New course");
         assertName("programs", program, "Existing program");
@@ -112,6 +115,14 @@ class CatalogueIdentityIntegrationTests {
     }
 
     private JsonNode create(String resource, String json) throws Exception {
+        if (resource.equals("courses")) {
+            int school = createId("schools", "Course school");
+            int program = create("programs", """
+                    {"name":"Course program","schoolId":%d}
+                    """.formatted(school)).get("id").asInt();
+            json = ((ObjectNode) mapper.readTree(json))
+                    .put("programId", program).put("durationHours", 30).put("semester", 1).toString();
+        }
         var response = mockMvc.perform(post("/api/v1/" + resource)
                         .with(TestDataUtil.mockUser("ROLE_ADMIN"))
                         .contentType(APPLICATION_JSON).content(json))

@@ -25,6 +25,11 @@ public class Course extends BaseEntity {
     @Column(name = "description", length = 1000)
     private String description;
 
+    @Column(name = "duration_hours")
+    private Integer durationHours;
+
+    private Integer semester;
+
     @ManyToOne
     @JoinColumn(name = "program_id")
     private Program program;

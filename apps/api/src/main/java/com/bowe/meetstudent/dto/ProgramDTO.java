@@ -1,5 +1,6 @@
 package com.bowe.meetstudent.dto;
 
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.Max;
@@ -47,5 +48,6 @@ public class ProgramDTO extends BaseDTO {
     private String schoolCode;
     private Double averageRate;
 
+    @Valid
     private List<CourseDTO> courses;
 }

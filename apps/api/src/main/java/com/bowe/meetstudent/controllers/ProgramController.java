@@ -117,7 +117,7 @@ public class ProgramController {
     }
 
     @PostMapping
-    @Operation(summary = "Create a new program", description = "Adds a new educational program to the system, optionally linking it to a school.")
+    @Operation(summary = "Create a new program", description = "A school is required when the program includes courses.")
     @ApiResponse(responseCode = "201", description = "Program created successfully")
     @ApiResponse(responseCode = "400", description = "Invalid School ID or input data")
     @ApiResponse(responseCode = "409", description = "Program code already exists")
@@ -133,6 +133,9 @@ public class ProgramController {
                 }
                 program.setSchool(schoolOpt.get());
             } else {
+                if (program.getCourses() != null && !program.getCourses().isEmpty()) {
+                    throw new FieldValidationException("schoolId", "A program with courses must belong to a school");
+                }
                 program.setSchool(null);
             }
 

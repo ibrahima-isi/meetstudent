@@ -55,7 +55,8 @@ class ConflictAndClientErrorStatusIntegrationTests {
     }
 
     private int create(String path, String name, String code) throws Exception {
-        return idOf(send(post(path), ADMIN, "{\"name\":\"" + name + "\",\"code\":\"" + code + "\"}")
+        var body = objectMapper.createObjectNode().put("name", name).put("code", code);
+        return idOf(send(post(path), ADMIN, body.toString())
                 .andExpect(status().isCreated()));
     }
 
@@ -124,12 +125,20 @@ class ConflictAndClientErrorStatusIntegrationTests {
     @Test
     void duplicateCourseCodeAnswers409OnCreateAndUpdate() throws Exception {
         String taken = code();
-        create("/api/v1/courses", "Course " + taken, taken);
-
-        expectConflict(send(post("/api/v1/courses"), ADMIN, "{\"name\":\"Twin\",\"code\":\"" + taken + "\"}"));
+        int school = create("/api/v1/schools", "School " + taken, code());
+        int program = idOf(send(post("/api/v1/programs"), ADMIN, """
+                {"name":"Program %s","schoolId":%d}
+                """.formatted(taken, school)).andExpect(status().isCreated()));
+        String course = """
+                {"name":"Course %s","code":"%s","durationHours":30,"semester":1,"programId":%d}
+                """;
+        send(post("/api/v1/courses"), ADMIN, course.formatted(taken, taken, program))
+                .andExpect(status().isCreated());
+        expectConflict(send(post("/api/v1/courses"), ADMIN, course.formatted("Twin", taken, program)));
 
         String otherCode = code();
-        int other = create("/api/v1/courses", "Course " + otherCode, otherCode);
+        int other = idOf(send(post("/api/v1/courses"), ADMIN, course.formatted(otherCode, otherCode, program))
+                .andExpect(status().isCreated()));
         expectConflict(send(put("/api/v1/courses/" + other), ADMIN, "{\"code\":\"" + taken + "\"}"));
         expectConflict(send(patch("/api/v1/courses/" + other), ADMIN, "{\"code\":\"" + taken + "\"}"));
     }
