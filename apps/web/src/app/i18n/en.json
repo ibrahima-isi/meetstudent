@@ -609,6 +609,34 @@
     "loadMore": "Load more",
     "loadMoreError": "More accreditations could not be loaded."
   },
+  "recognitions": {
+    "title": "Official records",
+    "notice": "This catalogue includes historical decisions. Check each source for scope and current validity.",
+    "admissions": "Ask the institution whether it still offers the programme and whether admissions are open.",
+    "schoolSource": "School listing source",
+    "programSource": "Programme listing source",
+    "archivedCopy": "archived copy",
+    "kinds": {
+      "APPROVAL": "Definitive approval",
+      "PROVISIONAL_APPROVAL": "Provisional approval",
+      "EXTENSION": "Extension",
+      "AUTHORIZATION": "Authorisation",
+      "ACCREDITATION": "Accreditation",
+      "REFUSAL": "Accreditation refused",
+      "RECOGNITION": "Recognition of qualification"
+    },
+    "archive": "Archived source",
+    "more": "Show more records",
+    "source": "Source",
+    "scope": "Scope of the decision",
+    "issued": "Issued in {{ year }}",
+    "ends": "Expiry in {{ year }}",
+    "unknownEnd": "Expiry not specified",
+    "camesFilter": "Select Senegal in the CAMES register.",
+    "unknownYear": "Year of decision not specified",
+    "loading": "Loading official records…",
+    "loadError": "Could not load the official records."
+  },
   "schoolDetail": {
     "loginRequired": "Sign-in required",
     "loginRequiredText": "You need to be signed in to do this.",
@@ -616,9 +644,8 @@
     "cancel": "Cancel",
     "back": "Back",
     "about": "About",
-    "accreditations": "Accreditations",
     "expertise": "Areas of expertise",
-    "programmes": "Available programmes ({{ count }})",
+    "programmes": "Listed programmes ({{ count }})",
     "years": {
       "one": "{{ count }} year",
       "other": "{{ count }} years"

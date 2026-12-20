@@ -7,6 +7,7 @@ import com.bowe.meetstudent.entities.School;
 import com.bowe.meetstudent.exceptions.ResourceNotFoundException;
 import com.bowe.meetstudent.mappers.implementations.ProgramMapper;
 import com.bowe.meetstudent.services.MediaWriteGate;
+import com.bowe.meetstudent.services.RecognitionService;
 import com.bowe.meetstudent.services.ProgramService;
 import com.bowe.meetstudent.services.SchoolService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -53,6 +54,7 @@ public class ProgramController {
     private final ProgramAccreditationMapper programAccreditationMapper;
     private final ProgramRateService programRateService;
     private final MediaWriteGate mediaWriteGate;
+    private final RecognitionService recognitions;
 
     @PostMapping(path = "/{programId}/accreditations/{accreditationId}")
     @Operation(summary = "Link an accreditation to a program", description = "Associates a specific accreditation with a program, specifying start and end years.")
@@ -175,6 +177,7 @@ public class ProgramController {
         return programService.findById(id)
                 .map(program -> {
                     ProgramDTO dto = programMapper.toDTO(program);
+                    dto.setCatalogueSourceUrl(recognitions.programSource(id));
                     dto.setAverageRate(programRateService.getAverageNoteByProgramId(program.getId()));
                     return new ResponseEntity<>(dto, HttpStatus.OK);
                 })

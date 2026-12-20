@@ -51,6 +51,8 @@ export class SchoolService {
       ...school,
       // No `|| 0`: an unrated school stays unrated (undefined), never a false 0.
       rating: (school as any).averageRate ?? school.rating ?? undefined,
+      // The V38 tag survives edits. Only scoped, sourced decisions can attest to an authorisation.
+      tags: school.tags?.filter(tag => tag.name !== 'Habilitation MESRI documentée'),
       // No default for type or description: the service stays locale-free and
       // the template shows a fallback in the active language.
       accreditations: school.accreditations || [],
