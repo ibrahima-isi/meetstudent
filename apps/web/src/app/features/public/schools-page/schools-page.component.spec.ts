@@ -594,7 +594,24 @@ describe('SchoolsPageComponent server search', () => {
       Array.from(el().querySelectorAll('#catalogue-city option')).map((o) => o.textContent?.trim()),
     ).toEqual(['Toutes les villes', 'Dakar', 'Thiès']);
 
-    pick('#catalogue-status', 'PUBLIC');
+    const dakar = q('button[data-city="Dakar"]') as HTMLButtonElement;
+    dakar.click();
+    await settle();
+    const byCity = http.expectOne((request) => request.url.endsWith('/schools/search'));
+    expect(byCity.request.params.get('city')).toBe('Dakar');
+    byCity.flush(page([school(1, 'Sans statut')]));
+    await settle();
+    expect(dakar.getAttribute('aria-pressed')).toBe('true');
+    expect((q('#catalogue-city') as HTMLSelectElement).value).toBe('Dakar');
+
+    pick('#catalogue-city', '');
+    await settle();
+    http.expectOne((request) => request.url.endsWith('/schools')).flush(page([school(1, 'Sans statut')]));
+    await settle();
+    expect(dakar.getAttribute('aria-pressed')).toBe('false');
+
+    const publicChip = q('button[data-status="PUBLIC"]') as HTMLButtonElement;
+    publicChip.click();
     await settle();
     const statusOnly = http.expectOne((request) => request.url.endsWith('/schools/search'));
     expect(statusOnly.request.params.has('city')).toBeFalse();
@@ -602,6 +619,8 @@ describe('SchoolsPageComponent server search', () => {
     expect(statusOnly.request.params.get('status')).toBe('PUBLIC');
     statusOnly.flush(page([school(2, 'Université publique')], 0, true, 1));
     await settle();
+    expect(publicChip.getAttribute('aria-pressed')).toBe('true');
+    expect((q('#catalogue-status') as HTMLSelectElement).value).toBe('PUBLIC');
     expect(text()).toContain('Université publique');
 
     pick('#catalogue-status', '');

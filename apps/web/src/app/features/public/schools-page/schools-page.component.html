@@ -31,6 +31,29 @@
           />
         </div>
 
+        <div class="flex flex-wrap items-center gap-2" role="group" aria-labelledby="school-status-label">
+          <span id="school-status-label" class="text-sm font-medium text-muted-foreground">{{ t('schools.status') }}</span>
+          @for (status of quickStatuses; track status.value) {
+            <button type="button" appCatalogueFilterChip [attr.data-status]="status.value" [attr.aria-pressed]="selectedStatus() === status.value"
+              (filterActivated)="selectedStatus.set(selectedStatus() === status.value ? '' : status.value)">
+              {{ t(status.label) }}
+            </button>
+          }
+        </div>
+        @if (cities().length > 0) {
+          <div class="flex items-center gap-2" role="group" aria-labelledby="school-city-label">
+            <span id="school-city-label" class="shrink-0 text-sm font-medium text-muted-foreground">{{ t('schools.city') }}</span>
+            <div class="flex min-w-0 gap-2 overflow-x-auto p-1">
+              @for (city of cities(); track city) {
+                <button type="button" appCatalogueFilterChip [attr.data-city]="city" [attr.aria-pressed]="selectedCity() === city"
+                  (filterActivated)="selectedCity.set(selectedCity() === city ? '' : city)" class="whitespace-nowrap">
+                  {{ city }}
+                </button>
+              }
+            </div>
+          </div>
+        }
+
         <!-- Filter and Sort Controls -->
         <div class="flex items-center gap-3 flex-wrap">
           <button
