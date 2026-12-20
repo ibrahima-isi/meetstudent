@@ -1,5 +1,6 @@
 package com.bowe.meetstudent.services;
 
+import com.bowe.meetstudent.dto.ProgramLevelCount;
 import com.bowe.meetstudent.entities.Program;
 import com.bowe.meetstudent.exceptions.ConflictException;
 import com.bowe.meetstudent.repositories.ProgramRepository;
@@ -50,6 +51,14 @@ public class ProgramService {
     public Page<Program> findByName(String name, Pageable pageable) {
         String safeName = (name == null) ? "" : name;
         return this.programRepository.findByNameContainingIgnoreCase(safeName, pageable);
+    }
+
+    public Page<Program> searchByLevel(String level, String name, Pageable pageable) {
+        return programRepository.searchByLevel(level, name.strip(), pageable);
+    }
+
+    public List<ProgramLevelCount> countByLevel(String name) {
+        return programRepository.countByLevel(name.strip());
     }
 
     public boolean exists(int id) {

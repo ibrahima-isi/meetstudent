@@ -406,6 +406,43 @@ class ProgramControllerIntegrationTests {
     }
 
     @Test
+    void levelChipsCountAllMatchingProgramsAndFilterBeforePagination() throws Exception {
+        programService.save(Program.builder().name("Data Alpha").level("MASTER").build());
+        programService.save(Program.builder().name("Data Beta").level("MASTER").build());
+        programService.save(Program.builder().name("Data Gamma").level("LICENCE").build());
+        programService.save(Program.builder().name("Data Without Level").build());
+        programService.save(Program.builder().name("Law").level("MASTER").build());
+        programService.save(Program.builder().name("Data 100%").level("AUTRE").build());
+
+        mockMvc.perform(MockMvcRequestBuilders.get("/api/v1/programs/levels").param("name", " data "))
+                .andExpect(MockMvcResultMatchers.status().isOk())
+                .andExpect(MockMvcResultMatchers.jsonPath("$.length()").value(3))
+                .andExpect(MockMvcResultMatchers.jsonPath("$[1].level").value("LICENCE"))
+                .andExpect(MockMvcResultMatchers.jsonPath("$[1].count").value(1))
+                .andExpect(MockMvcResultMatchers.jsonPath("$[2].level").value("MASTER"))
+                .andExpect(MockMvcResultMatchers.jsonPath("$[2].count").value(2));
+
+        mockMvc.perform(MockMvcRequestBuilders.get("/api/v1/programs/search")
+                        .param("name", "data").param("level", "MASTER").param("page", "1").param("size", "1"))
+                .andExpect(MockMvcResultMatchers.status().isOk())
+                .andExpect(MockMvcResultMatchers.jsonPath("$.totalElements").value(2))
+                .andExpect(MockMvcResultMatchers.jsonPath("$.content[0].name").value("Data Beta"));
+
+        mockMvc.perform(MockMvcRequestBuilders.get("/api/v1/programs/search").param("level", "MASTER"))
+                .andExpect(MockMvcResultMatchers.status().isOk())
+                .andExpect(MockMvcResultMatchers.jsonPath("$.totalElements").value(3));
+
+        mockMvc.perform(MockMvcRequestBuilders.get("/api/v1/programs/levels").param("name", "%"))
+                .andExpect(MockMvcResultMatchers.status().isOk())
+                .andExpect(MockMvcResultMatchers.jsonPath("$.length()").value(1))
+                .andExpect(MockMvcResultMatchers.jsonPath("$[0].level").value("AUTRE"));
+        mockMvc.perform(MockMvcRequestBuilders.get("/api/v1/programs/search")
+                        .param("name", "%").param("level", "AUTRE"))
+                .andExpect(MockMvcResultMatchers.status().isOk())
+                .andExpect(MockMvcResultMatchers.jsonPath("$.totalElements").value(1));
+    }
+
+    @Test
     void nameSearchWithoutSortPagesByNameThenId() throws Exception {
         for (var entry : new String[][] {{"Srch Zulu", "SZ1"}, {"Srch Alpha", "SA1"}, {"Srch Alpha", "SA2"}, {"Srch Mike", "SM1"}}) {
             ProgramDTO dto = TestDataUtil.createProgramDto();

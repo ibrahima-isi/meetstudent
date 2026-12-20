@@ -30,6 +30,7 @@ import jakarta.validation.groups.Default;
 import java.util.Optional;
 
 import com.bowe.meetstudent.dto.ProgramAccreditationDTO;
+import com.bowe.meetstudent.dto.ProgramLevelCount;
 import com.bowe.meetstudent.entities.ProgramAccreditation;
 import com.bowe.meetstudent.mappers.implementations.ProgramAccreditationMapper;
 import com.bowe.meetstudent.services.ProgramAccreditationService;
@@ -159,11 +160,7 @@ public class ProgramController {
             programPage = programService.findAll(pageable);
         }
 
-        return programPage.map(program -> {
-            ProgramDTO dto = programMapper.toDTO(program);
-            dto.setAverageRate(programRateService.getAverageNoteByProgramId(program.getId()));
-            return dto;
-        });
+        return programPage.map(this::toRatedDto);
     }
 
     @GetMapping(path = "/{id}")
@@ -188,11 +185,31 @@ public class ProgramController {
             @Parameter(description = "Name to search for") @PathVariable String name,
             @ParameterObject @SortDefault(sort = {"name", "id"}) Pageable pageable) {
         SORTABLE.check(pageable);
-        return programService.findByName(name, pageable).map(program -> {
-            ProgramDTO dto = programMapper.toDTO(program);
-            dto.setAverageRate(programRateService.getAverageNoteByProgramId(program.getId()));
-            return dto;
-        });
+        return programService.findByName(name, pageable).map(this::toRatedDto);
+    }
+
+    @GetMapping(path = "/search")
+    @Operation(summary = "Filter programs by level and optional name", description = "Uses the same pagination and sorting as the program catalogue.")
+    @ApiResponse(responseCode = "200", description = "Filtered programs retrieved")
+    public Page<ProgramDTO> searchByLevel(
+            @RequestParam String level,
+            @RequestParam(defaultValue = "") String name,
+            @ParameterObject @SortDefault(sort = {"name", "id"}) Pageable pageable) {
+        SORTABLE.check(pageable);
+        return programService.searchByLevel(level, name, pageable).map(this::toRatedDto);
+    }
+
+    @GetMapping(path = "/levels")
+    @Operation(summary = "Count programs by level for an optional name fragment")
+    @ApiResponse(responseCode = "200", description = "Programme level counts retrieved")
+    public List<ProgramLevelCount> countByLevel(@RequestParam(defaultValue = "") String name) {
+        return programService.countByLevel(name);
+    }
+
+    private ProgramDTO toRatedDto(Program program) {
+        ProgramDTO dto = programMapper.toDTO(program);
+        dto.setAverageRate(programRateService.getAverageNoteByProgramId(program.getId()));
+        return dto;
     }
 
     @PutMapping(path = "/{id}")

@@ -1,5 +1,6 @@
 package com.bowe.meetstudent.repositories;
 
+import com.bowe.meetstudent.dto.ProgramLevelCount;
 import com.bowe.meetstudent.entities.Program;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -26,6 +27,21 @@ public interface ProgramRepository extends JpaRepository<Program, Integer> {
     void deleteWishlistLinks(@Param("programId") Integer programId);
 
     Page<Program> findByNameContainingIgnoreCase(String name, Pageable pageable);
+
+    @Query("""
+            SELECT p FROM Program p
+            WHERE p.level = :level AND locate(upper(:name), upper(p.name)) > 0
+            """)
+    Page<Program> searchByLevel(@Param("level") String level, @Param("name") String name, Pageable pageable);
+
+    @Query("""
+            SELECT new com.bowe.meetstudent.dto.ProgramLevelCount(p.level, count(p))
+            FROM Program p
+            WHERE p.level IS NOT NULL AND locate(upper(:name), upper(p.name)) > 0
+            GROUP BY p.level
+            ORDER BY p.level
+            """)
+    List<ProgramLevelCount> countByLevel(@Param("name") String name);
 
     @Query("SELECT p FROM Program p LEFT JOIN p.programRates r GROUP BY p.id ORDER BY AVG(r.note) DESC NULLS LAST")
     Page<Program> findAllByOrderByAverageRateDesc(Pageable pageable);
