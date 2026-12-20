@@ -93,3 +93,31 @@ test('Back-office search and programme fields have space for their icons', async
   await level.selectOption({ index: 1 });
   await expect(level).not.toHaveValue('');
 });
+
+test('Direct catalogue entry renders the search icon and all three chevrons in dark mode', async ({ page }) => {
+  await page.setViewportSize({ width: 1680, height: 1050 });
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.goto(web + '/fr/schools');
+  const search = page.getByRole('textbox', { name: 'Rechercher un établissement...' });
+  await expectSearchIcon(search);
+  // Wait for Angular to hydrate the server-rendered catalogue before interacting.
+  await expect(search).not.toHaveAttribute('jsaction', /.+/);
+  const filters = page.getByRole('button', { name: 'Filtres', exact: true });
+  await filters.click();
+  await expect(filters).toHaveAttribute('aria-expanded', 'true');
+  const selects = ['Trier les établissements', 'Ville', 'Statut de l’établissement'].map(name =>
+    page.getByRole('combobox', { name, exact: true }),
+  );
+  for (const select of selects) await expectSelectIcon(select);
+
+  // Computed CSS alone cannot detect a blocked or malformed SVG.
+  for (const field of [search, ...selects]) {
+    await field.evaluate(async element => {
+      const source = getComputedStyle(element).backgroundImage.match(/^url\("(.+)"\)$/);
+      if (!source) throw new Error('Expected a single field icon');
+      const icon = new Image();
+      icon.src = source[1];
+      await icon.decode();
+    });
+  }
+});
