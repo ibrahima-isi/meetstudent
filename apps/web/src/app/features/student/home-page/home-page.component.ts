@@ -170,12 +170,15 @@ export class HomePageComponent {
 
   /** Filter choices come from the schools actually loaded, not a bundled list. */
   cities = computed(() => [...this.knownCities()].sort((a, b) => a.localeCompare(b, this.locale.active())));
-  types = computed(() => this.distinct((school) => school.type));
-
-  private distinct(pick: (school: School) => string | undefined): string[] {
-    const values = this.schools().map(pick).filter((v): v is string => !!v);
-    return [...new Set(values)].sort((a, b) => a.localeCompare(b, this.locale.active()));
-  }
+  types = computed(() => {
+    const types = new Set<string>();
+    const selected = this.selectedType();
+    if (selected) types.add(selected);
+    for (const school of this.schools()) {
+      if (school.type) types.add(school.type);
+    }
+    return [...types].sort((a, b) => a.localeCompare(b, this.locale.active()));
+  });
 
   activeFiltersCount = computed(() => {
     let count = 0;
