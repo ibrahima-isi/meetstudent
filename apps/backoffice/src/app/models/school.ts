@@ -32,7 +32,7 @@ export interface School {
   programs?: Pick<Program, 'id' | 'name' | 'code'>[] | null;
 }
 
-/** Body of POST / PUT `/schools`. Media ids are omitted to keep the current image. */
+/** Body of POST / PUT `/schools`. Omit the media id and removal flag to keep the current image. */
 export interface SchoolInput {
   code?: string;
   name: string;
@@ -42,4 +42,8 @@ export interface SchoolInput {
   tags: Tag[];
   logoMediaId?: number;
   coverMediaId?: number;
+  removeLogo?: boolean;
+  removeCover?: boolean;
+  expectedLogoMediaId?: number;
+  expectedCoverMediaId?: number;
 }

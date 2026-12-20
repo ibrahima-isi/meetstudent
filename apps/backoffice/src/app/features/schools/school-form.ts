@@ -1,3 +1,4 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, computed, inject, input, output, signal, WritableSignal } from '@angular/core';
 import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { Observable, catchError, forkJoin, map, of, switchMap, tap, throwError } from 'rxjs';
@@ -15,11 +16,12 @@ interface ImageSlot {
   file: File | null;
   previewUrl: string | null;
   error: string;
+  removalId: number | null;
   /** Set once the file was uploaded, so a retry after a failed save does not upload it again. */
   uploadedId: number | null;
 }
 
-const emptySlot = (): ImageSlot => ({ file: null, previewUrl: null, error: '', uploadedId: null });
+const emptySlot = (): ImageSlot => ({ file: null, previewUrl: null, error: '', removalId: null, uploadedId: null });
 
 const CATEGORY: Record<SlotName, SchoolMediaCategory> = { logo: 'SCHOOL_LOGO', cover: 'SCHOOL_COVER' };
 
@@ -128,13 +130,25 @@ type ControlName = Field['name'] | 'description';
               />
             }
             <input
+              #fileInput
               [id]="slot + '-file'"
+              [disabled]="saving()"
               type="file"
               accept="image/jpeg,image/png,image/webp"
               (change)="onFile(slot, $event)"
               class="block w-full text-sm text-muted-foreground file:mr-3 file:rounded-md file:border file:border-border-strong file:bg-card file:px-3 file:py-1.5 file:text-sm file:font-medium hover:file:bg-accent"
             />
             <p class="text-xs text-muted-foreground">JPEG, PNG ou WebP, 10 Mo maximum.</p>
+            @if (canRemove(slot)) {
+              <button
+                type="button"
+                [disabled]="saving()"
+                (click)="removeImage(slot, fileInput)"
+                class="btn btn-secondary h-8 px-3 text-xs"
+              >
+                {{ slot === 'logo' ? 'Retirer le logo' : 'Retirer la couverture' }}
+              </button>
+            }
             @if (slots[slot]().error; as message) {
               <p class="text-xs text-destructive" [attr.data-error]="slot">{{ message }}</p>
             }
@@ -211,11 +225,6 @@ export class SchoolForm implements OnInit, OnDestroy {
     return known;
   });
 
-  private readonly previews: Record<SlotName, () => string | null> = {
-    logo: computed(() => this.slots.logo().previewUrl ?? this.media.publicUrl(this.school()?.logo)),
-    cover: computed(() => this.slots.cover().previewUrl ?? this.media.publicUrl(this.school()?.cover)),
-  };
-
   ngOnInit() {
     const school = this.school();
     if (school) {
@@ -246,7 +255,26 @@ export class SchoolForm implements OnInit, OnDestroy {
   }
 
   preview(slot: SlotName): string | null {
-    return this.previews[slot]();
+    const { previewUrl, removalId } = this.slots[slot]();
+    return previewUrl ?? (removalId !== null ? null : this.media.publicUrl(this.school()?.[slot]));
+  }
+
+  canRemove(slot: SlotName): boolean {
+    const { file, removalId } = this.slots[slot]();
+    return file !== null || (removalId === null && this.savedImageId(slot) !== null);
+  }
+
+  removeImage(slot: SlotName, input: HTMLInputElement) {
+    this.revoke(this.slots[slot]().previewUrl);
+    this.slots[slot].set({ ...emptySlot(), removalId: this.savedImageId(slot) });
+    input.value = '';
+    input.focus();
+  }
+
+  private savedImageId(slot: SlotName): number | null {
+    const school = this.school();
+    const id = slot === 'logo' ? school?.logoMediaId : school?.coverMediaId;
+    return school?.[slot]?.id ?? id ?? null;
   }
 
   isSelected(tag: Tag): boolean {
@@ -262,9 +290,10 @@ export class SchoolForm implements OnInit, OnDestroy {
   onFile(slot: SlotName, event: Event) {
     const input = event.target as HTMLInputElement;
     const file = input.files?.[0] ?? null;
-    this.revoke(this.slots[slot]().previewUrl);
+    const { previewUrl, removalId } = this.slots[slot]();
+    this.revoke(previewUrl);
     if (!file) {
-      this.slots[slot].set(emptySlot());
+      this.slots[slot].set({ ...emptySlot(), removalId });
       return;
     }
     const error = validateImage(file);
@@ -273,7 +302,7 @@ export class SchoolForm implements OnInit, OnDestroy {
       this.slots[slot].set({ ...emptySlot(), error });
       return;
     }
-    this.slots[slot].set({ file, previewUrl: URL.createObjectURL(file), error: '', uploadedId: null });
+    this.slots[slot].set({ ...emptySlot(), file, previewUrl: URL.createObjectURL(file) });
   }
 
   errorOf(name: ControlName): string {
@@ -312,7 +341,7 @@ export class SchoolForm implements OnInit, OnDestroy {
       });
   }
 
-  /** Uploads the slot's pending file (once) and yields the media id to attach, or null to keep the current one. */
+  /** Uploads the slot's pending file once and yields the media id to attach, if any. */
   private attach(name: SlotName): Observable<number | null> {
     const slot = this.slots[name];
     const { file, uploadedId } = slot();
@@ -328,6 +357,8 @@ export class SchoolForm implements OnInit, OnDestroy {
     const v = this.form.getRawValue();
     const code = v.code.trim();
     const selected = this.selectedTagIds();
+    const expectedLogoMediaId = this.slots.logo().removalId;
+    const expectedCoverMediaId = this.slots.cover().removalId;
     const input: SchoolInput = {
       ...(code ? { code } : {}),
       name: v.name.trim(),
@@ -339,6 +370,8 @@ export class SchoolForm implements OnInit, OnDestroy {
         .map((t) => ({ id: t.id, name: t.name })),
       ...(logoId !== null ? { logoMediaId: logoId } : {}),
       ...(coverId !== null ? { coverMediaId: coverId } : {}),
+      ...(expectedLogoMediaId !== null ? { removeLogo: true, expectedLogoMediaId } : {}),
+      ...(expectedCoverMediaId !== null ? { removeCover: true, expectedCoverMediaId } : {}),
     };
     const school = this.school();
     return school ? this.schools.update(school.id, input) : this.schools.create(input);
@@ -347,6 +380,11 @@ export class SchoolForm implements OnInit, OnDestroy {
   private showError(err: unknown) {
     if (err instanceof UploadFailed) {
       this.error.set(messageFrom(err.cause, "L'envoi de l'image a échoué."));
+      return;
+    }
+    if (err instanceof HttpErrorResponse && err.status === 409 &&
+        (this.slots.logo().removalId !== null || this.slots.cover().removalId !== null)) {
+      this.error.set("Conflit lors de l’enregistrement. Vérifiez le code de l’école ou rechargez la fiche pour vérifier les images.");
       return;
     }
     const fields = fieldErrorsFrom(err);

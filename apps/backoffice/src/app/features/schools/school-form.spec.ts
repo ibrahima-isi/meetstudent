@@ -99,6 +99,73 @@ describe('SchoolForm', () => {
     );
   });
 
+  for (const [slot, other, label, flag, otherFlag] of [
+    ['logo', 'cover', 'Retirer le logo', 'removeLogo', 'removeCover'],
+    ['cover', 'logo', 'Retirer la couverture', 'removeCover', 'removeLogo'],
+  ]) {
+    it(`clears the ${slot} preview and sends only that removal on save`, () => {
+      const school = {
+        ...existing,
+        coverMediaId: 4,
+        cover: { id: 4, publicUrl: '/uploads/public/cover.png' },
+      };
+      setup(school);
+
+      const remove = Array.from(el().querySelectorAll('button')).find((button) => button.textContent?.trim() === label);
+      expect(remove).toBeDefined();
+      remove!.click();
+      fixture.detectChanges();
+
+      expect(q(`img[data-preview="${slot}"]`)).toBeNull();
+      expect(q(`img[data-preview="${other}"]`)).not.toBeNull();
+      backend.expectNone(`${api}/schools/7`);
+
+      submit();
+      backend.expectNone(`${api}/media`);
+      const request = backend.expectOne(`${api}/schools/7`);
+      expect(request.request.body[flag]).toBeTrue();
+      expect(request.request.body[otherFlag]).toBeUndefined();
+      expect(request.request.body.expectedLogoMediaId).toBe(slot === 'logo' ? 3 : undefined);
+      expect(request.request.body.expectedCoverMediaId).toBe(slot === 'cover' ? 4 : undefined);
+      request.flush({ ...school, [slot]: null });
+    });
+  }
+
+  it('keeps the original removal target and prompts a reload on conflict', () => {
+    setup(existing);
+    Array.from(el().querySelectorAll('button'))
+      .find((button) => button.textContent?.trim() === 'Retirer le logo')!.click();
+    fixture.componentRef.setInput('school', {
+      ...existing, logoMediaId: 8, logo: { id: 8, publicUrl: '/uploads/public/new.png' },
+    });
+    fixture.detectChanges();
+
+    submit();
+    const request = backend.expectOne(`${api}/schools/7`);
+    expect(request.request.body.expectedLogoMediaId).toBe(3);
+    request.flush({}, { status: 409, statusText: 'Conflict' });
+    fixture.detectChanges();
+    expect(saved).toEqual([]);
+    expect(el().textContent).toContain('rechargez la fiche');
+  });
+
+  it('keeps the saved logo when a new selection after removal is invalid', () => {
+    setup(existing);
+    const remove = Array.from(el().querySelectorAll('button'))
+      .find((button) => button.textContent?.trim() === 'Retirer le logo');
+    remove!.click();
+    pick('#logo-file', new File(['x'], 'doc.pdf', { type: 'application/pdf' }));
+
+    expect(errorOf('logo')).toContain('JPEG, PNG ou WebP');
+    expect(q('img[data-preview="logo"]')).not.toBeNull();
+    submit();
+
+    backend.expectNone(`${api}/media`);
+    const request = backend.expectOne(`${api}/schools/7`);
+    expect(request.request.body.removeLogo).toBeUndefined();
+    request.flush(existing);
+  });
+
   it('requires a name and sends nothing while invalid', () => {
     setup();
     submit();
