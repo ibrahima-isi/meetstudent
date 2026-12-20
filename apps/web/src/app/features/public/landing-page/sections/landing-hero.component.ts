@@ -55,7 +55,9 @@ function wellFormed(value: string): string {
 
           <form class="mt-8 flex max-w-xl items-center gap-2 rounded-full border border-border-strong bg-glass p-1.5 backdrop-blur" role="search" (submit)="onSubmit($event)">
             <label for="hero-search" class="sr-only">{{ t('lp.hero.searchLabel') }}</label>
-            <lucide-icon [img]="Search" class="ml-3 h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" />
+            <span class="ms-3 h-5 w-5 shrink-0 text-foreground/75" aria-hidden="true">
+              <lucide-icon [img]="Search" class="block h-5 w-5" />
+            </span>
             <input
               id="hero-search"
               type="search"

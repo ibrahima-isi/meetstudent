@@ -73,7 +73,7 @@ import { RevealDirective } from '@shared/directives/reveal.directive';
                 <option value="courses">{{ t('lp.steps.search.courses') }}</option>
               </select>
               <label for="discovery-query" class="text-sm font-medium text-foreground">{{ t('lp.steps.search.queryLabel') }}</label>
-              <input #searchField id="discovery-query" type="search" class="field-input w-full min-w-0"
+              <input #searchField id="discovery-query" type="search" class="field-input field-search w-full min-w-0"
                 [formControl]="query" (input)="updateSearchError(searchField.value)"
                 [attr.aria-invalid]="searchError() ? 'true' : null"
                 [attr.aria-describedby]="searchError() ? 'discovery-query-error' : null" />
