@@ -3,6 +3,7 @@ package com.bowe.meetstudent.services;
 import com.bowe.meetstudent.entities.Media;
 import com.bowe.meetstudent.entities.Program;
 import com.bowe.meetstudent.entities.School;
+import com.bowe.meetstudent.exceptions.ConflictException;
 import com.bowe.meetstudent.exceptions.FieldValidationException;
 import com.bowe.meetstudent.repositories.MediaRepository;
 import com.bowe.meetstudent.repositories.ProgramRepository;
@@ -22,6 +23,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 
 @Service
@@ -205,19 +207,38 @@ public class SchoolService {
     }
 
     @Transactional
-    public School patch(Integer id, School updates) {
-        return schoolRepository.findById(id).map(existing -> {
+    public School patch(Integer id, School updates, Integer logoIdToRemove, Integer coverIdToRemove) {
+        return schoolRepository.findByIdForUpdate(id).map(existing -> {
+            boolean removeLogo = logoIdToRemove != null;
+            boolean removeCover = coverIdToRemove != null;
+            if (removeLogo && updates.getLogoMediaId() != null) {
+                throw new FieldValidationException("logoMediaId", "A logo cannot be removed and replaced in the same request");
+            }
+            if (removeCover && updates.getCoverMediaId() != null) {
+                throw new FieldValidationException("coverMediaId", "A cover cannot be removed and replaced in the same request");
+            }
+            // Compare both previews under the school lock before scheduling any deletion.
+            if ((removeLogo && !logoIdToRemove.equals(existing.getLogoMediaId()))
+                    || (removeCover && !coverIdToRemove.equals(existing.getCoverMediaId()))) {
+                throw new ConflictException("School image changed. Reload the school before removing it.");
+            }
             requireExistingTags(updates);
             imageValidator.requireSchoolLogo(updates.getLogoMediaId(), existing.getLogoMediaId());
             imageValidator.requireSchoolCover(updates.getCoverMediaId(), existing.getCoverMediaId());
-            // Check for media changes before updating
-            if (updates.getLogoMediaId() != null
-                    && !updates.getLogoMediaId().equals(existing.getLogoMediaId())) {
-                mediaService.deleteById(existing.getLogoMediaId());
+
+            if (removeLogo || updates.getLogoMediaId() != null) {
+                var logoId = removeLogo ? null : updates.getLogoMediaId();
+                if (!Objects.equals(logoId, existing.getLogoMediaId())) {
+                    mediaService.deleteById(existing.getLogoMediaId());
+                    existing.setLogoMediaId(logoId);
+                }
             }
-            if (updates.getCoverMediaId() != null
-                    && !updates.getCoverMediaId().equals(existing.getCoverMediaId())) {
-                mediaService.deleteById(existing.getCoverMediaId());
+            if (removeCover || updates.getCoverMediaId() != null) {
+                var coverId = removeCover ? null : updates.getCoverMediaId();
+                if (!Objects.equals(coverId, existing.getCoverMediaId())) {
+                    mediaService.deleteById(existing.getCoverMediaId());
+                    existing.setCoverMediaId(coverId);
+                }
             }
 
             // Map remaining fields
@@ -227,8 +248,6 @@ public class SchoolService {
             // Absent keeps the text; an empty string clears it.
             if (updates.getDescription() != null) existing.setDescription(normalizeDescription(updates.getDescription()));
             if (updates.getAddress() != null) existing.setAddress(updates.getAddress());
-            if (updates.getLogoMediaId() != null) existing.setLogoMediaId(updates.getLogoMediaId());
-            if (updates.getCoverMediaId() != null) existing.setCoverMediaId(updates.getCoverMediaId());
             if (updates.getTags() != null) existing.setTags(updates.getTags());
             
             return schoolRepository.save(existing);

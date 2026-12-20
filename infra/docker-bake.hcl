@@ -12,8 +12,8 @@ variable "REGISTRY" {
 }
 
 # The commit the images are built from. GitHub Actions sets it in the
-# environment, and bake reads variables from the environment. The rollback
-# (IMAGE_TAG=sha-<commit> in Coolify) needs the full 40-character SHA.
+# environment, and bake reads variables from the environment. Coolify selects this tag
+# with the full SOURCE_COMMIT of the checkout.
 variable "GITHUB_SHA" {
   default = ""
   validation {
@@ -41,6 +41,5 @@ target "images" {
   platforms = ["linux/amd64"]
   tags = [
     "${REGISTRY}/${image.name}:sha-${GITHUB_SHA}",
-    "${REGISTRY}/${image.name}:latest",
   ]
 }

@@ -25,7 +25,8 @@ set -uo pipefail
 
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 STACK_FILE=${STACK_FILE:-$ROOT/compose.coolify.yml}
-export IMAGE_TAG=${IMAGE_TAG:-latest}
+export SOURCE_COMMIT=${SOURCE_COMMIT:-$(git -C "$ROOT" rev-parse HEAD)}
+IMAGE_TAG=sha-$SOURCE_COMMIT
 REGISTRY=ghcr.io/ibrahima-isi
 
 # Dummy values: the stack refuses to render without the required ones.

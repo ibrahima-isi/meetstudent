@@ -1,6 +1,7 @@
 package com.bowe.meetstudent.controllers;
 
 import com.bowe.meetstudent.dto.SchoolDTO;
+import com.bowe.meetstudent.dto.SchoolUpdateDTO;
 import com.bowe.meetstudent.entities.School;
 import com.bowe.meetstudent.exceptions.ResourceNotFoundException;
 import com.bowe.meetstudent.mappers.implementations.SchoolMapper;
@@ -160,11 +161,11 @@ public class SchoolController {
     @ApiResponse(responseCode = "200", description = "School updated successfully")
     @ApiResponse(responseCode = "404", description = "School not found")
     public ResponseEntity<SchoolDTO> update(
-        @RequestBody @Validated SchoolDTO newSchoolDTO,
+        @RequestBody @Validated SchoolUpdateDTO newSchoolDTO,
         @Parameter(description = "ID of the school to update") @PathVariable int id) {
         try (var ignored = mediaWriteGate.enterWrite()) {
             School updates = schoolMapper.toEntity(newSchoolDTO);
-            School saved = schoolService.patch(id, updates);
+            School saved = schoolService.patch(id, updates, newSchoolDTO.logoIdToRemove(), newSchoolDTO.coverIdToRemove());
             SchoolDTO dto = schoolMapper.toDTO(saved);
             dto.setAverageRate(schoolRateService.getAverageNoteBySchoolId(saved.getId()));
             return ResponseEntity.ok(dto);
@@ -176,11 +177,11 @@ public class SchoolController {
     @ApiResponse(responseCode = "200", description = "School patched successfully")
     @ApiResponse(responseCode = "404", description = "School not found")
     public ResponseEntity<SchoolDTO> patch(
-        @RequestBody @Validated SchoolDTO schoolDTO,
+        @RequestBody @Validated SchoolUpdateDTO schoolDTO,
         @Parameter(description = "ID of the school to patch") @PathVariable int id) {
         try (var ignored = mediaWriteGate.enterWrite()) {
             School updates = schoolMapper.toEntity(schoolDTO);
-            School saved = schoolService.patch(id, updates);
+            School saved = schoolService.patch(id, updates, schoolDTO.logoIdToRemove(), schoolDTO.coverIdToRemove());
             SchoolDTO dto = schoolMapper.toDTO(saved);
             dto.setAverageRate(schoolRateService.getAverageNoteBySchoolId(saved.getId()));
             return ResponseEntity.ok(dto);

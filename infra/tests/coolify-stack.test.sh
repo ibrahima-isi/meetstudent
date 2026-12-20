@@ -7,13 +7,14 @@
 #                                              # Coolify's Traefik, observed as an HTTP client.
 #
 # `live` never builds: it needs the three images present locally under their GHCR
-# names (ghcr.io/ibrahima-isi/meetstudent-{api,web,backoffice}:$IMAGE_TAG) and starts
+# names (ghcr.io/ibrahima-isi/meetstudent-{api,web,backoffice}:sha-$SOURCE_COMMIT) and starts
 # with --pull never. It always tears its stack, network and proxy down (down -v).
 # Needs: docker (compose v2), jq, curl.
 set -euo pipefail
 
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 STACK_FILE=${STACK_FILE:-$ROOT/compose.coolify.yml}
+export SOURCE_COMMIT=${SOURCE_COMMIT:-$(git -C "$ROOT" rev-parse HEAD)}
 
 # Dummy values: the stack refuses to render without the required ones.
 export DOMAIN=${DOMAIN:-site.meetstudent.test}
@@ -52,14 +53,19 @@ static_tests() {
     q '[.services[] | select(.ports != null and (.ports | length) > 0)] | length == 0'
   check "the stack brings no proxy of its own" \
     q '[.services[] | select(.image // "" | test("traefik"))] | length == 0'
-  for app in api web backoffice; do
-    check "$app runs the CI image ghcr.io/ibrahima-isi/meetstudent-$app:latest, always pulled" \
-      q ".services.$app.image == \"ghcr.io/ibrahima-isi/meetstudent-$app:latest\" and .services.$app.pull_policy == \"always\""
+  for app in api web backoffice backup; do
+    check "$app always pulls the image for the checkout" \
+      q ".services.$app.image == \"ghcr.io/ibrahima-isi/meetstudent-$app:sha-$SOURCE_COMMIT\" and .services.$app.pull_policy == \"always\""
   done
   local sha=0123456789abcdef0123456789abcdef01234567
-  check "IMAGE_TAG=sha-<commit> pins the four images, backup included (rollback)" \
+  check "a different checkout selects all four matching images even with a stale IMAGE_TAG" \
     jq -e --arg t "sha-$sha" '[.services.api.image, .services.web.image, .services.backoffice.image, .services.backup.image]
-      | all(. != null and endswith(":" + $t))' <<<"$(IMAGE_TAG=sha-$sha rendered)"
+      | all(. != null and endswith(":" + $t))' <<<"$(SOURCE_COMMIT=$sha IMAGE_TAG=latest rendered)"
+  if SOURCE_COMMIT='' IMAGE_TAG=latest rendered >/dev/null 2>&1; then
+    fail "the stack accepted a missing commit"
+  else
+    pass "the stack refuses to start without a commit"
+  fi
   check "the entry network is Coolify's external proxy network (coolify by default), plus the api's own (meetstudent-api-edge)" \
     q '[.networks[] | select(.external == true)] | map(.name) | sort == ["coolify", "meetstudent-api-edge"]'
   check "PROXY_NETWORK renames the entry network" \
@@ -320,8 +326,8 @@ live_tests() {
   export PROXY_NETWORK=$TEST_PROXY_NETWORK
   export API_EDGE_NETWORK=$TEST_API_NETWORK
   for app in api web backoffice; do
-    docker image inspect "ghcr.io/ibrahima-isi/meetstudent-$app:${IMAGE_TAG:-latest}" >/dev/null 2>&1 || {
-      echo "missing local image ghcr.io/ibrahima-isi/meetstudent-$app:${IMAGE_TAG:-latest} (live never pulls nor builds)" >&2
+    docker image inspect "ghcr.io/ibrahima-isi/meetstudent-$app:sha-$SOURCE_COMMIT" >/dev/null 2>&1 || {
+      echo "missing local image ghcr.io/ibrahima-isi/meetstudent-$app:sha-$SOURCE_COMMIT (live never pulls nor builds)" >&2
       exit 2
     }
   done
