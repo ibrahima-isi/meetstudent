@@ -5,6 +5,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { Router, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { routes } from './app.routes';
+import { ThemeService } from '@services/theme.service';
 import { TokenService } from '@services/token.service';
 
 describe('routes', () => {
@@ -56,6 +57,41 @@ describe('routes', () => {
     for (const [url, title] of Object.entries(expected)) {
       await harness.navigateByUrl(url);
       expect((harness.routeNativeElement as HTMLElement).querySelector('h1')?.textContent).toContain(title);
+    }
+  });
+
+  it('shows the programme search icon with room for text in both course form themes', async () => {
+    signInAdmin();
+    const harness = await RouterTestingHarness.create('/courses');
+    const el = harness.routeNativeElement as HTMLElement;
+    TestBed.inject(HttpTestingController).expectOne(r => r.url.endsWith('/schools')).flush({
+      content: [{ id: 1, name: 'École A', programs: [{ id: 11, name: 'Gestion' }] }],
+      number: 0, totalPages: 1,
+    });
+    harness.detectChanges();
+    const school = el.querySelector<HTMLSelectElement>('#schoolId')!;
+    school.selectedIndex = 1;
+    school.dispatchEvent(new Event('change'));
+    harness.detectChanges();
+
+    const search = el.querySelector<HTMLInputElement>('input[type=search]')!;
+    const themes = TestBed.inject(ThemeService);
+    const original = themes.choice();
+    try {
+      for (const theme of ['light', 'dark'] as const) {
+        themes.set(theme);
+        const style = getComputedStyle(search);
+        const source = style.backgroundImage.match(/^url\("(.+)"\)$/)?.[1];
+        expect(source).withContext(theme).toBeDefined();
+        expect(parseFloat(style.paddingInlineStart)).withContext(theme).toBeGreaterThanOrEqual(44);
+        if (source) {
+          const icon = new Image();
+          icon.src = source;
+          await icon.decode();
+        }
+      }
+    } finally {
+      themes.set(original);
     }
   });
 
