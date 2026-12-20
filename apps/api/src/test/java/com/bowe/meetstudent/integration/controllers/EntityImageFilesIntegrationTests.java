@@ -148,6 +148,73 @@ class EntityImageFilesIntegrationTests {
         assertTrue(fileExists(newPhoto));
     }
 
+    @Test
+    void clearSchoolLogoAndCoverIndependently() throws Exception {
+        Media logo = image(MediaCategory.SCHOOL_LOGO);
+        Media cover = image(MediaCategory.SCHOOL_COVER);
+        School target = schoolRepository.save(School.builder().name("School").code("AAA")
+                .logoMediaId(logo.getId()).coverMediaId(cover.getId()).build());
+        String url = "/api/v1/schools/" + target.getId();
+
+        putSchool(target.getId(), """
+                {"removeLogo":true,"coverMediaId":null}
+                """, 200);
+
+        mockMvc.perform(MockMvcRequestBuilders.get(url))
+                .andExpect(MockMvcResultMatchers.status().isOk())
+                .andExpect(MockMvcResultMatchers.jsonPath("$.logo").doesNotExist())
+                .andExpect(MockMvcResultMatchers.jsonPath("$.logoMediaId").doesNotExist())
+                .andExpect(MockMvcResultMatchers.jsonPath("$.cover.id").value(cover.getId()));
+        assertFalse(rowExists(logo));
+        assertFalse(fileExists(logo));
+        assertTrue(fileExists(cover));
+
+        mockMvc.perform(MockMvcRequestBuilders.patch(url)
+                        .contentType(MediaType.APPLICATION_JSON).content("""
+                                {"removeCover":true}
+                                """)
+                        .with(TestDataUtil.mockUser("ROLE_ADMIN")))
+                .andExpect(MockMvcResultMatchers.status().isOk())
+                .andExpect(MockMvcResultMatchers.jsonPath("$.cover").doesNotExist())
+                .andExpect(MockMvcResultMatchers.jsonPath("$.coverMediaId").doesNotExist());
+        assertFalse(rowExists(cover));
+        assertFalse(fileExists(cover));
+
+        putSchool(target.getId(), """
+                {"removeLogo":true,"removeCover":true}
+                """, 200);
+    }
+
+    @Test
+    void schoolRemovalRollsBackWhenTheSchoolUpdateFails() throws Exception {
+        Media logo = image(MediaCategory.SCHOOL_LOGO);
+        School target = school("AAA", logo);
+        school("BBB", null);
+
+        putSchool(target.getId(), """
+                {"code":"BBB","removeLogo":true}
+                """, 409);
+
+        assertTrue(rowExists(logo));
+        assertTrue(fileExists(logo));
+        assertEquals(logo.getId(), schoolRepository.findById(target.getId()).orElseThrow().getLogoMediaId());
+    }
+
+    @Test
+    void schoolUpdateRejectsRemovalAndReplacementOfTheSameImage() throws Exception {
+        Media logo = image(MediaCategory.SCHOOL_LOGO);
+        Media replacement = image(MediaCategory.SCHOOL_LOGO);
+        School target = school("AAA", logo);
+
+        putSchool(target.getId(), """
+                {"removeLogo":true,"logoMediaId":%d}
+                """.formatted(replacement.getId()), 400);
+
+        assertTrue(fileExists(logo));
+        assertTrue(fileExists(replacement));
+        assertEquals(logo.getId(), schoolRepository.findById(target.getId()).orElseThrow().getLogoMediaId());
+    }
+
     // --- deletion ---
 
     @Test

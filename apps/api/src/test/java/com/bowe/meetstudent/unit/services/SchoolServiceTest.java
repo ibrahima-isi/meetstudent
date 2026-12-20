@@ -93,10 +93,10 @@ class SchoolServiceTest {
     void testPatchReplacesLogoMediaAndDeletesOld() {
         School updates = School.builder().name("Updated School").logoMediaId(20).build();
 
-        Mockito.when(schoolRepository.findById(1)).thenReturn(Optional.of(school));
+        Mockito.when(schoolRepository.findByIdForUpdate(1)).thenReturn(Optional.of(school));
         Mockito.when(schoolRepository.save(any(School.class))).thenReturn(school);
 
-        schoolService.patch(1, updates);
+        schoolService.patch(1, updates, false, false);
 
         assertEquals("Updated School", school.getName());
         assertEquals(20, school.getLogoMediaId());
@@ -107,11 +107,11 @@ class SchoolServiceTest {
     @Test
     void testPatchWithARefusedLogoKeepsEverythingAndDeletesNothing() {
         School updates = School.builder().logoMediaId(20).build();
-        Mockito.when(schoolRepository.findById(1)).thenReturn(Optional.of(school));
+        Mockito.when(schoolRepository.findByIdForUpdate(1)).thenReturn(Optional.of(school));
         Mockito.doThrow(new com.bowe.meetstudent.exceptions.FieldValidationException("logoMediaId", "no"))
                 .when(imageValidator).requireSchoolLogo(20, 10);
 
-        assertThrows(com.bowe.meetstudent.exceptions.FieldValidationException.class, () -> schoolService.patch(1, updates));
+        assertThrows(com.bowe.meetstudent.exceptions.FieldValidationException.class, () -> schoolService.patch(1, updates, false, false));
 
         assertEquals(10, school.getLogoMediaId());
         Mockito.verify(mediaService, Mockito.never()).deleteById(any());
@@ -134,10 +134,10 @@ class SchoolServiceTest {
     void testPatchWithSameLogoMediaIdDoesNotDelete() {
         School updates = School.builder().logoMediaId(10).build();
 
-        Mockito.when(schoolRepository.findById(1)).thenReturn(Optional.of(school));
+        Mockito.when(schoolRepository.findByIdForUpdate(1)).thenReturn(Optional.of(school));
         Mockito.when(schoolRepository.save(any(School.class))).thenReturn(school);
 
-        schoolService.patch(1, updates);
+        schoolService.patch(1, updates, false, false);
 
         Mockito.verify(mediaService, Mockito.never()).deleteById(any());
     }

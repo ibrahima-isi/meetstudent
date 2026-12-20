@@ -22,6 +22,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 
 @Service
@@ -205,19 +206,31 @@ public class SchoolService {
     }
 
     @Transactional
-    public School patch(Integer id, School updates) {
-        return schoolRepository.findById(id).map(existing -> {
+    public School patch(Integer id, School updates, boolean removeLogo, boolean removeCover) {
+        return schoolRepository.findByIdForUpdate(id).map(existing -> {
+            if (removeLogo && updates.getLogoMediaId() != null) {
+                throw new FieldValidationException("logoMediaId", "A logo cannot be removed and replaced in the same request");
+            }
+            if (removeCover && updates.getCoverMediaId() != null) {
+                throw new FieldValidationException("coverMediaId", "A cover cannot be removed and replaced in the same request");
+            }
             requireExistingTags(updates);
             imageValidator.requireSchoolLogo(updates.getLogoMediaId(), existing.getLogoMediaId());
             imageValidator.requireSchoolCover(updates.getCoverMediaId(), existing.getCoverMediaId());
-            // Check for media changes before updating
-            if (updates.getLogoMediaId() != null
-                    && !updates.getLogoMediaId().equals(existing.getLogoMediaId())) {
-                mediaService.deleteById(existing.getLogoMediaId());
+
+            if (removeLogo || updates.getLogoMediaId() != null) {
+                var logoId = removeLogo ? null : updates.getLogoMediaId();
+                if (!Objects.equals(logoId, existing.getLogoMediaId())) {
+                    mediaService.deleteById(existing.getLogoMediaId());
+                    existing.setLogoMediaId(logoId);
+                }
             }
-            if (updates.getCoverMediaId() != null
-                    && !updates.getCoverMediaId().equals(existing.getCoverMediaId())) {
-                mediaService.deleteById(existing.getCoverMediaId());
+            if (removeCover || updates.getCoverMediaId() != null) {
+                var coverId = removeCover ? null : updates.getCoverMediaId();
+                if (!Objects.equals(coverId, existing.getCoverMediaId())) {
+                    mediaService.deleteById(existing.getCoverMediaId());
+                    existing.setCoverMediaId(coverId);
+                }
             }
 
             // Map remaining fields
@@ -227,8 +240,6 @@ public class SchoolService {
             // Absent keeps the text; an empty string clears it.
             if (updates.getDescription() != null) existing.setDescription(normalizeDescription(updates.getDescription()));
             if (updates.getAddress() != null) existing.setAddress(updates.getAddress());
-            if (updates.getLogoMediaId() != null) existing.setLogoMediaId(updates.getLogoMediaId());
-            if (updates.getCoverMediaId() != null) existing.setCoverMediaId(updates.getCoverMediaId());
             if (updates.getTags() != null) existing.setTags(updates.getTags());
             
             return schoolRepository.save(existing);
