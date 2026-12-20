@@ -1,5 +1,8 @@
 package com.bowe.meetstudent.integration.controllers;
 
+import com.bowe.meetstudent.dto.RecognitionDTO;
+import com.bowe.meetstudent.repositories.RecognitionRepository;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.Test;
 
@@ -32,7 +35,7 @@ class SenegalCatalogueMigrationPostgresIntegrationTests {
                     """);
         }
 
-        var flyway = Flyway.configure().dataSource(url, user, password).locations(location).load();
+        var flyway = Flyway.configure().dataSource(url, user, password).locations(location).target("43").load();
         flyway.migrate();
         assertThat(flyway.migrate().migrationsExecuted).isZero();
 
@@ -67,6 +70,42 @@ class SenegalCatalogueMigrationPostgresIntegrationTests {
                     select count(*) from school_habilitations h join schools s on s.id = h.school_id
                     where s.campusen_id = 12 and h.reference = 'RepSEN/Ensup-priv/HA/010-2017'
                     """)).isEqualTo(1);
+            statement.executeUpdate("update program_accreditations set starts=2019 where source_reference='6176'");
+            statement.executeUpdate("update schools set name='Renamed school' where campusen_id=12");
+        }
+
+        var latest = Flyway.configure().dataSource(url, user, password).locations(location).load();
+        latest.migrate();
+        assertThat(latest.migrate().migrationsExecuted).isZero();
+        try (var connection = DriverManager.getConnection(url, user, password); var statement = connection.createStatement()) {
+            assertThat(count(statement, """
+                    select count(*) from programs p join schools s on s.id = p.school_id
+                    where p.source_reference = 'I006F013' and s.campusen_id = 6
+                      and p.name ilike '%gestion immobilière%' and p.source_url like 'https://orientation.campusen.sn/%'
+                    """)).isEqualTo(1);
+            assertThat(count(statement, "select count(*) from programs where campusen_id in (3278, 3359) and verified_name is not null")).isEqualTo(2);
+            assertThat(count(statement, "select count(*) from schools where campusen_id=12 and verified_name is null")).isOne();
+            assertThat(count(statement, "select count(*) from program_accreditations where source_reference='6176' and verified_starts is null")).isOne();
+            assertThat(count(statement, "select count(*) from programs where source_url like 'https://admission.urdfs.sn/%'")).isEqualTo(5);
+            assertThat(count(statement, "select count(*) from programs where source_url like 'https://www.sencampus.com/formations/%'")).isPositive();
+            assertThat(count(statement, "select count(*) from schools where name ilike '%Marrakech%'")).isZero();
+            assertThat(count(statement, """
+                    select count(*) from school_habilitation_programs hp join programs p on p.id=hp.program_id
+                    where hp.school_id <> p.school_id
+                    """)).isZero();
+            var evidence = new RecognitionRepository(JdbcClient.create(latest.getConfiguration().getDataSource()));
+            var programId = count(statement, """
+                    select p.id from programs p join schools s on s.id=p.school_id
+                    where s.campusen_id=40 and p.name='Licence Banque Assurance Finance'
+                    """);
+            assertThat(evidence.forProgram(programId)).extracting(RecognitionDTO::authority)
+                    .contains("MESRI", "ANAQ-Sup", "CAMES");
+            assertThat(evidence.forSchool(count(statement, "select id from schools where campusen_id=12"))).isEmpty();
+            assertThat(count(statement, "select count(*) from schools where source_url is not null")).isGreaterThan(99);
+            assertThat(count(statement, "select count(*) from program_accreditations where source_url is not null")).isGreaterThan(41);
+            assertThat(count(statement, "select count(*) from school_habilitation_programs")).isPositive();
+            assertThat(count(statement, "select count(*) from school_habilitations where kind='EXTENSION' and ends_year is null")).isPositive();
+            assertThat(count(statement, "select count(*) from school_habilitations where kind='PROVISIONAL_APPROVAL'")).isPositive();
         }
     }
 

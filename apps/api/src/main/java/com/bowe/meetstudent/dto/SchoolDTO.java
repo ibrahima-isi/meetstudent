@@ -1,6 +1,7 @@
 package com.bowe.meetstudent.dto;
 
 import com.bowe.meetstudent.entities.embedded.Address;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import lombok.*;
@@ -29,6 +30,9 @@ public class SchoolDTO extends BaseDTO {
     private MediaDTO logo;
     private MediaDTO cover;
     private Double averageRate;
+
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    private String catalogueSourceUrl;
     private List<TagDTO> tags;
 
     private List<ProgramDTO> programs;
