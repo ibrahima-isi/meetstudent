@@ -38,7 +38,7 @@ import { SchoolService } from '@services/school.service';
           <div class="grid gap-4 sm:grid-cols-2">
             <div class="space-y-1">
               <label for="programSearch" class="text-sm font-medium text-foreground">Rechercher une filière</label>
-              <input id="programSearch" type="search" class="field-input" placeholder="Nom ou code"
+              <input id="programSearch" type="search" class="field-input field-search" placeholder="Nom ou code"
                      [value]="query()" (input)="filter(search.value)" #search />
             </div>
             <div class="space-y-1">
