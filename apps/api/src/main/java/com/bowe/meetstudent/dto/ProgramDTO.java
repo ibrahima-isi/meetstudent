@@ -1,6 +1,7 @@
 package com.bowe.meetstudent.dto;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.Max;
@@ -51,5 +52,6 @@ public class ProgramDTO extends BaseDTO {
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     private String catalogueSourceUrl;
 
+    @Valid
     private List<CourseDTO> courses;
 }

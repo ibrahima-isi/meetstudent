@@ -2,6 +2,7 @@ package com.bowe.meetstudent.dto;
 
 import com.bowe.meetstudent.entities.embedded.Address;
 import com.fasterxml.jackson.annotation.JsonProperty;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import lombok.*;
@@ -17,7 +18,7 @@ import java.util.List;
 @SuperBuilder
 public class SchoolDTO extends BaseDTO {
 
-    @jakarta.validation.Valid
+    @Valid
     private Address address;
 
     @Size(max = 2000, message = "description must be at most 2000 characters")
@@ -35,6 +36,7 @@ public class SchoolDTO extends BaseDTO {
     private String catalogueSourceUrl;
     private List<TagDTO> tags;
 
+    @Valid
     private List<ProgramDTO> programs;
 
 }

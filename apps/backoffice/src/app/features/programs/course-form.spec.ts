@@ -65,7 +65,36 @@ describe('CourseForm', () => {
     }
   }
 
+  function setupForCreation() {
+    setup();
+    type('#durationHours', '30');
+    type('#semester', '1');
+  }
+
   afterEach(() => backend.verify());
+
+  it('requires positive whole hours and semester before creating a course', () => {
+    setup();
+    type('#name', 'Calcul');
+    submit();
+    backend.expectNone(`${api}/courses`);
+    expect(errorOf('durationHours')).toContain('obligatoire');
+    expect(errorOf('semester')).toContain('obligatoire');
+    for (const invalid of ['0', '-1', '2.5', '2147483648']) {
+      type('#durationHours', invalid);
+      type('#semester', invalid);
+      submit();
+      expect(errorOf('durationHours')).toBeTruthy();
+      expect(errorOf('semester')).toBeTruthy();
+      backend.expectNone(`${api}/courses`);
+    }
+    type('#durationHours', '36');
+    type('#semester', '2');
+    submit();
+    const req = backend.expectOne(`${api}/courses`);
+    expect(req.request.body).toEqual({ name: 'Calcul', programId: 4, durationHours: 36, semester: 2 });
+    req.flush({ id: 8, ...req.request.body });
+  });
 
   it('titles the form after the mode', () => {
     setup();
@@ -98,12 +127,12 @@ describe('CourseForm', () => {
   });
 
   it('sends the trimmed description, and omits it when empty', () => {
-    setup();
+    setupForCreation();
     type('#name', 'Algèbre');
     type('#description', '  Un cours  ');
     submit();
     const req = backend.expectOne(`${api}/courses`);
-    expect(req.request.body).toEqual({ name: 'Algèbre', programId: 4, description: 'Un cours' });
+    expect(req.request.body).toEqual({ name: 'Algèbre', programId: 4, durationHours: 30, semester: 1, description: 'Un cours' });
     req.flush({ id: 11, name: 'Algèbre' });
   });
 
@@ -122,7 +151,7 @@ describe('CourseForm', () => {
   });
 
   it('shows the server error of the description field', () => {
-    setup();
+    setupForCreation();
     type('#name', 'Algèbre');
     type('#description', 'x');
     submit();
@@ -164,13 +193,13 @@ describe('CourseForm', () => {
   });
 
   it('creates with the trimmed values and the program id, then emits saved', () => {
-    setup();
+    setupForCreation();
     type('#name', '  Algèbre ');
     type('#code', 'ALG');
     submit();
     const req = backend.expectOne(`${api}/courses`);
     expect(req.request.method).toBe('POST');
-    expect(req.request.body).toEqual({ code: 'ALG', name: 'Algèbre', programId: 4 });
+    expect(req.request.body).toEqual({ code: 'ALG', name: 'Algèbre', programId: 4, durationHours: 30, semester: 1 });
     req.flush({ id: 11, name: 'Algèbre' });
     expect(saved.length).toBe(1);
   });
@@ -187,7 +216,7 @@ describe('CourseForm', () => {
   });
 
   it('uploads the photo as a course photo first, then attaches its id', () => {
-    setup();
+    setupForCreation();
     type('#name', 'Algèbre');
     pick(png());
     submit();
@@ -197,12 +226,12 @@ describe('CourseForm', () => {
     expect((form.get('file') as File).name).toBe('c.png');
     up.flush({ id: 21 });
     const req = backend.expectOne(`${api}/courses`);
-    expect(req.request.body).toEqual({ name: 'Algèbre', programId: 4, photoMediaId: 21 });
+    expect(req.request.body).toEqual({ name: 'Algèbre', programId: 4, durationHours: 30, semester: 1, photoMediaId: 21 });
     req.flush({ id: 11, name: 'Algèbre' });
   });
 
   it('does not upload a rejected file', () => {
-    setup();
+    setupForCreation();
     pick(new File(['x'], 'doc.pdf', { type: 'application/pdf' }));
     type('#name', 'Algèbre');
     submit();
@@ -211,7 +240,7 @@ describe('CourseForm', () => {
   });
 
   it('stops with an alert when the upload fails and does not re-upload once it worked', () => {
-    setup();
+    setupForCreation();
     type('#name', 'Algèbre');
     pick(png());
     submit();
@@ -231,7 +260,7 @@ describe('CourseForm', () => {
   });
 
   it('maps server field errors onto the controls without an alert', () => {
-    setup();
+    setupForCreation();
     type('#name', 'Algèbre');
     submit();
     backend.expectOne(`${api}/courses`).flush({ code: 'Code déjà utilisé' }, { status: 400, statusText: 'Bad Request' });
@@ -240,8 +269,18 @@ describe('CourseForm', () => {
     expect(q('[role=alert]')).toBeNull();
   });
 
+  it('explains a preselected program that disappeared before saving', () => {
+    setupForCreation();
+    type('#name', 'Architecture');
+    submit();
+    backend.expectOne(`${api}/courses`).flush({ programId: 'Program not found' }, { status: 400, statusText: 'Bad Request' });
+    fixture.detectChanges();
+    expect(q('[role=alert]')?.textContent).toContain('filière');
+    expect(q<HTMLInputElement>('#name')!.value).toBe('Architecture');
+  });
+
   it('shows an alert on a server failure and re-enables the button', () => {
-    setup();
+    setupForCreation();
     type('#name', 'Algèbre');
     submit();
     backend.expectOne(`${api}/courses`).flush(null, { status: 500, statusText: 'x' });
@@ -252,7 +291,7 @@ describe('CourseForm', () => {
   });
 
   it('shows a code conflict on 409 and keeps the course name', () => {
-    setup();
+    setupForCreation();
     type('#name', 'Algèbre');
     submit();
     backend.expectOne(`${api}/courses`).flush({ message: 'A course with this code already exists' }, { status: 409, statusText: 'Conflict' });
@@ -262,7 +301,7 @@ describe('CourseForm', () => {
   });
 
   it('does not submit twice while saving', () => {
-    setup();
+    setupForCreation();
     type('#name', 'Algèbre');
     submit();
     submit();

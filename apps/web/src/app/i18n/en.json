@@ -554,6 +554,8 @@
     }
   },
   "courses": {
+    "hours": "{{ count }} h",
+    "semester": "Semester {{ number }}",
     "heroTitle": "Explore the courses",
     "heroText": "Search the courses taught in the programmes of schools and universities in Senegal.",
     "searchPlaceholder": "Search for a course...",
@@ -590,6 +592,8 @@
     "rowName": "Course",
     "rowCode": "Code",
     "rowProgram": "Programme",
+    "rowDuration": "Duration",
+    "rowSemester": "Semester",
     "rowRate": "Average rating"
   },
   "accreditations": {

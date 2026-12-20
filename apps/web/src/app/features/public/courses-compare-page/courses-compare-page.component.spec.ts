@@ -16,6 +16,8 @@ type Fake = {
   id: number;
   name: string;
   code?: string;
+  durationHours?: number | null;
+  semester?: number | null;
   averageRate?: number | null;
   programId?: number;
   programName?: string | null;
@@ -65,7 +67,7 @@ describe('CoursesComparePageComponent', () => {
 
   beforeEach(() => {
     data = {
-      1: of({ id: 1, name: 'Mid', code: 'MID', averageRate: 3, programId: 7, programName: 'Computer Science' }),
+      1: of({ id: 1, name: 'Mid', code: 'MID', durationHours: 16, semester: 2, averageRate: 3, programId: 7, programName: 'Computer Science' }),
       2: of({ id: 2, name: 'Zeta' }),
       3: of({ id: 3, name: 'Top', code: 'TOP', averageRate: 4.26, programName: 'Maths' }),
       4: of({ id: 4, name: 'Alpha' }),
@@ -119,6 +121,8 @@ describe('CoursesComparePageComponent', () => {
     await open('/compare?ids=1,2');
 
     expect(cells('Code')[1]).toBe('Not provided');
+    expect(cells('Duration')).toEqual(['16 h', 'Not provided']);
+    expect(cells('Semester')).toEqual(['2', 'Not provided']);
     expect(cells('Programme')[1]).toBe('Not provided');
     expect(cells('Average rating')[1]).toBe('Not rated');
 
@@ -201,6 +205,8 @@ describe('CoursesComparePageComponent', () => {
     expect(text()).toContain('Non renseigné');
     expect(cells('Formation')).toEqual(['Computer Science', 'Non renseigné']);
     expect(cells('Note moyenne').length).toBe(2);
+    expect(cells('Durée')).toEqual(['16 h', 'Non renseigné']);
+    expect(cells('Semestre')).toEqual(['2', 'Non renseigné']);
   });
 
   it('is declared before any courses/:id route and stays public', async () => {

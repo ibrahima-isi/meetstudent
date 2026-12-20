@@ -28,7 +28,7 @@ describe('ProgramDetailPageComponent', () => {
     availableSeats: 12,
     duration: 2,
     courses: [
-      { id: 1, name: 'Algorithms', description: 'Sorting and graphs' },
+      { id: 1, name: 'Algorithms', description: 'Sorting and graphs', durationHours: 42, semester: 3 },
       { id: 2, name: 'Databases' },
     ],
   };
@@ -226,6 +226,8 @@ describe('ProgramDetailPageComponent', () => {
     expect(courses.length).toBe(2);
     expect(courses[0].textContent).toContain('Algorithms');
     expect(courses[0].textContent).toContain('Sorting and graphs');
+    expect(flat(courses[0].textContent)).toContain('42 h · Semester 3');
+    expect(courses[1].textContent).not.toContain('Semester');
     expect(courses[1].textContent).toContain('Databases');
   });
 

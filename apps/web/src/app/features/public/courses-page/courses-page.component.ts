@@ -10,6 +10,7 @@ import { Page, Course } from '@models/entities';
 import { LocaleService } from '@services/locale.service';
 import { MediaService } from '@services/media.service';
 import { CourseService } from '@services/course.service';
+import { CourseScheduleComponent } from '@shared/components/course-schedule/course-schedule.component';
 import { ErrorStateComponent } from '@shared/components/error-state/error-state.component';
 import { ImageWithFallbackComponent } from '@shared/components/image-with-fallback/image-with-fallback.component';
 import { parseIdList } from '@shared/compare-selection';
@@ -24,7 +25,7 @@ const COMPARE_MAX = 3;
 
 @Component({
   selector: 'app-courses-page',
-  imports: [FormsModule, LucideAngularModule, TranslocoDirective, ErrorStateComponent, ImageWithFallbackComponent],
+  imports: [FormsModule, LucideAngularModule, TranslocoDirective, CourseScheduleComponent, ErrorStateComponent, ImageWithFallbackComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './courses-page.component.html',
 })

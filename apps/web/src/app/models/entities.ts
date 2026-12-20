@@ -162,6 +162,8 @@ export interface Program extends BaseEntity {
 }
 
 export interface Course extends BaseEntity {
+  durationHours?: number | null;
+  semester?: number | null;
   /** Optional, plain text. */
   description?: string | null;
   /** Write: media id. Read: resolved `photo`. */

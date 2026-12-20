@@ -26,6 +26,8 @@ describe('CoursesPageComponent', () => {
   });
   const full = course(1, 'Algorithms', {
     code: 'ALG1',
+    durationHours: 36,
+    semester: 2,
     averageRate: 4.26,
     programId: 7,
     programName: 'Computer Science',
@@ -96,6 +98,8 @@ describe('CoursesPageComponent', () => {
     const card = q('[data-testid="course-card"]') as HTMLElement;
 
     expect(card.textContent).toContain('Algorithms');
+    expect(card.textContent).toContain('36 h');
+    expect(card.textContent).toContain('Semester 2');
     expect(card.textContent).toContain('ALG1');
     expect(card.textContent).toContain('4.3');
     expect(card.textContent).toContain('Computer Science');
@@ -111,6 +115,8 @@ describe('CoursesPageComponent', () => {
     const card = (el().querySelectorAll('[data-testid="course-card"]')[1]) as HTMLElement;
 
     expect(card.textContent).toContain('Bare Course');
+    expect(card.textContent).not.toContain('Semester');
+    expect(card.textContent).not.toMatch(/\d+ h\b/);
     expect(card.querySelectorAll('[data-testid="not-provided"]').length).toBe(2);
     expect(card.textContent).toContain('Not provided');
     expect(card.querySelector('[data-testid="course-rate"]')).toBeNull();
@@ -227,6 +233,8 @@ describe('CoursesPageComponent', () => {
     await open('/courses', 'fr');
 
     expect(text()).toContain('2 cours trouvés');
+    expect(text()).toContain('36 h');
+    expect(text()).toContain('Semestre 2');
     expect(text()).toContain('Non renseigné');
     expect(text()).toContain('ALG1');
   });

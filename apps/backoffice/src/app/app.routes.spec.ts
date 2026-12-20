@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideZonelessChangeDetection } from '@angular/core';
 import { provideHttpClient } from '@angular/common/http';
-import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { Router, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { routes } from './app.routes';
@@ -45,7 +45,8 @@ describe('routes', () => {
     signInAdmin();
     const expected: Record<string, string> = {
       '/schools': 'Écoles',
-      '/programs': 'Filières et cours',
+      '/programs': 'Filières',
+      '/courses': 'Nouveau cours',
       '/tags': 'Tags et accréditations',
       '/messages': 'Messages',
       '/forum': 'Forum',
@@ -56,6 +57,93 @@ describe('routes', () => {
       await harness.navigateByUrl(url);
       expect((harness.routeNativeElement as HTMLElement).querySelector('h1')?.textContent).toContain(title);
     }
+  });
+
+  it('creates from the Courses menu after choosing a school and one of its programs', async () => {
+    signInAdmin();
+    const harness = await RouterTestingHarness.create('/moderation');
+    const el = harness.routeNativeElement as HTMLElement;
+    const link = el.querySelector<HTMLAnchorElement>('nav a[href="/courses"]')!;
+    expect(link?.textContent?.trim()).toBe('Cours');
+    link.click();
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+    const http = TestBed.inject(HttpTestingController);
+    http.expectOne((r) => r.url.endsWith('/schools')).flush({
+      content: [
+        { id: 1, name: 'École A', programs: [{ id: 11, name: 'Gestion' }] },
+        { id: 2, name: 'École B', programs: [{ id: 21, name: 'Finance' }, { id: 22, name: 'Réseaux' }] },
+      ],
+      number: 0, totalPages: 1,
+    });
+    harness.detectChanges();
+    const choose = (id: string, index: number) => {
+      const field = el.querySelector<HTMLSelectElement>('#' + id)!;
+      field.selectedIndex = index;
+      field.dispatchEvent(new Event('change'));
+      harness.detectChanges();
+    };
+    const type = (id: string, value: string) => {
+      const field = el.querySelector<HTMLInputElement>('#' + id)!;
+      field.value = value;
+      field.dispatchEvent(new Event('input'));
+      harness.detectChanges();
+    };
+    const save = () => {
+      el.querySelector<HTMLButtonElement>('button[type=submit]')!.click();
+      harness.detectChanges();
+    };
+    type('name', 'Architecture');
+    type('durationHours', '42');
+    type('semester', '3');
+    save();
+    http.expectNone((r) => r.method === 'POST');
+    choose('schoolId', 1);
+    choose('programId', 1);
+    choose('schoolId', 2);
+    save();
+    http.expectNone((r) => r.method === 'POST');
+    expect(el.querySelector('#programId')!.textContent).not.toContain('Gestion');
+    type('programSearch', 'rése');
+    expect(el.querySelector('#programId')!.textContent).not.toContain('Finance');
+    choose('programId', 1);
+    save();
+    const create = http.expectOne((r) => r.method === 'POST' && r.url.endsWith('/courses'));
+    expect(create.request.body).toEqual({ name: 'Architecture', durationHours: 42, semester: 3, programId: 22 });
+    create.flush({ id: 48, ...create.request.body });
+    harness.detectChanges();
+    expect(el.querySelector('main [role=status]')?.textContent).toContain('Architecture');
+  });
+
+  it('can retry the next page of schools without losing the course being entered', async () => {
+    signInAdmin();
+    const harness = await RouterTestingHarness.create('/courses');
+    const el = harness.routeNativeElement as HTMLElement;
+    const http = TestBed.inject(HttpTestingController);
+    const schoolPage = (page: number) => http.expectOne(
+      (r) => r.url.endsWith('/schools') && r.params.get('page') === String(page),
+    );
+    schoolPage(0).flush({ content: [{ id: 1, name: 'École A' }], number: 0, totalPages: 2 });
+    harness.detectChanges();
+    const name = el.querySelector<HTMLInputElement>('#name')!;
+    name.value = 'Culture générale';
+    name.dispatchEvent(new Event('input'));
+    const load = () => el.querySelector<HTMLButtonElement>('app-course-program-picker button')!.click();
+    load();
+    schoolPage(1).flush(null, { status: 503, statusText: 'Unavailable' });
+    harness.detectChanges();
+    expect(el.querySelector('main [role=alert]')?.textContent).toContain('Réessayer');
+    load();
+    schoolPage(1).flush({ content: [{ id: 2, name: 'École B', programs: [] }], number: 1, totalPages: 2 });
+    harness.detectChanges();
+    const schools = el.querySelector<HTMLSelectElement>('#schoolId')!;
+    expect(schools.options.length).toBe(3);
+    schools.selectedIndex = 2;
+    schools.dispatchEvent(new Event('change'));
+    harness.detectChanges();
+    expect(el.textContent).toContain('Aucune filière pour cette école.');
+    expect(name.value).toBe('Culture générale');
+    http.verify();
   });
 
   it('logs out from the shell', async () => {

@@ -4,8 +4,10 @@ import com.bowe.meetstudent.support.ResetStateExtension;
 import com.bowe.meetstudent.TestDataUtil;
 import com.bowe.meetstudent.dto.CourseDTO;
 import com.bowe.meetstudent.entities.Accreditation;
+import com.bowe.meetstudent.entities.Course;
 import com.bowe.meetstudent.entities.Program;
 import com.bowe.meetstudent.entities.Role;
+import com.bowe.meetstudent.entities.School;
 import com.bowe.meetstudent.entities.UserEntity;
 import com.bowe.meetstudent.mappers.implementations.AccreditationMapper;
 import com.bowe.meetstudent.mappers.implementations.CourseMapper;
@@ -14,8 +16,10 @@ import com.bowe.meetstudent.services.CourseService;
 import com.bowe.meetstudent.services.ProgramAccreditationService;
 import com.bowe.meetstudent.services.ProgramService;
 import com.bowe.meetstudent.services.RoleService;
+import com.bowe.meetstudent.services.SchoolService;
 import com.bowe.meetstudent.services.UserService;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import org.hamcrest.Matchers;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -50,6 +54,9 @@ class CourseControllerIntegrationTests {
     private ProgramService programService;
 
     @Autowired
+    private SchoolService schoolService;
+
+    @Autowired
     private CourseMapper courseMapper;
 
     @Autowired
@@ -73,6 +80,16 @@ class CourseControllerIntegrationTests {
     @Autowired
     private com.bowe.meetstudent.repositories.MediaRepository mediaRepository;
 
+    private int attachedProgramId() {
+        var school = schoolService.save(School.builder().name("Engineering").build());
+        return programService.save(Program.builder().name("Computing").school(school).build()).getId();
+    }
+
+    private String withProgram(String json) throws Exception {
+        return ((ObjectNode) objectMapper.readTree(json))
+                .put("programId", attachedProgramId()).toString();
+    }
+
     private com.bowe.meetstudent.entities.Media persistedCoursePhoto() {
         var media = com.bowe.meetstudent.entities.Media.builder()
                 .storageKey("public/course-it.png")
@@ -81,6 +98,130 @@ class CourseControllerIntegrationTests {
                 .visibility(com.bowe.meetstudent.entities.enums.MediaVisibility.PUBLIC)
                 .build();
         return mediaRepository.save(media);
+    }
+
+    @Test
+    void creatingACourseRequiresAProgramWithASchool() throws Exception {
+        var detached = programService.save(Program.builder().name("Unassigned").build());
+        var body = objectMapper.createObjectNode().put("name", "Calculus").put("durationHours", 36).put("semester", 2);
+        var withoutProgram = body.toString();
+        var withoutSchool = body.put("programId", detached.getId()).toString();
+        for (var request : java.util.List.of(withoutProgram, withoutSchool)) {
+            mockMvc.perform(MockMvcRequestBuilders.post("/api/v1/courses")
+                            .with(TestDataUtil.mockUser("ROLE_ADMIN"))
+                            .contentType(MediaType.APPLICATION_JSON).content(request))
+                    .andExpect(MockMvcResultMatchers.status().isBadRequest())
+                    .andExpect(MockMvcResultMatchers.jsonPath("$.programId").exists());
+        }
+    }
+
+    @Test
+    void anExistingCourseCannotMoveToAProgramWithoutASchool() throws Exception {
+        var attached = programService.findById(attachedProgramId()).orElseThrow();
+        var course = courseService.save(Course.builder()
+                .name("Databases").program(attached).durationHours(36).semester(1).build());
+        var detached = programService.save(Program.builder().name("Unassigned").build());
+        var path = "/api/v1/courses/" + course.getId();
+        for (var request : java.util.List.of(MockMvcRequestBuilders.put(path), MockMvcRequestBuilders.patch(path))) {
+            mockMvc.perform(request.with(TestDataUtil.mockUser("ROLE_ADMIN"))
+                            .contentType(MediaType.APPLICATION_JSON).content("""
+                                    {"programId":%d}
+                                    """.formatted(detached.getId())))
+                    .andExpect(MockMvcResultMatchers.status().isBadRequest())
+                    .andExpect(MockMvcResultMatchers.jsonPath("$.programId").exists());
+        }
+        mockMvc.perform(MockMvcRequestBuilders.get(path))
+                .andExpect(MockMvcResultMatchers.jsonPath("$.programId").value(attached.getId()));
+    }
+
+    @Test
+    void legacyCourseCanBeRenamedAndLaterAssignedHoursAndSemester() throws Exception {
+        var legacy = courseService.save(Course.builder().name("Old").build());
+        String path = "/api/v1/courses/" + legacy.getId();
+        mockMvc.perform(MockMvcRequestBuilders.put(path)
+                        .with(TestDataUtil.mockUser("ROLE_ADMIN"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"name":"Renamed"}
+                                """))
+                .andExpect(MockMvcResultMatchers.status().isOk())
+                .andExpect(MockMvcResultMatchers.jsonPath("$.durationHours").value(Matchers.nullValue()))
+                .andExpect(MockMvcResultMatchers.jsonPath("$.semester").value(Matchers.nullValue()));
+        mockMvc.perform(MockMvcRequestBuilders.patch(path)
+                        .with(TestDataUtil.mockUser("ROLE_ADMIN"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"durationHours":18,"semester":1}
+                                """))
+                .andExpect(MockMvcResultMatchers.status().isOk())
+                .andExpect(MockMvcResultMatchers.jsonPath("$.durationHours").value(18))
+                .andExpect(MockMvcResultMatchers.jsonPath("$.semester").value(1));
+    }
+
+    @Test
+    void courseHoursAndSemesterMustBePositiveIntegers() throws Exception {
+        int programId = attachedProgramId();
+        for (String invalid : new String[]{"0", "-1", "2.5", "2147483648", "\"3\""}) {
+            for (String field : new String[]{"durationHours", "semester"}) {
+                var body = objectMapper.createObjectNode().put("name", "Algorithms")
+                        .put("programId", programId).put("durationHours", 45).put("semester", 3);
+                body.set(field, objectMapper.readTree(invalid));
+                mockMvc.perform(MockMvcRequestBuilders.post("/api/v1/courses")
+                                .with(TestDataUtil.mockUser("ROLE_ADMIN"))
+                                .contentType(MediaType.APPLICATION_JSON).content(body.toString()))
+                        .andExpect(MockMvcResultMatchers.status().isBadRequest());
+            }
+        }
+    }
+
+    @Test
+    void courseHoursAndSemesterArePersistedAndIndependentlyEditable() throws Exception {
+        var created = mockMvc.perform(MockMvcRequestBuilders.post("/api/v1/courses")
+                        .with(TestDataUtil.mockUser("ROLE_ADMIN"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"name":"Algorithms","durationHours":45,"semester":3,"programId":%d}
+                                """.formatted(attachedProgramId())))
+                .andExpect(MockMvcResultMatchers.status().isCreated())
+                .andReturn().getResponse();
+        var id = objectMapper.readTree(created.getContentAsByteArray()).get("id").asInt();
+        String path = "/api/v1/courses/" + id;
+        mockMvc.perform(MockMvcRequestBuilders.get(path))
+                .andExpect(MockMvcResultMatchers.status().isOk())
+                .andExpect(MockMvcResultMatchers.jsonPath("$.durationHours").value(45))
+                .andExpect(MockMvcResultMatchers.jsonPath("$.semester").value(3));
+        mockMvc.perform(MockMvcRequestBuilders.put(path)
+                        .with(TestDataUtil.mockUser("ROLE_ADMIN"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"durationHours":60,"semester":null}
+                                """))
+                .andExpect(MockMvcResultMatchers.status().isOk())
+                .andExpect(MockMvcResultMatchers.jsonPath("$.semester").value(3));
+        mockMvc.perform(MockMvcRequestBuilders.patch(path)
+                        .with(TestDataUtil.mockUser("ROLE_ADMIN"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"semester":4}
+                                """))
+                .andExpect(MockMvcResultMatchers.status().isOk());
+        mockMvc.perform(MockMvcRequestBuilders.get(path))
+                .andExpect(MockMvcResultMatchers.status().isOk())
+                .andExpect(MockMvcResultMatchers.jsonPath("$.durationHours").value(60))
+                .andExpect(MockMvcResultMatchers.jsonPath("$.semester").value(4));
+    }
+
+    @Test
+    void newCourseRequiresHoursAndSemester() throws Exception {
+        mockMvc.perform(MockMvcRequestBuilders.post("/api/v1/courses")
+                        .with(TestDataUtil.mockUser("ROLE_ADMIN"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"name":"Algorithms"}
+                                """))
+                .andExpect(MockMvcResultMatchers.status().isBadRequest())
+                .andExpect(MockMvcResultMatchers.jsonPath("$.durationHours").exists())
+                .andExpect(MockMvcResultMatchers.jsonPath("$.semester").exists());
     }
 
     @Test
@@ -183,7 +324,7 @@ class CourseControllerIntegrationTests {
     void courseDescriptionIsCreatedReadPatchedAndKeptWhenOmitted() throws Exception {
         String created = mockMvc.perform(MockMvcRequestBuilders.post("/api/v1/courses")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"name\":\"Algo\",\"code\":\"D02A\",\"description\":\"Introduction aux algorithmes\"}")
+                        .content(withProgram("{\"name\":\"Algo\",\"durationHours\":30,\"semester\":1,\"code\":\"D02A\",\"description\":\"Introduction aux algorithmes\"}"))
                         .with(TestDataUtil.mockUser("ROLE_ADMIN")))
                 .andExpect(MockMvcResultMatchers.status().isCreated())
                 .andExpect(MockMvcResultMatchers.jsonPath("$.description").value("Introduction aux algorithmes"))
@@ -223,13 +364,13 @@ class CourseControllerIntegrationTests {
         String tooLong = "x".repeat(1001);
         mockMvc.perform(MockMvcRequestBuilders.post("/api/v1/courses")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"name\":\"Long\",\"description\":\"" + tooLong + "\"}")
+                        .content(withProgram("{\"name\":\"Long\",\"durationHours\":30,\"semester\":1,\"description\":\"" + tooLong + "\"}"))
                         .with(TestDataUtil.mockUser("ROLE_ADMIN")))
                 .andExpect(MockMvcResultMatchers.status().isBadRequest())
                 .andExpect(MockMvcResultMatchers.jsonPath("$.description").isNotEmpty());
         mockMvc.perform(MockMvcRequestBuilders.post("/api/v1/courses")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"name\":\"Max\",\"description\":\"" + "x".repeat(1000) + "\"}")
+                        .content(withProgram("{\"name\":\"Max\",\"durationHours\":30,\"semester\":1,\"description\":\"" + "x".repeat(1000) + "\"}"))
                         .with(TestDataUtil.mockUser("ROLE_ADMIN")))
                 .andExpect(MockMvcResultMatchers.status().isCreated());
     }
@@ -238,7 +379,7 @@ class CourseControllerIntegrationTests {
     void blankDescriptionClearsOnPatchAndPutAndIsNullOnCreate() throws Exception {
         String created = mockMvc.perform(MockMvcRequestBuilders.post("/api/v1/courses")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"name\":\"Blanc\",\"description\":\"   \"}")
+                        .content(withProgram("{\"name\":\"Blanc\",\"durationHours\":30,\"semester\":1,\"description\":\"   \"}"))
                         .with(TestDataUtil.mockUser("ROLE_ADMIN")))
                 .andExpect(MockMvcResultMatchers.status().isCreated())
                 .andExpect(MockMvcResultMatchers.jsonPath("$.description").value(Matchers.nullValue()))
@@ -265,13 +406,13 @@ class CourseControllerIntegrationTests {
     void courseDescriptionWithControlCharacterIsRejected() throws Exception {
         mockMvc.perform(MockMvcRequestBuilders.post("/api/v1/courses")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"name\":\"Nul\",\"description\":\"a\\u0000b\"}")
+                        .content(withProgram("{\"name\":\"Nul\",\"durationHours\":30,\"semester\":1,\"description\":\"a\\u0000b\"}"))
                         .with(TestDataUtil.mockUser("ROLE_ADMIN")))
                 .andExpect(MockMvcResultMatchers.status().isBadRequest())
                 .andExpect(MockMvcResultMatchers.jsonPath("$.description").isNotEmpty());
         mockMvc.perform(MockMvcRequestBuilders.post("/api/v1/courses")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"name\":\"Nl\",\"description\":\"a\\nb\\tc\"}")
+                        .content(withProgram("{\"name\":\"Nl\",\"durationHours\":30,\"semester\":1,\"description\":\"a\\nb\\tc\"}"))
                         .with(TestDataUtil.mockUser("ROLE_ADMIN")))
                 .andExpect(MockMvcResultMatchers.status().isCreated());
     }
@@ -293,12 +434,12 @@ class CourseControllerIntegrationTests {
     void duplicateCourseCodeReturnsConflict() throws Exception {
         mockMvc.perform(MockMvcRequestBuilders.post("/api/v1/courses")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"name\":\"First\",\"code\":\"C105A\"}")
+                        .content(withProgram("{\"name\":\"First\",\"durationHours\":30,\"semester\":1,\"code\":\"C105A\"}"))
                         .with(TestDataUtil.mockUser("ROLE_ADMIN")))
                 .andExpect(MockMvcResultMatchers.status().isCreated());
         mockMvc.perform(MockMvcRequestBuilders.post("/api/v1/courses")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"name\":\"Second\",\"code\":\"C105A\"}")
+                        .content(withProgram("{\"name\":\"Second\",\"durationHours\":30,\"semester\":1,\"code\":\"C105A\"}"))
                         .with(TestDataUtil.mockUser("ROLE_ADMIN")))
                 .andExpect(MockMvcResultMatchers.status().isConflict())
                 .andExpect(MockMvcResultMatchers.jsonPath("$.message").isNotEmpty());
@@ -308,7 +449,7 @@ class CourseControllerIntegrationTests {
     void unknownProgramIdOnCreateReturnsFieldError() throws Exception {
         mockMvc.perform(MockMvcRequestBuilders.post("/api/v1/courses")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"name\":\"Cours\",\"code\":\"C105B\",\"programId\":987654}")
+                        .content("{\"name\":\"Cours\",\"durationHours\":30,\"semester\":1,\"code\":\"C105B\",\"programId\":987654}")
                         .with(TestDataUtil.mockUser("ROLE_ADMIN")))
                 .andExpect(MockMvcResultMatchers.status().isBadRequest())
                 .andExpect(MockMvcResultMatchers.jsonPath("$.programId").isNotEmpty());
@@ -318,7 +459,7 @@ class CourseControllerIntegrationTests {
     void unknownProgramIdOnPatchReturnsFieldError() throws Exception {
         String response = mockMvc.perform(MockMvcRequestBuilders.post("/api/v1/courses")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"name\":\"Cours\",\"code\":\"C105C\"}")
+                        .content(withProgram("{\"name\":\"Cours\",\"durationHours\":30,\"semester\":1,\"code\":\"C105C\"}"))
                         .with(TestDataUtil.mockUser("ROLE_ADMIN")))
                 .andExpect(MockMvcResultMatchers.status().isCreated())
                 .andReturn().getResponse().getContentAsString();
@@ -365,6 +506,7 @@ class CourseControllerIntegrationTests {
     @Test
     void testThatCreateCourseReturnsHttpStatus201Created() throws Exception {
         CourseDTO courseDTO = TestDataUtil.createCourseDto();
+        courseDTO.setProgramId(attachedProgramId());
 
         String json = objectMapper.writeValueAsString(courseDTO);
         mockMvc.perform(
@@ -380,6 +522,7 @@ class CourseControllerIntegrationTests {
     @Test
     void testThatCourseCanBeCreatedSuccessfullyAndRecalled() throws Exception {
         CourseDTO courseDTO = TestDataUtil.createCourseDto();
+        courseDTO.setProgramId(attachedProgramId());
 
         String json = objectMapper.writeValueAsString(courseDTO);
         mockMvc.perform(
@@ -396,13 +539,9 @@ class CourseControllerIntegrationTests {
 
     @Test
     void testThatCreateCourseWithProgramReturnsHttpStatus201() throws Exception {
-        Program program = new Program();
-        program.setName("Test Program");
-        program.setCode("TPRG1");
-        program = programService.save(program);
-
+        int programId = attachedProgramId();
         CourseDTO courseDTO = TestDataUtil.createCourseDto();
-        courseDTO.setProgramId(program.getId());
+        courseDTO.setProgramId(programId);
 
         String json = objectMapper.writeValueAsString(courseDTO);
         mockMvc.perform(
@@ -505,7 +644,7 @@ class CourseControllerIntegrationTests {
                 .andExpect(MockMvcResultMatchers.status().isOk())
                 .andExpect(MockMvcResultMatchers.jsonPath("$.content[0].name").value("Anon Course"));
 
-        var body = "{\"name\":\"Nope\",\"code\":\"NOPE1\"}";
+        var body = "{\"name\":\"Nope\",\"durationHours\":30,\"semester\":1,\"code\":\"NOPE1\"}";
         mockMvc.perform(MockMvcRequestBuilders.post("/api/v1/courses")
                         .contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(MockMvcResultMatchers.status().isUnauthorized());

@@ -1,3 +1,4 @@
+import type { Program } from './program';
 import { Media, MediaCategory } from './entities';
 
 export interface Tag {
@@ -28,6 +29,7 @@ export interface School {
   cover?: SchoolMedia | null;
   averageRate?: number | null;
   tags?: Tag[] | null;
+  programs?: Pick<Program, 'id' | 'name' | 'code'>[] | null;
 }
 
 /** Body of POST / PUT `/schools`. Media ids are omitted to keep the current image. */

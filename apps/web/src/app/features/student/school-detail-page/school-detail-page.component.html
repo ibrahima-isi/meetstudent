@@ -343,6 +343,7 @@
                     <div>
                       <h4 class="text-foreground font-bold text-lg mb-1">{{ course.name }}</h4>
                       <p class="text-xs text-indigo-600 dark:text-indigo-400 font-bold tracking-wide uppercase">{{ course.code }}</p>
+                      <app-course-schedule [course]="course" />
                     </div>
                   </div>
                   @if (course.description) {
