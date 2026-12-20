@@ -131,6 +131,14 @@ describe('ProgramsPage', () => {
   });
 
   describe('search', () => {
+    it('leaves room inside the search field for a magnifying glass', () => {
+      load([program(1)]);
+
+      const style = getComputedStyle(q<HTMLInputElement>('#search')!);
+      expect(style.backgroundImage).not.toBe('none');
+      expect(parseFloat(style.paddingInlineStart)).toBeGreaterThanOrEqual(44);
+    });
+
     const search = (term: string) => {
       const input = q<HTMLInputElement>('#search')!;
       input.value = term;
@@ -338,6 +346,11 @@ describe('ProgramsPage', () => {
       const name = q<HTMLInputElement>('#name')!;
       name.value = 'Nouveau cours';
       name.dispatchEvent(new Event('input'));
+      for (const [field, value] of [['durationHours', '30'], ['semester', '2']]) {
+        const input = q<HTMLInputElement>('#' + field)!;
+        input.value = value;
+        input.dispatchEvent(new Event('input'));
+      }
       click('button[type=submit]');
       backend.expectOne(`${api}/courses`).flush({ id: 99, name: 'Nouveau cours' });
       settle();

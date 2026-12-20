@@ -7,6 +7,7 @@ import com.bowe.meetstudent.entities.School;
 import com.bowe.meetstudent.exceptions.ResourceNotFoundException;
 import com.bowe.meetstudent.mappers.implementations.ProgramMapper;
 import com.bowe.meetstudent.services.MediaWriteGate;
+import com.bowe.meetstudent.services.RecognitionService;
 import com.bowe.meetstudent.services.ProgramService;
 import com.bowe.meetstudent.services.SchoolService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -54,6 +55,7 @@ public class ProgramController {
     private final ProgramAccreditationMapper programAccreditationMapper;
     private final ProgramRateService programRateService;
     private final MediaWriteGate mediaWriteGate;
+    private final RecognitionService recognitions;
 
     @PostMapping(path = "/{programId}/accreditations/{accreditationId}")
     @Operation(summary = "Link an accreditation to a program", description = "Associates a specific accreditation with a program, specifying start and end years.")
@@ -118,7 +120,7 @@ public class ProgramController {
     }
 
     @PostMapping
-    @Operation(summary = "Create a new program", description = "Adds a new educational program to the system, optionally linking it to a school.")
+    @Operation(summary = "Create a new program", description = "A school is required when the program includes courses.")
     @ApiResponse(responseCode = "201", description = "Program created successfully")
     @ApiResponse(responseCode = "400", description = "Invalid School ID or input data")
     @ApiResponse(responseCode = "409", description = "Program code already exists")
@@ -134,6 +136,9 @@ public class ProgramController {
                 }
                 program.setSchool(schoolOpt.get());
             } else {
+                if (program.getCourses() != null && !program.getCourses().isEmpty()) {
+                    throw new FieldValidationException("schoolId", "A program with courses must belong to a school");
+                }
                 program.setSchool(null);
             }
 
@@ -172,6 +177,7 @@ public class ProgramController {
         return programService.findById(id)
                 .map(program -> {
                     ProgramDTO dto = programMapper.toDTO(program);
+                    dto.setCatalogueSourceUrl(recognitions.programSource(id));
                     dto.setAverageRate(programRateService.getAverageNoteByProgramId(program.getId()));
                     return new ResponseEntity<>(dto, HttpStatus.OK);
                 })

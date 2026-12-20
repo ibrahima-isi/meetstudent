@@ -22,6 +22,8 @@ const FILES = [
   'features/not-found/not-found-page.ts',
   'features/programs/accreditation-links.ts',
   'features/programs/course-form.ts',
+  'features/programs/course-program-picker.ts',
+  'features/programs/new-course-page.ts',
   'features/programs/program-courses.ts',
   'features/programs/program-form.ts',
   'features/programs/programs-page.ts',

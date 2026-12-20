@@ -69,6 +69,20 @@
                 <td class="p-4 text-foreground">{{ course.programName || t('coursesCompare.notProvided') }}</td>
               }
             </tr>
+            <tr class="border-b border-border">
+              <th scope="row" class="p-4 text-muted-foreground font-medium">{{ t('coursesCompare.rowDuration') }}</th>
+              @for (course of courses(); track course.id) {
+                <td class="p-4 text-foreground">
+                  {{ course.durationHours ? t('courses.hours', { count: course.durationHours }) : t('coursesCompare.notProvided') }}
+                </td>
+              }
+            </tr>
+            <tr class="border-b border-border">
+              <th scope="row" class="p-4 text-muted-foreground font-medium">{{ t('coursesCompare.rowSemester') }}</th>
+              @for (course of courses(); track course.id) {
+                <td class="p-4 text-foreground">{{ course.semester ?? t('coursesCompare.notProvided') }}</td>
+              }
+            </tr>
             <tr>
               <th scope="row" class="p-4 text-muted-foreground font-medium">{{ t('coursesCompare.rowRate') }}</th>
               @for (course of courses(); track course.id) {

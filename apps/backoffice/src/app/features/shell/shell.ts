@@ -91,7 +91,8 @@ export class Shell {
   readonly nav: NavItem[] = [
     { path: '/moderation', label: 'Modération' },
     { path: '/schools', label: 'Écoles' },
-    { path: '/programs', label: 'Filières et cours' },
+    { path: '/programs', label: 'Filières' },
+    { path: '/courses', label: 'Cours' },
     { path: '/tags', label: 'Tags et accréditations' },
     { path: '/experts', label: 'Experts' },
     { path: '/messages', label: 'Messages' },

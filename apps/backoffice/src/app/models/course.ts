@@ -9,12 +9,14 @@ export interface CourseAccreditation {
   endsAt: number;
 }
 
-/** Mirrors the API `CourseDTO`. Embedded in a program, only `id`, `name`, `code` and `photoMediaId` are reliable. */
+/** Older courses may have no duration or semester. */
 export interface Course {
   id: number;
   code?: string | null;
   name: string;
   description?: string | null;
+  durationHours?: number | null;
+  semester?: number | null;
   programId?: number | null;
   photoMediaId?: number | null;
   photo?: (Pick<Media, 'id'> & Partial<Media>) | null;
@@ -29,6 +31,8 @@ export interface CourseInput {
   code?: string;
   name: string;
   description?: string;
+  durationHours?: number;
+  semester?: number;
   programId: number;
   photoMediaId?: number;
 }

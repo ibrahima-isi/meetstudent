@@ -26,6 +26,8 @@ describe('CoursesPageComponent', () => {
   });
   const full = course(1, 'Algorithms', {
     code: 'ALG1',
+    durationHours: 36,
+    semester: 2,
     averageRate: 4.26,
     programId: 7,
     programName: 'Computer Science',
@@ -96,6 +98,8 @@ describe('CoursesPageComponent', () => {
     const card = q('[data-testid="course-card"]') as HTMLElement;
 
     expect(card.textContent).toContain('Algorithms');
+    expect(card.textContent).toContain('36 h');
+    expect(card.textContent).toContain('Semester 2');
     expect(card.textContent).toContain('ALG1');
     expect(card.textContent).toContain('4.3');
     expect(card.textContent).toContain('Computer Science');
@@ -111,6 +115,8 @@ describe('CoursesPageComponent', () => {
     const card = (el().querySelectorAll('[data-testid="course-card"]')[1]) as HTMLElement;
 
     expect(card.textContent).toContain('Bare Course');
+    expect(card.textContent).not.toContain('Semester');
+    expect(card.textContent).not.toMatch(/\d+ h\b/);
     expect(card.querySelectorAll('[data-testid="not-provided"]').length).toBe(2);
     expect(card.textContent).toContain('Not provided');
     expect(card.querySelector('[data-testid="course-rate"]')).toBeNull();
@@ -214,18 +220,21 @@ describe('CoursesPageComponent', () => {
 
   it('keeps the search icon inside the input padding, clear of the typed text', async () => {
     await open('/courses');
-    const icon = input().parentElement!.querySelector('svg')!.getBoundingClientRect();
-    const box = input().getBoundingClientRect();
-    const textStart = box.left + parseFloat(getComputedStyle(input()).paddingLeft);
+    const style = getComputedStyle(input());
+    const inset = parseFloat(style.backgroundPositionX);
+    const iconWidth = parseFloat(style.backgroundSize);
 
-    expect(icon.left).toBeGreaterThanOrEqual(box.left);
-    expect(icon.right).toBeLessThanOrEqual(textStart);
+    expect(style.backgroundImage).not.toBe('none');
+    expect(inset).toBeGreaterThanOrEqual(12);
+    expect(inset + iconWidth + 8).toBeLessThanOrEqual(parseFloat(style.paddingInlineStart));
   });
 
   it('renders in French, the source language', async () => {
     await open('/courses', 'fr');
 
     expect(text()).toContain('2 cours trouvés');
+    expect(text()).toContain('36 h');
+    expect(text()).toContain('Semestre 2');
     expect(text()).toContain('Non renseigné');
     expect(text()).toContain('ALG1');
   });

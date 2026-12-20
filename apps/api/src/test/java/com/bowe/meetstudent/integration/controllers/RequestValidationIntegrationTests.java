@@ -123,6 +123,32 @@ class RequestValidationIntegrationTests {
     }
 
     @Test
+    void creatingAProgramWithCoursesRequiresASchool() throws Exception {
+        postAsAdmin("/api/v1/programs", """
+                {"name":"Science","courses":[{"name":"Algorithms","durationHours":30,"semester":2}]}
+                """)
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.schoolId").isNotEmpty());
+    }
+
+    @Test
+    void creatingCoursesInsideProgramsAndSchoolsRequiresPositiveHoursAndSemester() throws Exception {
+        var program = """
+                {"name":"Science","courses":[{"name":"Algorithms","durationHours":0}]}
+                """;
+        postAsAdmin("/api/v1/programs", program)
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$['courses[0].durationHours']").isNotEmpty())
+                .andExpect(jsonPath("$['courses[0].semester']").isNotEmpty());
+        postAsAdmin("/api/v1/schools", """
+                {"name":"University","programs":[%s]}
+                """.formatted(program))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$['programs[0].courses[0].durationHours']").isNotEmpty())
+                .andExpect(jsonPath("$['programs[0].courses[0].semester']").isNotEmpty());
+    }
+
+    @Test
     void createCourseWithEmptyObjectIs400() throws Exception {
         postAsAdmin("/api/v1/courses", "{}")
                 .andExpect(status().isBadRequest())

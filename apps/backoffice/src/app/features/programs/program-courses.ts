@@ -13,6 +13,10 @@ import { CourseForm } from './course-form';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (editing(); as target) {
+      <p class="mb-2 text-sm text-muted-foreground">
+        {{ program().schoolName || (program().schoolId ? 'École n° ' + program().schoolId : 'Sans école') }}
+        · {{ program().name }}
+      </p>
       <app-course-form [course]="target.course" [programId]="program().id" (saved)="onSaved()" (cancelled)="editing.set(null)" />
     } @else {
       <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
@@ -22,14 +26,13 @@ import { CourseForm } from './course-form';
           </button>
           <h2 class="text-2xl font-semibold text-foreground">Cours de « {{ program().name }} »</h2>
         </div>
-        <button
-          type="button"
-          data-new
-          (click)="editing.set({ course: null })"
-          class="btn btn-primary"
-        >
-          Nouveau cours
-        </button>
+        @if (program().schoolId) {
+          <button type="button" data-new (click)="editing.set({ course: null })" class="btn btn-primary">
+            Nouveau cours
+          </button>
+        } @else {
+          <p class="text-sm text-muted-foreground">Rattachez la filière à une école avant d’ajouter un cours.</p>
+        }
       </div>
 
       <div class="space-y-3">
@@ -47,6 +50,8 @@ import { CourseForm } from './course-form';
                 <tr>
                   <th scope="col" class="px-4 py-2">Nom</th>
                   <th scope="col" class="px-4 py-2">Code</th>
+                  <th scope="col" class="px-4 py-2">Durée</th>
+                  <th scope="col" class="px-4 py-2">Semestre</th>
                   <th scope="col" class="px-4 py-2">Photo</th>
                   <th scope="col" class="px-4 py-2 text-right">Actions</th>
                 </tr>
@@ -56,6 +61,8 @@ import { CourseForm } from './course-form';
                   <tr data-course>
                     <td class="px-4 py-2 font-medium text-foreground">{{ course.name }}</td>
                     <td class="px-4 py-2 text-muted-foreground">{{ course.code }}</td>
+                    <td class="px-4 py-2 text-muted-foreground">{{ course.durationHours ? course.durationHours + ' h' : '—' }}</td>
+                    <td class="px-4 py-2 text-muted-foreground">{{ course.semester ? 'Semestre ' + course.semester : '—' }}</td>
                     <td class="px-4 py-2 text-muted-foreground">{{ course.photoMediaId ? 'Oui' : '—' }}</td>
                     <td class="whitespace-nowrap px-4 py-2 text-right">
                       @if (pendingDeleteId() === course.id) {

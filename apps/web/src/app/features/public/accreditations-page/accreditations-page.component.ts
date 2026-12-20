@@ -3,7 +3,6 @@ import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { TranslocoDirective } from '@jsverse/transloco';
-import { LucideAngularModule, Search } from 'lucide-angular';
 import { Observable, Subject, catchError, debounceTime, filter, map, merge, of, switchMap, tap } from 'rxjs';
 import { pluralKey } from '@i18n/plural';
 import { Page, Accreditation } from '@models/entities';
@@ -17,7 +16,7 @@ const PAGE_SIZE = 12;
 
 @Component({
   selector: 'app-accreditations-page',
-  imports: [FormsModule, LucideAngularModule, TranslocoDirective, ErrorStateComponent],
+  imports: [FormsModule, TranslocoDirective, ErrorStateComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './accreditations-page.component.html',
 })
@@ -29,7 +28,6 @@ export class AccreditationsPageComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
   private readonly injector = inject(Injector);
 
-  protected readonly Search = Search;
 
   protected readonly accreditations = signal<Accreditation[]>([]);
   /** What the input shows right now; the API only hears the `term` the URL carries. */

@@ -28,7 +28,7 @@ describe('ProgramDetailPageComponent', () => {
     availableSeats: 12,
     duration: 2,
     courses: [
-      { id: 1, name: 'Algorithms', description: 'Sorting and graphs' },
+      { id: 1, name: 'Algorithms', description: 'Sorting and graphs', durationHours: 42, semester: 3 },
       { id: 2, name: 'Databases' },
     ],
   };
@@ -68,6 +68,10 @@ describe('ProgramDetailPageComponent', () => {
     }
     await navigation;
     await settle();
+    if (answer !== 'skip' && answer && typeof answer === 'object' && 'id' in answer) {
+      http.expectOne(`/api/v1/programs/${id}/recognitions?page=0&size=3`).flush({ content: [], number: 0, totalPages: 0, totalElements: 0 });
+      await settle();
+    }
   }
 
   function respond(answer: unknown) {
@@ -78,6 +82,86 @@ describe('ProgramDetailPageComponent', () => {
       req.flush(answer as object);
     }
   }
+
+  it('identifies the programme listing separately without implying recognition or open admissions', async () => {
+    const url = 'https://www.sencampus.com/formations/licence-professionnelle-genie-civil';
+    await open('5', { ...full, catalogueSourceUrl: url }, 'fr');
+
+    const listing = q('app-recognitions aside');
+    expect(listing?.textContent).toContain('Source de la formation');
+    expect(listing?.textContent).toContain('sencampus.com');
+    expect(listing?.textContent).toContain('les admissions sont ouvertes');
+    expect(listing?.querySelector('a')?.getAttribute('href')).toBe(url);
+    expect(listing?.querySelector('a')?.getAttribute('rel')).toContain('noreferrer');
+    expect(q('app-recognitions section')).toBeNull();
+  });
+
+  it('does not render an unsafe listing link', async () => {
+    await open('5', { ...full, catalogueSourceUrl: 'javascript:alert(1)' });
+    expect(q('app-recognitions aside')).toBeNull();
+  });
+
+  it('keeps programme details on a recognition error and retries only the official records', async () => {
+    await open('5', 'skip');
+    respond(full);
+    await settle();
+    http.expectOne('/api/v1/programs/5/recognitions?page=0&size=3').flush(null, { status: 503, statusText: 'Down' });
+    await settle();
+    expect(byId('program-name')?.textContent).toContain('Computer Science');
+    expect(q('[role="alert"]')?.textContent).toContain('official records');
+    (q('[role="alert"] button') as HTMLButtonElement).click();
+    const source = 'https://www.lecames.org/diplome_cames/web/site/repertoire-simple';
+    http.expectOne('/api/v1/programs/5/recognitions?page=0&size=3').flush({ number: 0, totalPages: 1, totalElements: 1, content: [
+      {
+        authority: 'CAMES', kind: 'RECOGNITION', reference: '2498', sourceUrl: source,
+        startsAt: 2022, endsAt: null, scope: null, programName: full.name, programId: 5,
+      },
+    ] });
+    await settle();
+    const records = q('app-recognitions');
+    expect(records?.textContent).toContain('whether admissions are open');
+    expect(records?.textContent).toContain('Recognition');
+    expect(records?.textContent).toContain('CAMES');
+    expect(records?.textContent).toContain('2498');
+    expect(records?.textContent).toContain('Select Senegal');
+    expect(records?.textContent).toContain('2022');
+    expect(records?.textContent).toContain('Expiry not specified');
+    expect(records?.querySelector('a')?.getAttribute('href')).toBe(source);
+    expect(records?.querySelector('a')?.getAttribute('rel')).toContain('noopener');
+    expect(q('[role="alert"]')).toBeNull();
+  });
+
+  for (const [lang, label] of [['fr', 'Refus d’accréditation'], ['en', 'Accreditation refused']] as const) {
+    it(`identifies a refused accreditation in ${lang}`, async () => {
+      await open('5', 'skip', lang);
+      respond(full);
+      await settle();
+      http.expectOne('/api/v1/programs/5/recognitions?page=0&size=3').flush({
+        number: 0, totalPages: 1, totalElements: 1,
+        content: [{
+          authority: 'ANAQ-Sup', kind: 'REFUSAL', reference: '101', sourceUrl: 'https://anaqsup.sn/acreditations/',
+          startsAt: 2023, endsAt: null, scope: null, programName: full.name, programId: 5,
+        }],
+      });
+      await settle();
+      expect(q('app-recognitions h3')?.textContent).toContain(label);
+    });
+  }
+
+  it('cancels stale requests and hides the section when no record is available', async () => {
+    await open('5', 'skip');
+    respond(full);
+    await settle();
+    const previous = http.expectOne('/api/v1/programs/5/recognitions?page=0&size=3');
+    await harness.navigateByUrl('/programs/6', ProgramDetailPageComponent);
+    respond({ ...full, id: 6 });
+    await settle();
+    expect(previous.cancelled).toBeTrue();
+    http.expectOne('/api/v1/programs/6/recognitions?page=0&size=3').flush({ content: [], number: 0, totalPages: 0, totalElements: 0 });
+    await settle();
+    expect(q('app-recognitions section')).toBeNull();
+    expect(q('[role="alert"]')).toBeNull();
+  });
 
   it('shows a subject cover when the programme has no photo', async () => {
     await open('5', { ...full, name: 'Médecine' });
@@ -142,6 +226,8 @@ describe('ProgramDetailPageComponent', () => {
     expect(courses.length).toBe(2);
     expect(courses[0].textContent).toContain('Algorithms');
     expect(courses[0].textContent).toContain('Sorting and graphs');
+    expect(flat(courses[0].textContent)).toContain('42 h · Semester 3');
+    expect(courses[1].textContent).not.toContain('Semester');
     expect(courses[1].textContent).toContain('Databases');
   });
 

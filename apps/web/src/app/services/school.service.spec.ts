@@ -48,6 +48,19 @@ describe('SchoolService', () => {
     httpMock.verify();
   });
 
+  it('omits only the historical V38 evidence tag from school details and listings', () => {
+    const regular = [{ id: 1, name: 'Établissement public' }, { id: 3, name: 'MESRI' }];
+    const school = {
+      id: 1, name: 'Test School',
+      tags: [{ id: 2, name: 'Habilitation MESRI documentée' }, ...regular],
+    };
+
+    service.getSchool(1).subscribe(item => expect(item.tags).toEqual(regular));
+    httpMock.expectOne(`${environment.apiUrl}/schools/1`).flush(school);
+    service.getSchools().subscribe(page => expect(page.content[0].tags).toEqual(regular));
+    httpMock.expectOne(r => r.url === `${environment.apiUrl}/schools`).flush({ content: [school] });
+  });
+
   it('keeps a null averageRate unrated and a real one as is', () => {
     const ratings: (number | undefined)[] = [];
     service.getSchool(1).subscribe((s) => ratings.push(s.rating));

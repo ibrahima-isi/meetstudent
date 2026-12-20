@@ -10,9 +10,11 @@ const api = 'http://api.test/api/v1';
 const program: Program = {
   id: 4,
   name: 'Master',
+  schoolId: 3,
+  schoolName: 'Université de Dakar',
   courses: [
     { id: 12, name: 'Statistiques', code: 'STA' },
-    { id: 11, name: 'Algèbre', code: 'ALG', photoMediaId: 3 },
+    { id: 11, name: 'Algèbre', code: 'ALG', photoMediaId: 3, durationHours: 32, semester: 3 },
   ],
 };
 
@@ -62,8 +64,36 @@ describe('ProgramCourses', () => {
     expect(rows[1].textContent).toContain('Statistiques');
   });
 
+  it('shows the saved schedule and keeps it editable in the program context', () => {
+    setup();
+    const row = all('tr[data-course]')[0];
+    expect(row.textContent).toContain('32 h');
+    expect(row.textContent).toContain('Semestre 3');
+    click('[data-edit]');
+    backend.expectOne((r) => r.url === `${api}/courses/11/accreditations`).flush({ content: [] });
+    backend.expectOne((r) => r.url === `${api}/accreditations`).flush({ content: [] });
+    expect(el().textContent).toContain('Université de Dakar');
+    expect(el().textContent).toContain('Master');
+    expect(q<HTMLInputElement>('#durationHours')!.value).toBe('32');
+    const semester = q<HTMLInputElement>('#semester')!;
+    expect(semester.value).toBe('3');
+    semester.value = '4';
+    semester.dispatchEvent(new Event('input'));
+    click('button[type=submit]');
+    const update = backend.expectOne(`${api}/courses/11`);
+    expect(update.request.body).toEqual(jasmine.objectContaining({ durationHours: 32, semester: 4, programId: 4 }));
+    update.flush({ id: 11, ...update.request.body });
+  });
+
+  it('requires an attached school before adding a course, without hiding existing courses', () => {
+    setup({ ...program, schoolId: null, schoolName: null });
+    expect(q('[data-new]')).toBeNull();
+    expect(el().textContent).toContain('Rattachez');
+    expect(all('tr[data-course]').length).toBe(2);
+  });
+
   it('shows an empty state', () => {
-    setup({ id: 4, name: 'Master', courses: [] });
+    setup({ ...program, courses: [] });
     expect(all('tr[data-course]').length).toBe(0);
     expect(el().textContent).toContain('Aucun cours');
   });
@@ -101,9 +131,14 @@ describe('ProgramCourses', () => {
     const name = q<HTMLInputElement>('#name')!;
     name.value = 'Probabilités';
     name.dispatchEvent(new Event('input'));
+    for (const [field, value] of [['durationHours', '30'], ['semester', '2']]) {
+      const input = q<HTMLInputElement>('#' + field)!;
+      input.value = value;
+      input.dispatchEvent(new Event('input'));
+    }
     click('button[type=submit]');
     const req = backend.expectOne(`${api}/courses`);
-    expect(req.request.body).toEqual({ name: 'Probabilités', programId: 4 });
+    expect(req.request.body).toEqual({ name: 'Probabilités', programId: 4, durationHours: 30, semester: 2 });
     req.flush({ id: 20, name: 'Probabilités' });
     fixture.detectChanges();
 

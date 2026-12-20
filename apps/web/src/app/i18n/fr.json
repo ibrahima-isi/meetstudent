@@ -421,6 +421,7 @@
     "tagline": "Trouvez votre établissement idéal",
     "searchPlaceholder": "Rechercher un établissement...",
     "filters": "Filtres",
+    "sortBy": "Trier les établissements",
     "sortName": "Trier par A-Z",
     "sortCity": "Trier par Ville",
     "city": "Ville",
@@ -555,6 +556,8 @@
     }
   },
   "courses": {
+    "hours": "{{ count }} h",
+    "semester": "Semestre {{ number }}",
     "heroTitle": "Explorez les cours",
     "heroText": "Recherchez les cours dispensés dans les formations des écoles et universités du Sénégal.",
     "searchPlaceholder": "Rechercher un cours...",
@@ -591,6 +594,8 @@
     "rowName": "Cours",
     "rowCode": "Code",
     "rowProgram": "Formation",
+    "rowDuration": "Durée",
+    "rowSemester": "Semestre",
     "rowRate": "Note moyenne"
   },
   "accreditations": {
@@ -610,6 +615,34 @@
     "loadMore": "Voir plus",
     "loadMoreError": "Impossible de charger d'autres accréditations."
   },
+  "recognitions": {
+    "title": "Décisions officielles",
+    "notice": "Ce catalogue recense des décisions parfois anciennes. Vérifiez leur portée et leur validité à la source.",
+    "admissions": "Confirmez auprès de l’établissement que la formation est toujours proposée et que les admissions sont ouvertes.",
+    "schoolSource": "Source de l’établissement",
+    "programSource": "Source de la formation",
+    "archivedCopy": "archive",
+    "kinds": {
+      "APPROVAL": "Agrément définitif",
+      "PROVISIONAL_APPROVAL": "Agrément provisoire",
+      "EXTENSION": "Extension",
+      "AUTHORIZATION": "Habilitation",
+      "ACCREDITATION": "Accréditation",
+      "REFUSAL": "Refus d’accréditation",
+      "RECOGNITION": "Reconnaissance du diplôme"
+    },
+    "archive": "Source archivée",
+    "more": "Voir plus de décisions",
+    "source": "Source",
+    "scope": "Périmètre de la décision",
+    "issued": "Décision de {{ year }}",
+    "ends": "Échéance en {{ year }}",
+    "unknownEnd": "Échéance non précisée",
+    "camesFilter": "Sélectionnez le Sénégal dans le répertoire du CAMES.",
+    "unknownYear": "Année de décision non précisée",
+    "loading": "Chargement des décisions officielles…",
+    "loadError": "Impossible de charger les décisions officielles."
+  },
   "schoolDetail": {
     "loginRequired": "Connexion requise",
     "loginRequiredText": "Vous devez être connecté pour effectuer cette action.",
@@ -617,9 +650,8 @@
     "cancel": "Annuler",
     "back": "Retour",
     "about": "À propos",
-    "accreditations": "Accréditations",
     "expertise": "Domaines d'expertise",
-    "programmes": "Formations disponibles ({{ count }})",
+    "programmes": "Formations recensées ({{ count }})",
     "years": {
       "one": "{{ count }} an",
       "other": "{{ count }} ans"

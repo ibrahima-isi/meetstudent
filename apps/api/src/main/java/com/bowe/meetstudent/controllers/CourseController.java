@@ -31,9 +31,6 @@ import org.springframework.validation.annotation.Validated;
 import com.bowe.meetstudent.dto.validation.OnCreate;
 import jakarta.validation.groups.Default;
 
-
-import java.util.Optional;
-
 @RestController
 @RequiredArgsConstructor
 @RequestMapping(path = "/api/v1/courses")
@@ -101,8 +98,13 @@ public class CourseController {
         return ResponseEntity.noContent().build();
     }
 
+    private Program findProgram(int id) {
+        return programService.findById(id)
+                .orElseThrow(() -> new FieldValidationException("programId", "Program not found"));
+    }
+
     @PostMapping
-    @Operation(summary = "Create a new course", description = "Adds a new course to the system, optionally linking it to a program.")
+    @Operation(summary = "Create a new course", description = "Requires positive teaching hours and semester, and a program belonging to a school.")
     @ApiResponse(responseCode = "201", description = "Course created successfully")
     @ApiResponse(responseCode = "400", description = "Invalid Program ID or input data")
     @ApiResponse(responseCode = "409", description = "Course code already exists")
@@ -111,15 +113,14 @@ public class CourseController {
             Course course = courseMapper.toEntity(courseDTO);
             course.setId(null);
 
-            if (courseDTO.getProgramId() != null) {
-                Optional<Program> programOpt = programService.findById(courseDTO.getProgramId());
-                if (programOpt.isEmpty()) {
-                    throw new FieldValidationException("programId", "Program not found");
-                }
-                course.setProgram(programOpt.get());
-            } else {
-                course.setProgram(null);
+            if (courseDTO.getProgramId() == null) {
+                throw new FieldValidationException("programId", "Program is required");
             }
+            var program = findProgram(courseDTO.getProgramId());
+            if (program.getSchool() == null) {
+                throw new FieldValidationException("programId", "Program must belong to a school");
+            }
+            course.setProgram(program);
 
             Course savedCourse = courseService.save(course);
             return new ResponseEntity<>(courseMapper.toDTO(savedCourse), HttpStatus.CREATED);
@@ -193,9 +194,7 @@ public class CourseController {
         try (var ignored = mediaWriteGate.enterWrite()) {
             Course updates = courseMapper.toEntity(newCourseDTO);
             if (newCourseDTO.getProgramId() != null) {
-                Optional<Program> programOpt = programService.findById(newCourseDTO.getProgramId());
-                if (programOpt.isEmpty()) throw new FieldValidationException("programId", "Program not found");
-                updates.setProgram(programOpt.get());
+                updates.setProgram(findProgram(newCourseDTO.getProgramId()));
             }
 
             Course saved = courseService.patch(id, updates);
@@ -215,9 +214,7 @@ public class CourseController {
         try (var ignored = mediaWriteGate.enterWrite()) {
             Course updates = courseMapper.toEntity(courseDTO);
             if (courseDTO.getProgramId() != null) {
-                Optional<Program> programOpt = programService.findById(courseDTO.getProgramId());
-                if (programOpt.isEmpty()) throw new FieldValidationException("programId", "Program not found");
-                updates.setProgram(programOpt.get());
+                updates.setProgram(findProgram(courseDTO.getProgramId()));
             }
 
             Course saved = courseService.patch(id, updates);

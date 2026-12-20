@@ -3,13 +3,14 @@ import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { TranslocoDirective } from '@jsverse/transloco';
-import { LucideAngularModule, GraduationCap, Search, Star } from 'lucide-angular';
+import { LucideAngularModule, GraduationCap, Star } from 'lucide-angular';
 import { Observable, Subject, catchError, debounceTime, filter, map, merge, of, switchMap, tap } from 'rxjs';
 import { pluralKey } from '@i18n/plural';
 import { Page, Course } from '@models/entities';
 import { LocaleService } from '@services/locale.service';
 import { MediaService } from '@services/media.service';
 import { CourseService } from '@services/course.service';
+import { CourseScheduleComponent } from '@shared/components/course-schedule/course-schedule.component';
 import { ErrorStateComponent } from '@shared/components/error-state/error-state.component';
 import { ImageWithFallbackComponent } from '@shared/components/image-with-fallback/image-with-fallback.component';
 import { parseIdList } from '@shared/compare-selection';
@@ -24,7 +25,7 @@ const COMPARE_MAX = 3;
 
 @Component({
   selector: 'app-courses-page',
-  imports: [FormsModule, LucideAngularModule, TranslocoDirective, ErrorStateComponent, ImageWithFallbackComponent],
+  imports: [FormsModule, LucideAngularModule, TranslocoDirective, CourseScheduleComponent, ErrorStateComponent, ImageWithFallbackComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './courses-page.component.html',
 })
@@ -37,7 +38,6 @@ export class CoursesPageComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
   private readonly injector = inject(Injector);
 
-  protected readonly Search = Search;
   protected readonly Star = Star;
   protected readonly GraduationCap = GraduationCap;
 

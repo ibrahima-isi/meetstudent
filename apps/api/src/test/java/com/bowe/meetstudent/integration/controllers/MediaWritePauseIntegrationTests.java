@@ -309,7 +309,7 @@ class MediaWritePauseIntegrationTests {
 
         mockMvc.perform(post("/api/v1/courses")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"name\":\"C2\",\"code\":\"C2\"}")
+                        .content("{\"name\":\"C2\",\"code\":\"C2\",\"durationHours\":30,\"semester\":1}")
                         .with(TestDataUtil.mockUser(99, "ROLE_ADMIN")))
                 .andExpect(status().isServiceUnavailable())
                 .andExpect(header().string(HttpHeaders.RETRY_AFTER, "60"));

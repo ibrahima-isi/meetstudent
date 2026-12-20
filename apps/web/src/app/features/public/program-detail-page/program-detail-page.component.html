@@ -81,6 +81,10 @@
         </section>
       }
 
+      @if (p.id != null) {
+        <app-recognitions target="programs" [entityId]="p.id" [catalogueSourceUrl]="p.catalogueSourceUrl" />
+      }
+
       @if (p.courses && p.courses.length > 0) {
         <section data-testid="program-courses" class="bg-card rounded-xl border border-border shadow-sm p-6">
           <h2 class="text-foreground text-xl font-bold mb-4">{{ t('programDetail.courses', { count: p.courses.length }) }}</h2>
@@ -88,6 +92,7 @@
             @for (course of p.courses; track course.id) {
               <li data-testid="course-item" class="border-b border-border last:border-b-0 pb-4 last:pb-0">
                 <h3 class="text-foreground font-bold break-words">{{ course.name }}</h3>
+                <app-course-schedule [course]="course" />
                 @if (course.description) {
                   <p class="text-muted-foreground text-sm mt-1 whitespace-pre-line break-words">{{ course.description }}</p>
                 }

@@ -89,10 +89,10 @@
         </span>
         <h1 class="text-white mb-3 text-2xl sm:text-3xl md:text-4xl font-bold line-clamp-2 break-words">{{ detail.name }}</h1>
         <div class="flex items-center gap-4 flex-wrap">
-          @if (detail.address; as address) {
+          @if (schoolAddress()?.header; as headerAddress) {
             <div class="flex items-center gap-2">
               <lucide-icon [img]="MapPin" class="w-5 h-5 text-indigo-300"></lucide-icon>
-              <span class="font-medium">{{ address.location }}, {{ address.city }}</span>
+              <span class="font-medium">{{ headerAddress }}</span>
             </div>
           }
         </div>
@@ -108,21 +108,7 @@
           <h2 class="text-foreground mb-3 text-xl font-bold">{{ t('schoolDetail.about') }}</h2>
           <p class="text-muted-foreground leading-relaxed">{{ detail.description || t('common.noDescription') }}</p>
 
-          <!-- Accreditations and Tags as Buttons -->
           <div class="mt-6 space-y-4">
-            @if (detail.accreditations && detail.accreditations!.length > 0) {
-              <div>
-                <h3 class="text-sm font-bold text-muted-foreground uppercase tracking-wider mb-3">{{ t('schoolDetail.accreditations') }}</h3>
-                <div class="flex flex-wrap gap-2">
-                  @for (acc of detail.accreditations; track acc.id) {
-                    <button class="px-4 py-2 bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 text-sm font-semibold rounded-lg border border-emerald-100 dark:border-emerald-500/30 hover:bg-emerald-100 dark:hover:bg-emerald-500/20 transition-colors cursor-pointer">
-                      {{ acc.name }}
-                    </button>
-                  }
-                </div>
-              </div>
-            }
-
             @if (detail.tags && detail.tags!.length > 0) {
               <div>
                 <h3 class="text-sm font-bold text-muted-foreground uppercase tracking-wider mb-3">{{ t('schoolDetail.expertise') }}</h3>
@@ -137,6 +123,10 @@
             }
           </div>
         </div>
+
+        @if (detail.id != null) {
+          <app-recognitions target="schools" [entityId]="detail.id" [catalogueSourceUrl]="detail.catalogueSourceUrl" />
+        }
 
         <div class="space-y-4">
           <div class="flex items-center justify-between mb-4">
@@ -303,13 +293,17 @@
         <div class="bg-card rounded-xl shadow-sm border border-border p-6">
           <h3 class="text-foreground mb-4 font-bold">{{ t('schoolDetail.information') }}</h3>
           <div class="space-y-4 text-sm">
-            @if (detail.address; as address) {
+            @if (schoolAddress(); as address) {
               <div data-testid="school-address" class="flex items-start gap-3">
                 <lucide-icon [img]="MapPin" class="w-5 h-5 text-muted-foreground shrink-0"></lucide-icon>
                 <div>
                   <p class="text-foreground font-medium">{{ t('schoolDetail.address') }}</p>
-                  <p class="text-muted-foreground">{{ address.location }}</p>
-                  <p class="text-muted-foreground">{{ address.city }}, {{ address.country }}</p>
+                  @if (address.location) {
+                    <p class="text-muted-foreground">{{ address.location }}</p>
+                  }
+                  @if (address.cityCountry) {
+                    <p class="text-muted-foreground">{{ address.cityCountry }}</p>
+                  }
                 </div>
               </div>
             }
@@ -349,6 +343,7 @@
                     <div>
                       <h4 class="text-foreground font-bold text-lg mb-1">{{ course.name }}</h4>
                       <p class="text-xs text-indigo-600 dark:text-indigo-400 font-bold tracking-wide uppercase">{{ course.code }}</p>
+                      <app-course-schedule [course]="course" />
                     </div>
                   </div>
                   @if (course.description) {

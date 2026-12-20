@@ -67,6 +67,8 @@ public class TestDataUtil {
 
     public static CourseDTO createCourseDto(){
         return CourseDTO.builder()
+                .durationHours(30)
+                .semester(1)
                 .name(faker.educator().course())
                 .code(faker.random().hex(5))
                 .build();
