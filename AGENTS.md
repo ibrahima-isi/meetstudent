@@ -39,7 +39,7 @@ Prepare the requested work, run the relevant checks, and create signed commits w
 - Use Subagents: Haikou for read only purpose and small simple coding tasks, sonnet for complex and planned coding tasks and standard review and opus for planning, brainstorming, heavy complexe taxes and code and security review
 
 **After a verified merge to `main`**
-- Bring the full stack up locally with Docker and run live tests against `main` before considering PR delivery finished: `docker compose up --build`, then exercise the API and the front (see Commands below).
+- Run local Docker tests after a merge only when the repository owner explicitly requests them. When requested, start the full stack with `docker compose up --build` and test the API and web app against `main` (see Commands below).
 
 **Docker resources**
 - **Always tear the stack down when the tests are done: `docker compose down`.** This applies to every stack you start, not just the post-merge check, and it is not optional — containers, the Postgres volume and the published ports (4200, 8080, 5432) otherwise stay held between tasks and collide with the next run.
