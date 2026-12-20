@@ -18,6 +18,7 @@ public class CustomUserDetailsService implements UserDetailsService {
     @Override
     public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
         var user = userService.getUserByEmail(username)
+                .filter(account -> account.getPassword() != null)
                 .orElseThrow(() -> new UsernameNotFoundException("User not found with email: " + username));
 
         String roleName = user.getRole().getName();

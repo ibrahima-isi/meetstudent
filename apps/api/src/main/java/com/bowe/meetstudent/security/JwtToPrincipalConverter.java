@@ -13,6 +13,8 @@ public class JwtToPrincipalConverter {
                 .id(Integer.valueOf(jwt.getSubject()))
                 .username(jwt.getClaim("email").asString())
                 .password("")
+                .passwordVersion(jwt.getClaim("pv").asInt())
+                .sessionId(jwt.getClaim("sid").asString())
                 .authorities(
                         extractAuthoritiesFromClaim(jwt)
                 )

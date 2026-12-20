@@ -236,6 +236,7 @@ describe('RegisterFormComponent translations', () => {
     transloco.setActiveLang(lang);
     fixture = TestBed.createComponent(RegisterFormComponent);
     fixture.detectChanges();
+    httpMock.expectOne(environment.apiUrl + '/auth/social/providers').flush([]);
     await fixture.whenStable();
   }
 

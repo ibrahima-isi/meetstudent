@@ -18,12 +18,15 @@ describe('LoginFormComponent translations', () => {
     return (fixture.nativeElement as HTMLElement).textContent ?? '';
   }
 
-  async function render(lang: 'fr' | 'en') {
+  async function render(lang: 'fr' | 'en', providers: string[] = []) {
     const transloco = TestBed.inject(TranslocoService);
     // *transloco renders nothing until the dynamic import resolves.
     await firstValueFrom(transloco.load(lang));
     transloco.setActiveLang(lang);
     fixture = TestBed.createComponent(LoginFormComponent);
+    fixture.detectChanges();
+    // Both locale renders in a test share provider discovery.
+    httpMock.match(environment.apiUrl + '/auth/social/providers').forEach(req => req.flush(providers));
     fixture.detectChanges();
     await fixture.whenStable();
   }
@@ -46,6 +49,19 @@ describe('LoginFormComponent translations', () => {
     httpMock.verify();
     // A successful sign-in persists the session; never hand it to the next spec.
     localStorage.clear();
+  });
+
+  it('offers only the activated provider next to password access', async () => {
+    await render('fr', ['google']);
+    expect(text()).toContain('Continuer avec Google');
+    expect(text()).not.toContain('Microsoft');
+    expect(fixture.nativeElement.querySelector('input[type=password]')).toBeTruthy();
+  });
+
+  it('offers both providers in English', async () => {
+    await render('en', ['google', 'microsoft']);
+    expect(text()).toContain('Continue with Google');
+    expect(text()).toContain('Continue with Microsoft');
   });
 
   it('renders in French, the source language', async () => {

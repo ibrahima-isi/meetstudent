@@ -72,6 +72,15 @@ file:
   max-personal-bytes: ${MEDIA_MAX_PERSONAL_BYTES:104857600}
 
 app:
+  oidc:
+    google:
+      enabled: ${OIDC_GOOGLE_ENABLED:false}
+      client-id: ${OIDC_GOOGLE_CLIENT_ID:}
+      client-secret: ${OIDC_GOOGLE_CLIENT_SECRET:}
+    microsoft:
+      enabled: ${OIDC_MICROSOFT_ENABLED:false}
+      client-id: ${OIDC_MICROSOFT_CLIENT_ID:}
+      client-secret: ${OIDC_MICROSOFT_CLIENT_SECRET:}
   # Consumed by AdminBootstrapRunner: mandatory under prod (password >= 12 chars), optional under
   # dev/docker, where leaving both empty keeps the seeded development admin.
   admin:

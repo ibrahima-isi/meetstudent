@@ -104,6 +104,12 @@ services:
       # Mailbox that receives the contact-form messages (stored either way, mailed only with MAIL_ENABLED=true).
       CONTACT_RECIPIENT: ${CONTACT_RECIPIENT:-contact@meetstudent.com}
       # Origin used for the links in emails (https is enforced in prod when mail is on).
+      OIDC_GOOGLE_ENABLED: ${OIDC_GOOGLE_ENABLED:-false}
+      OIDC_GOOGLE_CLIENT_ID: ${OIDC_GOOGLE_CLIENT_ID:-}
+      OIDC_GOOGLE_CLIENT_SECRET: ${OIDC_GOOGLE_CLIENT_SECRET:-}
+      OIDC_MICROSOFT_ENABLED: ${OIDC_MICROSOFT_ENABLED:-false}
+      OIDC_MICROSOFT_CLIENT_ID: ${OIDC_MICROSOFT_CLIENT_ID:-}
+      OIDC_MICROSOFT_CLIENT_SECRET: ${OIDC_MICROSOFT_CLIENT_SECRET:-}
       FRONTEND_BASE_URL: ${FRONTEND_BASE_URL:-https://${DOMAIN}}
       # Unset values are not passed to the container; set them to enable SMTP.
       SPRING_MAIL_HOST:

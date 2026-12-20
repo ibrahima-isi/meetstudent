@@ -58,7 +58,9 @@ public class WebSecurityConfig {
                                 // Container error dispatch target: must stay reachable or every
                                 // sendError() (403, 404, ...) is rewritten into a 401.
                                 .requestMatchers("/error").permitAll()
-                                // The one authenticated endpoint under /auth: must precede the permitAll below.
+                                // Account management requires an existing MeetStudent session.
+                                .requestMatchers("/api/v1/auth/social/methods", "/api/v1/auth/social/link",
+                                        "/api/v1/auth/social/unlink").authenticated()
                                 .requestMatchers(HttpMethod.POST, "/api/v1/auth/email-verification/resend").authenticated()
                                 .requestMatchers("/api/v1/auth/**").permitAll()
                                 .requestMatchers("/uploads/public/**").permitAll()

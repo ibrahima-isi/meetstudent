@@ -57,6 +57,8 @@ class UserServiceTest {
     @Mock private com.bowe.meetstudent.repositories.ProgramRateRepository programRateRepository;
     @Mock private com.bowe.meetstudent.repositories.CourseRateRepository courseRateRepository;
 
+    @Mock private com.bowe.meetstudent.services.AddressIssueLock registrationLock;
+
     @InjectMocks
     private UserService userService;
 

@@ -62,6 +62,29 @@ describe('refreshInterceptor without Web Locks', () => {
     localStorage.clear();
   });
 
+  it('never carries provider credentials into the login return URL after a refused refresh', () => {
+    spyOnProperty(router, 'url').and.returnValue('/fr/auth/callback/google?code=test&state=sample');
+    const endpoint = environment.apiUrl + '/auth/social/exchange';
+    http.post(endpoint, {}).subscribe({ error: () => undefined });
+    backend.expectOne(endpoint).flush(null, { status: 401, statusText: 'Unauthorized' });
+    backend.expectOne(refreshUrl).flush(null, { status: 401, statusText: 'Unauthorized' });
+    expect(navigate).toHaveBeenCalledOnceWith(['/', 'fr', 'login'], { queryParams: { reason: 'expired' } });
+    expect(JSON.stringify(tokens.transition())).not.toContain('callback');
+  });
+
+  it('retries the authenticated provider exchange once after a successful refresh', () => {
+    const endpoint = environment.apiUrl + '/auth/social/exchange';
+    const body = { provider: 'google', code: 'one-use', verifier: 'secret', state: 'state' };
+    http.post(endpoint, body).subscribe();
+    backend.expectOne(endpoint).flush(null, { status: 401, statusText: 'Unauthorized' });
+    backend.expectOne(refreshUrl).flush({ accessToken: 'new-access', refreshToken: 'new-refresh' });
+    const retry = backend.expectOne(endpoint);
+    expect(retry.request.headers.get('Authorization')).toBe('Bearer new-access');
+    expect(retry.request.body).toEqual(body);
+    retry.flush({ status: 'reauth', proof: 'oidc:secret' });
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
   it('does not replay an interrupted upload or revoke the session during an outage', () => {
     http.post('/api/media', {}).subscribe({ error: () => undefined });
     backend.expectOne('/api/media').flush(null, { status: 401, statusText: 'Unauthorized' });

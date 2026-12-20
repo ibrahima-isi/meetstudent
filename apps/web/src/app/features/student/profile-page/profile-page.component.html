@@ -43,6 +43,9 @@
   <div class="mx-auto grid max-w-5xl gap-6 px-4 py-8 sm:px-6 lg:grid-cols-3">
     <div [class]="(!settings() && isStudent() ? 'lg:col-span-2' : 'lg:col-span-3') + ' min-w-0 space-y-6'">
       @if (settings()) {
+        @if (!isAdmin()) {
+          <app-social-access [settings]="true" />
+        }
         <section class="rounded-2xl border border-border bg-card p-5 sm:p-6">
           <h2 class="text-xl font-semibold text-foreground">{{ t('settings.photo') }}</h2>
           <p class="my-3 text-sm text-muted-foreground">{{ t('settings.photoHint') }}</p>
@@ -164,12 +167,16 @@
             </div>
             <div class="min-w-0 border-t border-border pt-5">
               <h3 class="mb-4 font-semibold text-foreground">{{ t('settings.security') }}</h3>
-              <label for="profile-current-password" class="mb-2 block text-sm font-medium text-foreground">{{ t('profile.currentPassword') }}</label>
-              <input id="profile-current-password" type="password" autocomplete="current-password"
-                [formControl]="form.controls.currentPassword" data-testid="profile-current-password"
-                [attr.aria-invalid]="!!(clientError('currentPassword') || serverError('currentPassword'))"
-                aria-describedby="profile-error-currentPassword" class="field-input mb-2" />
-              <ng-container *ngTemplateOutlet="fieldErrors; context: { $implicit: 'currentPassword' }" />
+              @if (!social.passwordless()) {
+                <label for="profile-current-password" class="mb-2 block text-sm font-medium text-foreground">{{ t('profile.currentPassword') }}</label>
+                <input id="profile-current-password" type="password" autocomplete="current-password"
+                  [formControl]="form.controls.currentPassword" data-testid="profile-current-password"
+                  [attr.aria-invalid]="!!(clientError('currentPassword') || serverError('currentPassword'))"
+                  aria-describedby="profile-error-currentPassword" class="field-input mb-2" />
+                <ng-container *ngTemplateOutlet="fieldErrors; context: { $implicit: 'currentPassword' }" />
+              } @else if (!social.verified()) {
+                <p class="text-sm text-muted-foreground">{{ t('auth.social.verify') }}</p>
+              }
               <label for="profile-password" class="mb-2 block text-sm font-medium text-foreground">{{ t('profile.newPassword') }}</label>
               <input
                 id="profile-password"
@@ -283,16 +290,20 @@
           <h2 class="text-xl font-semibold text-foreground">{{ t('settings.deletion') }}</h2>
           @if (confirmingDelete()) {
             <p class="text-muted-foreground">{{ t('settings.warning') }}</p>
-            <label for="delete-password" class="block font-medium">{{ t('profile.currentPassword') }}</label>
-            <input id="delete-password" type="password" autocomplete="current-password" class="field-input"
-              [formControl]="deletePassword" />
+            @if (!social.passwordless()) {
+              <label for="delete-password" class="block font-medium">{{ t('profile.currentPassword') }}</label>
+              <input id="delete-password" type="password" autocomplete="current-password" class="field-input"
+                [formControl]="deletePassword" />
+            } @else if (!social.verified()) {
+              <p>{{ t('auth.social.verify') }}</p>
+            }
             @if (deleteError()) {
               <p role="alert" class="text-destructive">{{ t('settings.deleteError') }}</p>
             }
             <div class="flex flex-wrap gap-3">
               <button type="button" class="btn btn-secondary" (click)="closeDelete()" [disabled]="deleting()">{{ t('profile.cancel') }}</button>
               <button type="button" data-testid="confirm-delete" class="btn btn-secondary text-destructive"
-                (click)="deleteAccount()" [disabled]="deletePassword.invalid || deleting() || uploadingPhoto() || isSaving()">
+                (click)="deleteAccount()" [disabled]="(social.passwordless() ? !social.verified() : deletePassword.invalid) || deleting() || uploadingPhoto() || isSaving()">
                 {{ t('settings.confirm') }}
               </button>
             </div>

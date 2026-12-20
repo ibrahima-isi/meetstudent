@@ -34,6 +34,12 @@
   }
 
   @if (step() === 1) {
+    @if (registration) {
+      <p class="mb-2 text-muted-foreground">{{ t('auth.social.finish') }}</p>
+      <button type="button" class="btn btn-ghost mb-4" (click)="restart()">{{ t('profile.cancel') }}</button>
+    } @else {
+      <app-social-access />
+    }
     <form [formGroup]="step1Form" (ngSubmit)="handleNextStep()" class="space-y-5">
       <div class="grid grid-cols-2 gap-3">
         <div>
@@ -236,7 +242,7 @@
             placeholder="••••••••"
           />
         </div>
-        <p class="text-muted-foreground mt-1">{{ t('auth.register.passwordHint') }}</p>
+        <p class="text-muted-foreground mt-1">{{ t(registration ? 'auth.social.optional' : 'auth.register.passwordHint') }}</p>
         @if (fieldError('password'); as message) {
           <p class="text-red-600 dark:text-red-400 mt-1" id="password-error" role="alert" data-testid="error-password">{{ message }}</p>
         }
@@ -296,7 +302,7 @@
   <div class="mt-6 text-center">
     <p class="text-muted-foreground">
       {{ t('auth.register.hasAccount') }}
-      <button (click)="goTo('login')" class="text-brand font-medium hover:underline">{{ t('auth.register.signIn') }}</button>
+      <button (click)="signInInstead()" class="text-brand font-medium hover:underline">{{ t('auth.register.signIn') }}</button>
     </p>
   </div>
 </div>

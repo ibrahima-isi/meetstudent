@@ -1,3 +1,5 @@
+import { SocialAccessComponent } from '../../auth/social/social-access.component';
+import { SocialAuthService } from '@services/social-auth.service';
 import { ChangeDetectionStrategy, Component, signal, input, OnInit, inject, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -37,6 +39,7 @@ type SaveStatus = 'saved' | 'fieldErrors' | 'failed' | 'locked' | null;
     LucideAngularModule,
     UserDocumentsComponent,
     ProfileEmailSectionComponent,
+    SocialAccessComponent,
     MeshBackgroundComponent,
     WishlistItemComponent,
     WishlistProgramItemComponent,
@@ -45,6 +48,7 @@ type SaveStatus = 'saved' | 'fieldErrors' | 'failed' | 'locked' | null;
   templateUrl: './profile-page.component.html'
 })
 export class ProfilePageComponent implements OnInit {
+  protected readonly social = inject(SocialAuthService);
   readonly settings = input(false);
   private readonly media = inject(MediaService);
   protected readonly avatar = computed(() => this.media.resolveUrl({ publicUrl: this.profile().photoUrl ?? null }));
@@ -120,7 +124,7 @@ export class ProfilePageComponent implements OnInit {
   constructor() {
     this.form.controls.password.valueChanges.subscribe((password) => {
       const current = this.form.controls.currentPassword;
-      current.setValidators(password ? Validators.required : null);
+      current.setValidators(password && !this.social.passwordless() ? Validators.required : null);
       current.updateValueAndValidity();
     });
     // Editing a field drops the message the API attached to it.
@@ -191,7 +195,9 @@ export class ProfilePageComponent implements OnInit {
     }
 
     const { password, currentPassword, phone, ...fields } = this.form.getRawValue();
-    const changes: ProfileUpdate = password ? { ...fields, password, currentPassword } : fields;
+    const credential = password && this.social.passwordless() ? this.social.takeProof() : currentPassword;
+    if (password && !credential) return;
+    const changes: ProfileUpdate = password ? { ...fields, password, currentPassword: credential } : fields;
 
     if (this.form.controls.phone.dirty) changes.phone = phone.replace(/[ -]/g, '');
     this.serverErrors.set({});
@@ -266,10 +272,12 @@ export class ProfilePageComponent implements OnInit {
 
   protected deleteAccount(): void {
     const id = this.profile().id;
-    if (!id || !this.confirmingDelete() || this.deletePassword.invalid || this.deleting()) return;
+    if (!id || !this.confirmingDelete() || this.deleting()) return;
+    const credential = this.social.passwordless() ? this.social.takeProof() : this.deletePassword.value;
+    if (!credential) return;
     this.deleting.set(true);
     this.deleteError.set(false);
-    this.userService.deleteAccount(id, this.deletePassword.value).subscribe({
+    this.userService.deleteAccount(id, credential).subscribe({
       next: () => {
         this.tokenService.clear();
         this.goTo('login');

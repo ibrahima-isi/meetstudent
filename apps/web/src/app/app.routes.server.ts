@@ -21,6 +21,7 @@ import { RenderMode, ServerRoute } from '@angular/ssr';
  * the catch-all, and in step with the `authGuard` routes (a spec checks it).
  */
 export const serverRoutes: ServerRoute[] = [
+  { path: ':lang/auth/callback/:provider', renderMode: RenderMode.Client },
   { path: ':lang/home', renderMode: RenderMode.Client },
   { path: ':lang/settings', renderMode: RenderMode.Client },
   { path: ':lang/profile', renderMode: RenderMode.Client },

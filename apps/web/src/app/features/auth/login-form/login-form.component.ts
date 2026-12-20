@@ -1,3 +1,5 @@
+import { SocialAccessComponent } from '../social/social-access.component';
+import { SocialAuthService } from '@services/social-auth.service';
 import { ChangeDetectionStrategy, Component, signal, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
@@ -17,10 +19,11 @@ interface Notice {
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-login-form',
-  imports: [CommonModule, ReactiveFormsModule, LucideAngularModule, TranslocoDirective, RouterLink],
+  imports: [SocialAccessComponent, CommonModule, ReactiveFormsModule, LucideAngularModule, TranslocoDirective, RouterLink],
   templateUrl: './login-form.component.html'
 })
 export class LoginFormComponent {
+  protected readonly social = inject(SocialAuthService);
   private fb = inject(FormBuilder);
   private authService = inject(AuthService);
   private readonly router = inject(Router);
@@ -101,6 +104,10 @@ export class LoginFormComponent {
 
   /** Back to the page `authGuard` interrupted, else home. Same-site paths only. */
   private afterLogin(): void {
+    if (this.social.afterLogin()) {
+      this.goTo('settings');
+      return;
+    }
     const returnUrl = this.route.snapshot.queryParamMap.get('returnUrl');
     if (returnUrl?.startsWith('/') && !returnUrl.startsWith('//')) {
       void this.router.navigateByUrl(returnUrl);

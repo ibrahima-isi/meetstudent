@@ -4,6 +4,7 @@
     <p class="text-muted-foreground">{{ t('auth.login.subtitle') }}</p>
   </div>
 
+  <app-social-access />
   <form [formGroup]="loginForm" (ngSubmit)="handleSubmit()" class="space-y-5">
     @if (error()) {
       <div role="alert" class="bg-red-50 border border-red-200 dark:bg-red-950/40 dark:border-red-900 rounded-lg p-4 flex items-start gap-3">

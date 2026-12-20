@@ -273,6 +273,27 @@
     "backHome": "Back to home"
   },
   "auth": {
+    "social": {
+      "continue": "Continue with {{provider}}",
+      "wait": "Verifying your identity…",
+      "cancelled": "Sign-in cancelled.",
+      "failed": "This request failed. Try again or contact support if the problem persists.",
+      "existing": "Sign in using an existing method, then confirm linking {{provider}} in settings.",
+      "finish": "Complete your profile to finish signing up.",
+      "optional": "Optional. Leave both fields empty or choose at least 8 characters.",
+      "recovery": "If you lose your only Google or Microsoft sign-in, recovery requires an email verified by MeetStudent. Creating a password suspends that sign-in until you reconnect it in settings.",
+      "methods": "Sign-in methods",
+      "verify": "Verify your identity here before changing sign-in methods, passwords or email, or deleting your account. Each action requires a new check.",
+      "verified": "Identity verified for one action. You can now continue.",
+      "reauth": "Verify with {{provider}}",
+      "link": "Link this {{provider}} account to your profile?",
+      "remove": "Remove {{provider}} from your profile?",
+      "confirm": "Confirm",
+      "unlink": "Remove",
+      "resume": "Reconnect",
+      "add": "Link",
+      "updated": "Sign-in methods updated."
+    },
     "fields": {
       "email": "Email Address",
       "emailPlaceholder": "you@example.com",

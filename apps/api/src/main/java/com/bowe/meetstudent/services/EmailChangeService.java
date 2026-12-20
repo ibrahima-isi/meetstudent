@@ -38,7 +38,7 @@ public class EmailChangeService {
     private final UserTokenService userTokenService;
     private final RefreshTokenService refreshTokenService;
     private final PasswordEncoder passwordEncoder;
-    private final CredentialAttemptLimiter credentialAttemptLimiter;
+    private final UserService userService;
     private final EmailSender emailSender;
     private final MailProperties properties;
     private final ApplicationEventPublisher events;
@@ -54,8 +54,7 @@ public class EmailChangeService {
     @Transactional
     public void request(Integer userId, String newEmail, String currentPassword, String lang) {
         var user = load(userId);
-        if (!credentialAttemptLimiter.matchesCurrentPassword(userId,
-                () -> passwordEncoder.matches(currentPassword, user.getPassword()))) {
+        if (!userService.currentPasswordMatches(user, currentPassword, passwordEncoder)) {
             throw new FieldValidationException("currentPassword", "Mot de passe incorrect");
         }
         var address = newEmail.strip();
