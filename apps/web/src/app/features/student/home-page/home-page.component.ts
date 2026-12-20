@@ -4,7 +4,7 @@ import { Observable, Subject, catchError, debounceTime, distinctUntilChanged, ma
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
-import { LucideAngularModule, Search, MapPin, Star, Filter, ArrowUpDown, Heart } from 'lucide-angular';
+import { LucideAngularModule, MapPin, Star, Filter, Heart } from 'lucide-angular';
 import { ImageWithFallbackComponent } from '@shared/components/image-with-fallback/image-with-fallback.component';
 import { StarRatingComponent } from '@shared/components/star-rating/star-rating.component';
 import { ErrorStateComponent } from '@shared/components/error-state/error-state.component';
@@ -39,11 +39,9 @@ export class HomePageComponent {
   protected readonly wishlist = inject(WishlistService);
   protected readonly canWishlist = this.wishlist.available;
 
-  readonly Search = Search;
   readonly MapPin = MapPin;
   readonly Star = Star;
   readonly Filter = Filter;
-  readonly ArrowUpDown = ArrowUpDown;
   readonly Heart = Heart;
 
   schools = signal<School[]>([]);

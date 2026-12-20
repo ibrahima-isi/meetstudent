@@ -49,6 +49,20 @@ export class SchoolDetailPageComponent {
    * its parent; it is reachable by URL now, so it fetches its own.
    */
   school = signal<School | null>(null);
+  protected readonly schoolAddress = computed(() => {
+    const address = this.school()?.address;
+    const location = address?.location?.trim();
+    const city = address?.city?.trim();
+    const country = address?.country?.trim();
+    if (!location && !city && !country) return null;
+
+    return {
+      header: [location, city].filter(Boolean).join(', '),
+      location,
+      cityCountry: [city, country].filter(Boolean).join(', '),
+    };
+  });
+
   /** The school request: 'error' shows the retry surface, never placeholder data. */
   schoolStatus = signal<'loading' | 'loaded' | 'error'>('loading');
   readonly isAuthenticated = computed(() => this.tokenService.isAuthenticated());

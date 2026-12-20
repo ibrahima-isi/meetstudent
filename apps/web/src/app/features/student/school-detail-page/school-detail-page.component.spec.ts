@@ -538,6 +538,25 @@ describe('SchoolDetailPageComponent', () => {
       expect(text).not.toContain('Établissement');
     });
 
+    for (const { location, city, country, header, lines } of [
+      { location: null, city: 'Dakar', country: 'Sénégal', header: 'Dakar', lines: ['Dakar, Sénégal'] },
+      { location: 'Fann', city: 'Dakar', country: 'Sénégal', header: 'Fann, Dakar', lines: ['Fann', 'Dakar, Sénégal'] },
+      { location: 'Fann', city: '  ', country: 'Sénégal', header: 'Fann', lines: ['Fann', 'Sénégal'] },
+      { location: '', city: 'Dakar', country: '', header: 'Dakar', lines: ['Dakar'] },
+      { location: '', city: '', country: 'Sénégal', header: undefined, lines: ['Sénégal'] },
+    ]) {
+      it(`only separates populated address fields for ${JSON.stringify([location, city, country])}`, async () => {
+        const address = { location, city, country } as School['address'];
+        schoolServiceSpy.getSchool.and.returnValue(of({ ...mockSchool, address }));
+        await renderIn('fr');
+
+        const page = harness.routeNativeElement!;
+        expect(page.querySelector('h1 + div span')?.textContent?.trim()).toBe(header);
+        const details = page.querySelectorAll('[data-testid="school-address"] p + p');
+        expect(Array.from(details, line => line.textContent?.trim())).toEqual(lines);
+      });
+    }
+
     it('renders a school the API sends without an address', async () => {
       // A JPA @Embeddable whose columns are all null is serialised as `address: null`.
       schoolServiceSpy.getSchool.and.returnValue(

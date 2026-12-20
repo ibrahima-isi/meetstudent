@@ -3,7 +3,7 @@ import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { TranslocoDirective } from '@jsverse/transloco';
-import { LucideAngularModule, GraduationCap, Search, Star } from 'lucide-angular';
+import { LucideAngularModule, GraduationCap, Star } from 'lucide-angular';
 import { Observable, Subject, catchError, debounceTime, filter, map, merge, of, switchMap, tap } from 'rxjs';
 import { pluralKey } from '@i18n/plural';
 import { Page, Course } from '@models/entities';
@@ -37,7 +37,6 @@ export class CoursesPageComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
   private readonly injector = inject(Injector);
 
-  protected readonly Search = Search;
   protected readonly Star = Star;
   protected readonly GraduationCap = GraduationCap;
 
