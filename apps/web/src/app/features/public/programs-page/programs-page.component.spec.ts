@@ -18,6 +18,8 @@ describe('ProgramsPageComponent', () => {
   let router: Router;
   let getPrograms: jasmine.Spy;
   let searchProgramsByName: jasmine.Spy;
+  let getCatalogueLevels: jasmine.Spy;
+  let searchProgramsByLevel: jasmine.Spy;
 
   const program = (id: number, name: string, extra: Record<string, unknown> = {}) => ({ id, name, ...extra });
   const page = (content: unknown[], number = 0, last = true, totalElements = content.length) => ({
@@ -56,7 +58,7 @@ describe('ProgramsPageComponent', () => {
         provideHttpClientTesting(),
         provideRouter([{ path: 'programs', component: ProgramsPageComponent }]),
         provideTransloco(translocoOptions),
-        { provide: ProgramService, useValue: { getPrograms, searchProgramsByName } },
+        { provide: ProgramService, useValue: { getPrograms, searchProgramsByName, getCatalogueLevels, searchProgramsByLevel } },
       ],
     });
     await firstValueFrom(TestBed.inject(LocaleService).use(lang));
@@ -70,6 +72,8 @@ describe('ProgramsPageComponent', () => {
   beforeEach(() => {
     jasmine.clock().install();
     jasmine.clock().mockDate();
+    getCatalogueLevels = jasmine.createSpy('getCatalogueLevels').and.returnValue(of([]));
+    searchProgramsByLevel = jasmine.createSpy('searchProgramsByLevel').and.returnValue(of(page([full])));
     getPrograms = jasmine.createSpy('getPrograms').and.returnValue(of(page([full, bare])));
     searchProgramsByName = jasmine
       .createSpy('searchProgramsByName')
@@ -92,6 +96,56 @@ describe('ProgramsPageComponent', () => {
     expect(searchProgramsByName).not.toHaveBeenCalled();
     expect(text()).toContain('Computer Science');
     expect(text()).toContain('2 programmes found');
+  });
+
+  it('filters by level alongside the name, keeps the compare selection and clears the level', async () => {
+    getCatalogueLevels.and.returnValue(of([{ level: 'LICENCE', count: 3 }, { level: 'MASTER', count: 17 }]));
+    searchProgramsByLevel.and.returnValue(of(page([full], 0, false, 17)));
+    await open('/programs?q=data&compare=1', 'fr');
+    expect(getCatalogueLevels).toHaveBeenCalledOnceWith('data');
+
+    const chip = q('button[data-level="MASTER"]') as HTMLButtonElement;
+    expect(chip.textContent).toContain('Master');
+    expect(chip.textContent).toContain('(17)');
+    expect(chip.getAttribute('aria-pressed')).toBe('false');
+    const activation = new MouseEvent('click', { bubbles: true });
+    chip.dispatchEvent(activation);
+    await settle();
+
+    expect(router.url).toContain('level=MASTER');
+    expect(router.url).toContain('compare=1');
+    expect(searchProgramsByLevel).toHaveBeenCalledOnceWith('MASTER', 'data', 0, 12);
+    expect(chip.getAttribute('aria-pressed')).toBe('true');
+    expect(text()).toContain('17 formations trouvées');
+
+    chip.dispatchEvent(activation);
+    await settle();
+    expect(chip.getAttribute('aria-pressed')).toBe('true');
+    expect(searchProgramsByLevel).toHaveBeenCalledTimes(1);
+
+    (q('[data-testid="load-more"]') as HTMLButtonElement).click();
+    await settle();
+    expect(searchProgramsByLevel).toHaveBeenCalledWith('MASTER', 'data', 1, 12);
+    expect(getCatalogueLevels).toHaveBeenCalledTimes(1);
+
+    chip.click();
+    await settle();
+    expect(router.url).not.toContain('level=');
+    expect(searchProgramsByName).toHaveBeenCalledWith('data', 0, 12);
+    expect(chip.getAttribute('aria-pressed')).toBe('false');
+  });
+
+  it('honours a linked level even when the name yields no levels, and lets visitors clear it', async () => {
+    searchProgramsByLevel.and.returnValue(of(page([])));
+    await open('/programs?q=missing&level=LICENCE');
+    expect(searchProgramsByLevel).toHaveBeenCalledOnceWith('LICENCE', 'missing', 0, 12);
+    const chip = q('button[data-level="LICENCE"]') as HTMLButtonElement;
+    expect(chip.getAttribute('aria-pressed')).toBe('true');
+    expect(chip.textContent).toContain('Bachelor');
+
+    chip.click();
+    await settle();
+    expect(searchProgramsByName).toHaveBeenCalledOnceWith('missing', 0, 12);
   });
 
   it('links each card to the public page of the program, in the current language', async () => {
@@ -242,7 +296,7 @@ describe('ProgramsPageComponent', () => {
             { path: 'en/programs/compare', children: [] },
           ]),
           provideTransloco(translocoOptions),
-          { provide: ProgramService, useValue: { getPrograms, searchProgramsByName } },
+          { provide: ProgramService, useValue: { getPrograms, searchProgramsByName, getCatalogueLevels, searchProgramsByLevel } },
         ],
       });
       await firstValueFrom(TestBed.inject(LocaleService).use('en'));
@@ -366,7 +420,7 @@ describe('ProgramsPageComponent', () => {
           provideHttpClientTesting(),
           provideRouter([{ path: 'programs', component: ProgramsPageComponent }]),
           provideTransloco(translocoOptions),
-          { provide: ProgramService, useValue: { getPrograms, searchProgramsByName } },
+          { provide: ProgramService, useValue: { getPrograms, searchProgramsByName, getCatalogueLevels, searchProgramsByLevel } },
           { provide: TokenService, useValue: { isAuthenticated: () => true, user: signal({ id: 9, role: { name: 'ROLE_STUDENT' } }) } },
           {
             provide: WishlistService,
@@ -398,7 +452,7 @@ describe('ProgramsPageComponent', () => {
           provideHttpClientTesting(),
           provideRouter([{ path: 'programs', component: ProgramsPageComponent }]),
           provideTransloco(translocoOptions),
-          { provide: ProgramService, useValue: { getPrograms, searchProgramsByName } },
+          { provide: ProgramService, useValue: { getPrograms, searchProgramsByName, getCatalogueLevels, searchProgramsByLevel } },
           // Simulated session: the real TokenService reads localStorage, which other specs may leave a session in.
           { provide: TokenService, useValue: { isAuthenticated: () => false, user: signal(null) } },
           {

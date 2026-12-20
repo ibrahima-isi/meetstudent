@@ -508,6 +508,8 @@
     "heroTitle": "Explore the programmes",
     "heroText": "Search the programmes offered by schools and universities in Senegal.",
     "searchPlaceholder": "Search for a programme...",
+    "levelFilter": "Level",
+    "levelsLoadError": "Could not load the levels.",
     "found": {
       "one": "{{ count }} programme found",
       "other": "{{ count }} programmes found"

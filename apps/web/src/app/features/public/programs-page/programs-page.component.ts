@@ -1,17 +1,18 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, Injector, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, ParamMap, Router, RouterLink } from '@angular/router';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { LucideAngularModule, Clock, GraduationCap, Star } from 'lucide-angular';
 import { Observable, Subject, catchError, debounceTime, filter, map, merge, of, switchMap, tap } from 'rxjs';
 import { pluralKey } from '@i18n/plural';
-import { Page, Program } from '@models/entities';
+import { Page, Program, PROGRAM_LEVELS, ProgramLevel } from '@models/entities';
 import { LocaleService } from '@services/locale.service';
 import { MediaService } from '@services/media.service';
-import { ProgramService } from '@services/program.service';
+import { ProgramLevelCount, ProgramService } from '@services/program.service';
 import { WishlistService } from '@services/wishlist.service';
 import { ErrorStateComponent } from '@shared/components/error-state/error-state.component';
+import { CatalogueFilterChipDirective } from '@shared/catalogue-filter-chip.directive';
 import { WishlistHeartComponent } from '@shared/components/wishlist-heart/wishlist-heart.component';
 import { ImageWithFallbackComponent } from '@shared/components/image-with-fallback/image-with-fallback.component';
 import { parseIdList } from '@shared/compare-selection';
@@ -26,7 +27,7 @@ const COMPARE_MAX = 3;
 
 @Component({
   selector: 'app-programs-page',
-  imports: [FormsModule, RouterLink, LucideAngularModule, TranslocoDirective, ErrorStateComponent, ImageWithFallbackComponent, WishlistHeartComponent],
+  imports: [FormsModule, RouterLink, LucideAngularModule, TranslocoDirective, ErrorStateComponent, ImageWithFallbackComponent, WishlistHeartComponent, CatalogueFilterChipDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './programs-page.component.html',
 })
@@ -53,6 +54,19 @@ export class ProgramsPageComponent implements OnInit {
 
   /** Trimmed `?q=`: the URL is the source of truth for the search. */
   private readonly term = signal('');
+  protected readonly selectedLevel = signal<ProgramLevel | ''>('');
+  private readonly levelCounts = signal<ProgramLevelCount[] | null>(null);
+  protected readonly levelsLoadFailed = signal(false);
+  protected readonly levelChips = computed(() => {
+    const counts = this.levelCounts();
+    const selected = this.selectedLevel();
+    return PROGRAM_LEVELS.map(level => {
+      const count = counts && (counts.find(entry => entry.level === level)?.count ?? 0);
+      return { level, count, visible: level === selected || (count ?? 0) > 0 };
+    });
+  });
+  protected readonly hasLevelChips = computed(() => this.levelChips().some(chip => chip.visible));
+  private readonly criteria = computed(() => ({ term: this.term(), level: this.selectedLevel() }));
   private readonly pageNumber = signal(0);
   private readonly lastPage = signal(true);
   private readonly totalElements = signal<number | undefined>(undefined);
@@ -70,6 +84,7 @@ export class ProgramsPageComponent implements OnInit {
 
   private readonly typed$ = new Subject<string>();
   private readonly pageRequests$ = new Subject<number>();
+  private readonly levelRetries$ = new Subject<string>();
   /** The term this page last wrote to the URL, so its echo does not overwrite the input. */
   private pushedTerm: string | null = null;
 
@@ -91,14 +106,30 @@ export class ProgramsPageComponent implements OnInit {
         });
       });
 
-    // One pipeline for first load, term change, retry and load more. switchMap
+    merge(toObservable(this.term, { injector: this.injector }), this.levelRetries$)
+      .pipe(
+        tap(() => {
+          this.levelCounts.set(null);
+          this.levelsLoadFailed.set(false);
+        }),
+        switchMap((term) => this.programService.getCatalogueLevels(term).pipe(
+          catchError(() => {
+            this.levelsLoadFailed.set(true);
+            return of(null);
+          }),
+        )),
+        takeUntilDestroyed(),
+      )
+      .subscribe((counts) => this.levelCounts.set(counts));
+
+    // One pipeline for first load, filter changes, retry and load more. switchMap
     // cancels the request in flight, so a slow answer to an old search never
     // overwrites a newer one.
-    merge(toObservable(this.term, { injector: this.injector }).pipe(map(() => 0)), this.pageRequests$)
+    merge(toObservable(this.criteria, { injector: this.injector }).pipe(map(() => 0)), this.pageRequests$)
       .pipe(
         tap((page) => this.begin(page)),
         switchMap((page) =>
-          this.fetch(this.term(), page).pipe(
+          this.fetch(page).pipe(
             map((result) => ({ page, result })),
             catchError(() => of({ page, result: null })),
           ),
@@ -111,12 +142,8 @@ export class ProgramsPageComponent implements OnInit {
   ngOnInit(): void {
     // The hearts reflect the server's list; only a student has one.
     if (this.wishlist.available()) this.wishlist.load();
-    this.applyUrlTerm(this.route.snapshot.queryParamMap.get('q'));
-    this.selectedIds.set(parseIdList(this.route.snapshot.queryParamMap.get('compare'), COMPARE_MAX));
-    this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
-      this.applyUrlTerm(params.get('q'));
-      this.selectedIds.set(parseIdList(params.get('compare'), COMPARE_MAX));
-    });
+    this.applyUrlParams(this.route.snapshot.queryParamMap);
+    this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => this.applyUrlParams(params));
   }
 
   protected isSelected(program: Program): boolean {
@@ -164,19 +191,36 @@ export class ProgramsPageComponent implements OnInit {
     });
   }
 
-  private applyUrlTerm(raw: string | null): void {
-    const value = raw ?? '';
+  private applyUrlParams(params: ParamMap): void {
+    const value = params.get('q') ?? '';
     // The echo of what the visitor just typed must not fight their next keystrokes.
     if (value.trim() !== this.pushedTerm) {
       this.searchQuery.set(value);
     }
     this.pushedTerm = null;
     this.term.set(value.trim());
+    const level = params.get('level');
+    this.selectedLevel.set(PROGRAM_LEVELS.find((candidate) => candidate === level) ?? '');
+    this.selectedIds.set(parseIdList(params.get('compare'), COMPARE_MAX));
   }
 
   protected onSearchInput(value: string): void {
     this.searchQuery.set(value);
     this.typed$.next(value);
+  }
+
+  protected toggleLevel(level: ProgramLevel): void {
+    const term = this.searchQuery().trim();
+    this.pushedTerm = term;
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { q: term || null, level: this.selectedLevel() === level ? null : level },
+      queryParamsHandling: 'merge',
+    });
+  }
+
+  protected retryLevels(): void {
+    this.levelRetries$.next(this.term());
   }
 
   /** Retry action of the error state: refetches the first page. */
@@ -188,7 +232,9 @@ export class ProgramsPageComponent implements OnInit {
     this.pageRequests$.next(this.pageNumber() + 1);
   }
 
-  private fetch(term: string, page: number): Observable<Page<Program>> {
+  private fetch(page: number): Observable<Page<Program>> {
+    const { term, level } = this.criteria();
+    if (level) return this.programService.searchProgramsByLevel(level, term, page, PAGE_SIZE);
     return term
       ? this.programService.searchProgramsByName(term, page, PAGE_SIZE)
       : this.programService.getPrograms(page, PAGE_SIZE);
@@ -229,7 +275,7 @@ export class ProgramsPageComponent implements OnInit {
     this.status.set('loaded');
   }
 
-  protected readonly hasTerm = computed(() => this.term() !== '');
+  protected readonly hasFilters = computed(() => this.term() !== '' || this.selectedLevel() !== '');
   protected readonly roundRating = roundRating;
 
   protected photoOf(program: Program): string {

@@ -170,7 +170,7 @@ describe('dark mode: no light-only palette classes', () => {
             getCatalogueCities: () => of(['Dakar', 'Thiès']),
           },
         },
-        { provide: ProgramService, useValue: { getPrograms: () => of({ content: [] }), getProgram: () => of({ id: 1, name: 'P' }) } },
+        { provide: ProgramService, useValue: { getPrograms: () => of({ content: [] }), getCatalogueLevels: () => of([{ level: 'MASTER', count: 1 }]), getProgram: () => of({ id: 1, name: 'P' }) } },
         { provide: MediaService, useValue: { mine: () => of(documents), resolveUrl: () => null } },
         {
           provide: TokenService,

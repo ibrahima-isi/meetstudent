@@ -227,6 +227,11 @@ describe('Cherchez catalogue journeys', () => {
         if (resource === 'schools') {
           http.expectOne((r) => r.url === '/api/v1/schools/cities').flush([]);
         }
+        if (resource === 'programs') {
+          const levels = http.expectOne((r) => r.url === '/api/v1/programs/levels');
+          expect(levels.request.params.get('name')).toBe('École & été. 2');
+          levels.flush([]);
+        }
         const request = http.expectOne(r => r.url === '/api/v1/' + resource + '/name/' + encodeURIComponent('École & été. 2'));
         expect(request.request.params.get('page')).toBe('0');
         expect(request.request.params.get('size')).toBe('12');
@@ -249,6 +254,11 @@ describe('Cherchez catalogue journeys', () => {
       if (resource === 'schools') {
         http.expectOne((r) => r.url === '/api/v1/schools/cities').flush([]);
       }
+      if (resource === 'programs') {
+        const levels = http.expectOne((r) => r.url === '/api/v1/programs/levels');
+        expect(levels.request.params.get('name')).toBe('introuvable');
+        levels.flush([]);
+      }
       const url = '/api/v1/' + resource + '/name/introuvable';
       http.expectOne(r => r.url === url).flush({}, { status: 500, statusText: 'Unavailable' });
       await settle();
@@ -268,6 +278,11 @@ describe('Cherchez catalogue journeys', () => {
       expect(TestBed.inject(Router).url).toBe('/en/' + resource);
       if (resource === 'schools') {
         http.expectOne((r) => r.url === '/api/v1/schools/cities').flush([]);
+      }
+      if (resource === 'programs') {
+        const levels = http.expectOne((r) => r.url === '/api/v1/programs/levels');
+        expect(levels.request.params.get('name')).toBe(null);
+        levels.flush([]);
       }
       http.expectOne(r => r.url === '/api/v1/' + resource).flush(page([]));
       await settle();

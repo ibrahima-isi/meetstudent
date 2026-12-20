@@ -2,9 +2,14 @@ import { Injectable, inject, signal } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable, map, of, tap } from 'rxjs';
 import { environment } from '../../environments/environment';
-import { Program, Page } from '@models/entities';
+import { Program, Page, ProgramLevel } from '@models/entities';
 import { programCover } from './catalogue-covers';
 import { MediaService } from './media.service';
+
+export interface ProgramLevelCount {
+  level: ProgramLevel;
+  count: number;
+}
 
 @Injectable({
   providedIn: 'root'
@@ -65,7 +70,7 @@ export class ProgramService {
     if (!term) {
       return this.getPrograms(page, size);
     }
-    if (/^\.{1,2}$/.test(term) || /[/\\%;]/.test(term)) {
+    if (this.hasUnsupportedName(term)) {
       return of(this.emptyPage(size));
     }
     const params = new HttpParams()
@@ -77,6 +82,25 @@ export class ProgramService {
         content: res.content.map(p => this.mapProgramFields(p))
       }))
     );
+  }
+
+  getCatalogueLevels(name: string): Observable<ProgramLevelCount[]> {
+    if (this.hasUnsupportedName(name)) return of([]);
+    const params = name ? new HttpParams().set('name', name) : undefined;
+    return this.http.get<ProgramLevelCount[]>(`${this.apiUrl}/levels`, { params });
+  }
+
+  searchProgramsByLevel(level: ProgramLevel, name: string, page: number, size: number): Observable<Page<Program>> {
+    if (this.hasUnsupportedName(name)) return of(this.emptyPage(size));
+    let params = new HttpParams().set('level', level).set('page', page).set('size', size);
+    if (name) params = params.set('name', name);
+    return this.http.get<Page<Program>>(`${this.apiUrl}/search`, { params }).pipe(
+      map(result => ({ ...result, content: result.content.map(program => this.mapProgramFields(program)) })),
+    );
+  }
+
+  private hasUnsupportedName(name: string): boolean {
+    return /^\.{1,2}$/.test(name) || /[/\\%;]/.test(name);
   }
 
   private emptyPage(size: number): Page<Program> {

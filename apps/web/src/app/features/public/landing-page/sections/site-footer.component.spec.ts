@@ -308,6 +308,9 @@ describe('Footer product journeys through the public routes', () => {
         if (resource === 'schools') {
           http.expectOne((r) => r.url === '/api/v1/schools/cities').flush([]);
         }
+        if (resource === 'programs') {
+          http.expectOne('/api/v1/programs/levels').flush([]);
+        }
         const request = http.expectOne((r) => r.url === `/api/v1/${resource}`);
         expect(request.request.method).toBe('GET');
         request.flush({ content: [], last: true, totalElements: 0 });

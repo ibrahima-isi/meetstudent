@@ -19,6 +19,22 @@
         maxlength="50"
         class="w-full field-search pr-4 py-3 border border-gray-300 dark:border-gray-600 rounded-lg bg-card text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
       />
+      <div [hidden]="!hasLevelChips()" class="mt-3 flex flex-wrap items-center gap-2" role="group" aria-labelledby="program-level-label">
+        <span id="program-level-label" class="text-sm font-medium text-muted-foreground">{{ t('programs.levelFilter') }}</span>
+        @for (chip of levelChips(); track chip.level) {
+          <button type="button" appCatalogueFilterChip [hidden]="!chip.visible" [attr.data-level]="chip.level"
+            [attr.aria-pressed]="selectedLevel() === chip.level" (filterActivated)="toggleLevel(chip.level)">
+            {{ t('programDetail.levels.' + chip.level) }}
+            <span class="tabular-nums">{{ chip.count === null ? '' : '(' + chip.count + ')' }}</span>
+          </button>
+        }
+      </div>
+      @if (levelsLoadFailed()) {
+        <p class="mt-3 text-sm text-muted-foreground" role="status">
+          {{ t('programs.levelsLoadError') }}
+          <button type="button" class="underline cursor-pointer" (click)="retryLevels()">{{ t('common.retry') }}</button>
+        </p>
+      }
     </div>
   </div>
 
@@ -196,7 +212,7 @@
 
       @if (programs().length === 0) {
         <div class="text-center py-12">
-          <p class="text-muted-foreground text-lg">{{ t(hasTerm() ? 'programs.noResults' : 'programs.empty') }}</p>
+          <p class="text-muted-foreground text-lg">{{ t(hasFilters() ? 'programs.noResults' : 'programs.empty') }}</p>
         </div>
       }
     }

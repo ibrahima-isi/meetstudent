@@ -7,6 +7,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { LucideAngularModule, MapPin, Star, Filter } from 'lucide-angular';
 import { ImageWithFallbackComponent } from '@shared/components/image-with-fallback/image-with-fallback.component';
 import { ErrorStateComponent } from '@shared/components/error-state/error-state.component';
+import { CatalogueFilterChipDirective } from '@shared/catalogue-filter-chip.directive';
 import { Page, School } from '@models/entities';
 import { SchoolService, type CatalogueStatus } from '@services/school.service';
 import { LocaleService } from '@services/locale.service';
@@ -32,6 +33,7 @@ const COMPARE_MAX = 3;
     ImageWithFallbackComponent,
     TranslocoDirective,
     ErrorStateComponent,
+    CatalogueFilterChipDirective,
   ],
   templateUrl: './schools-page.component.html'
 })
@@ -53,6 +55,10 @@ export class SchoolsPageComponent implements OnInit {
   /** '' means no filter; the template labels that choice in the active language. */
   selectedCity = signal('');
   selectedStatus = signal<CatalogueStatus | ''>('');
+  protected readonly quickStatuses = [
+    { value: 'PUBLIC', label: 'schools.publicStatus' },
+    { value: 'PRIVATE', label: 'schools.privateStatus' },
+  ] as const;
   showFilters = signal(false);
   sortBy = signal<'name' | 'city'>('name');
 

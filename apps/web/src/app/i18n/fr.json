@@ -508,6 +508,8 @@
     "heroTitle": "Explorez les formations",
     "heroText": "Recherchez les formations proposées par les écoles et universités du Sénégal.",
     "searchPlaceholder": "Rechercher une formation...",
+    "levelFilter": "Niveau",
+    "levelsLoadError": "Impossible de charger les niveaux.",
     "found": {
       "one": "{{ count }} formation trouvée",
       "other": "{{ count }} formations trouvées"
