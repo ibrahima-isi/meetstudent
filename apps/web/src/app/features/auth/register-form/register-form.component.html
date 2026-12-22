@@ -44,8 +44,8 @@
       <div class="grid grid-cols-2 gap-3">
         <div>
           <label for="firstname" class="block text-foreground mb-2">{{ t('auth.register.firstname') }}</label>
-          <div class="relative">
-            <lucide-icon [img]="UserIcon" class="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground"></lucide-icon>
+          <div class="field-with-icon">
+            <lucide-icon [img]="UserIcon" class="block h-5 w-5 text-muted-foreground" aria-hidden="true" />
             <input
               id="firstname"
               autocomplete="given-name"
@@ -53,7 +53,7 @@
               formControlName="firstname"
               [attr.aria-invalid]="fieldError('firstname') ? 'true' : null"
               [attr.aria-describedby]="fieldError('firstname') ? 'firstname-error' : null"
-              class="field-input pl-11"
+              class="field-input"
               [placeholder]="t('auth.register.firstnamePlaceholder')"
             />
           </div>
@@ -63,8 +63,8 @@
         </div>
         <div>
           <label for="lastname" class="block text-foreground mb-2">{{ t('auth.register.lastname') }}</label>
-          <div class="relative">
-            <lucide-icon [img]="UserIcon" class="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground"></lucide-icon>
+          <div class="field-with-icon">
+            <lucide-icon [img]="UserIcon" class="block h-5 w-5 text-muted-foreground" aria-hidden="true" />
             <input
               id="lastname"
               autocomplete="family-name"
@@ -72,7 +72,7 @@
               formControlName="lastname"
               [attr.aria-invalid]="fieldError('lastname') ? 'true' : null"
               [attr.aria-describedby]="fieldError('lastname') ? 'lastname-error' : null"
-              class="field-input pl-11"
+              class="field-input"
               [placeholder]="t('auth.register.lastnamePlaceholder')"
             />
           </div>
@@ -84,8 +84,8 @@
 
       <div>
         <label for="email" class="block text-foreground mb-2">{{ t('auth.fields.email') }}</label>
-        <div class="relative">
-          <lucide-icon [img]="Mail" class="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground"></lucide-icon>
+        <div class="field-with-icon">
+          <lucide-icon [img]="Mail" class="block h-5 w-5 text-muted-foreground" aria-hidden="true" />
           <input
             id="email"
             autocomplete="email"
@@ -93,7 +93,7 @@
             formControlName="email"
             [attr.aria-invalid]="fieldError('email') ? 'true' : null"
             [attr.aria-describedby]="fieldError('email') ? 'email-error' : null"
-            class="field-input pl-11"
+            class="field-input"
             [placeholder]="t('auth.fields.emailPlaceholder')"
           />
         </div>
@@ -131,12 +131,12 @@
       }
 
       @if (userType() === 'student') {
-        <div class="relative">
-          <lucide-icon [img]="GraduationCap" class="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground"></lucide-icon>
+        <div class="field-with-icon">
+          <lucide-icon [img]="GraduationCap" class="block h-5 w-5 text-muted-foreground" aria-hidden="true" />
           <select
             id="bacType"
             formControlName="bacType"
-            class="field-input pl-11"
+            class="field-input"
           >
             <option value="" disabled>{{ t('auth.register.bacTypePlaceholder') }}</option>
             <option value="bac-general">{{ t('common.bacTypes.general') }}</option>
@@ -148,12 +148,12 @@
 
         <div>
           <label for="collegeLevel" class="block text-foreground mb-2">{{ t('auth.register.collegeLevel') }}</label>
-          <div class="relative">
-            <lucide-icon [img]="BookOpen" class="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground"></lucide-icon>
+          <div class="field-with-icon">
+            <lucide-icon [img]="BookOpen" class="block h-5 w-5 text-muted-foreground" aria-hidden="true" />
             <select
               id="collegeLevel"
               formControlName="collegeLevel"
-              class="field-input pl-11"
+              class="field-input"
             >
               <option value="" disabled>{{ t('auth.register.collegeLevelPlaceholder') }}</option>
               <option value="l1">{{ t('auth.register.collegeLevels.l1') }}</option>
@@ -170,18 +170,20 @@
         <div>
           <label for="specialty" class="block text-foreground mb-2">{{ t('auth.register.specialty') }}</label>
           <div class="relative">
-            <lucide-icon [img]="BookOpen" class="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground z-10"></lucide-icon>
-            <input
-              id="specialty"
-              type="text"
-              formControlName="specialty"
-              [attr.aria-invalid]="qualificationError || specialtyKey ? 'true' : null"
-              [attr.aria-describedby]="qualificationError || specialtyKey ? 'specialty-error' : null"
-              (focus)="filteredSpecialties().length > 0 && showSuggestions.set(true)"
-              (blur)="showSuggestions.set(false)"
-              class="field-input pl-11"
-              [placeholder]="t('auth.register.specialtyPlaceholder')"
-            />
+            <div class="field-with-icon">
+              <lucide-icon [img]="BookOpen" class="block h-5 w-5 text-muted-foreground" aria-hidden="true" />
+              <input
+                id="specialty"
+                type="text"
+                formControlName="specialty"
+                [attr.aria-invalid]="qualificationError || specialtyKey ? 'true' : null"
+                [attr.aria-describedby]="qualificationError || specialtyKey ? 'specialty-error' : null"
+                (focus)="filteredSpecialties().length > 0 && showSuggestions.set(true)"
+                (blur)="showSuggestions.set(false)"
+                class="field-input"
+                [placeholder]="t('auth.register.specialtyPlaceholder')"
+              />
+            </div>
             @if (qualificationError || specialtyKey) {
               <p class="text-red-600 dark:text-red-400 mt-1" id="specialty-error" role="alert" data-testid="error-specialty">{{ qualificationError || t(specialtyKey || '') }}</p>
             }
@@ -204,13 +206,13 @@
 
       <div>
         <label for="town" class="block text-foreground mb-2">{{ t('auth.register.town') }}</label>
-        <div class="relative">
-          <lucide-icon [img]="MapPin" class="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground"></lucide-icon>
+        <div class="field-with-icon">
+          <lucide-icon [img]="MapPin" class="block h-5 w-5 text-muted-foreground" aria-hidden="true" />
           <input
             id="town"
             type="text"
             formControlName="town"
-            class="field-input pl-11"
+            class="field-input"
             [placeholder]="t('auth.register.townPlaceholder')"
           />
         </div>
@@ -229,8 +231,8 @@
     <form [formGroup]="step2Form" (ngSubmit)="handleSubmit()" class="space-y-5">
       <div>
         <label for="password" class="block text-foreground mb-2">{{ t('auth.fields.password') }}</label>
-        <div class="relative">
-          <lucide-icon [img]="Lock" class="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground"></lucide-icon>
+        <div class="field-with-icon">
+          <lucide-icon [img]="Lock" class="block h-5 w-5 text-muted-foreground" aria-hidden="true" />
           <input
             id="password"
             autocomplete="new-password"
@@ -238,7 +240,7 @@
             formControlName="password"
             [attr.aria-invalid]="fieldError('password') ? 'true' : null"
             [attr.aria-describedby]="fieldError('password') ? 'password-error' : null"
-            class="field-input pl-11"
+            class="field-input"
             placeholder="••••••••"
           />
         </div>
@@ -250,8 +252,8 @@
 
       <div>
         <label for="confirmPassword" class="block text-foreground mb-2">{{ t('auth.register.confirmPassword') }}</label>
-        <div class="relative">
-          <lucide-icon [img]="Lock" class="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground"></lucide-icon>
+        <div class="field-with-icon">
+          <lucide-icon [img]="Lock" class="block h-5 w-5 text-muted-foreground" aria-hidden="true" />
           <input
             id="confirmPassword"
             autocomplete="new-password"
@@ -259,7 +261,7 @@
             formControlName="confirmPassword"
             [attr.aria-invalid]="fieldError('confirmedPassword') ? 'true' : null"
             [attr.aria-describedby]="fieldError('confirmedPassword') ? 'confirmPassword-error' : null"
-            class="field-input pl-11"
+            class="field-input"
             placeholder="••••••••"
           />
         </div>

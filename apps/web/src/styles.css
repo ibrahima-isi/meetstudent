@@ -161,6 +161,20 @@ input.field-search {
 }
 
 @layer components {
+  .field-with-icon {
+    position: relative;
+  }
+  /* Lucide copies classes to its SVG. Position only the host so the offset applies once. */
+  .field-with-icon > lucide-icon {
+    position: absolute;
+    inset-inline-start: 1rem;
+    top: 50%;
+    transform: translateY(-50%);
+    pointer-events: none;
+  }
+  .field-with-icon > .field-input {
+    padding-inline-start: 3rem;
+  }
   .field-input {
     width: 100%;
     height: 2.875rem;

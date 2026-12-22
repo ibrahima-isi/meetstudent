@@ -362,6 +362,21 @@ describe('ProfilePageComponent translations', () => {
     return label.parentElement!.querySelector('span')!.textContent!.trim();
   }
 
+  it('leaves space between the settings icons and the name and qualification values', async () => {
+    await render('fr', true);
+    for (const name of ['firstname', 'lastname', 'qualification']) {
+      const field = q(`[data-testid="profile-${name}"]`)!;
+      const icon = field.parentElement!.querySelector('svg')!;
+      const box = field.getBoundingClientRect();
+      const glyph = icon.getBoundingClientRect();
+      const textStart = box.left + parseFloat(getComputedStyle(field).paddingLeft);
+      expect(glyph.width).withContext(name).toBeGreaterThan(0);
+      expect(textStart - glyph.right).withContext(name).toBeGreaterThanOrEqual(8);
+      expect(Math.abs(glyph.top + glyph.height / 2 - box.top - box.height / 2)).withContext(name).toBeLessThan(1);
+      expect(getComputedStyle(icon).pointerEvents).withContext(name).toBe('none');
+    }
+  });
+
   it('shows the translated bac label, not the stored slug, outside edit mode', async () => {
     user.set({ firstname: 'Awa', lastname: '', email: '', role: { name: 'ROLE_STUDENT' }, qualification: 'bac-pro' });
 

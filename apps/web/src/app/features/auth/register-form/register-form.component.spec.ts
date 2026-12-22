@@ -387,7 +387,7 @@ describe('RegisterFormComponent translations', () => {
     await render('en');
     const component = fixture.componentInstance;
     component.setUserType('teacher');
-    component.step1Form.patchValue({ firstname: 'Awa', lastname: 'Diop', email: 'awa@example.com', town: 'Dakar', specialty: 'Maths' });
+    component.step1Form.patchValue({ firstname: 'Awa', lastname: 'Diop', email: 'awa@example.com', town: 'Dakar', specialty: 'Math' });
     component.step.set(2);
     component.step2Form.setValue({ password: 'sup3rsecret', confirmPassword: 'sup3rsecret', terms: true });
     component.handleSubmit();
@@ -400,6 +400,11 @@ describe('RegisterFormComponent translations', () => {
     expect(field.getAttribute('aria-describedby')).toBe('specialty-error');
     expect((fixture.nativeElement.querySelector('[data-testid="error-specialty"]') as HTMLElement).textContent)
       .toContain('Specialty is invalid');
+    field.focus();
+    await settle();
+    const error = fixture.nativeElement.querySelector('#specialty-error') as HTMLElement;
+    const suggestion = fixture.nativeElement.querySelector('button.w-full.text-left') as HTMLElement;
+    expect(suggestion.getBoundingClientRect().top).toBeGreaterThanOrEqual(error.getBoundingClientRect().bottom);
     component.step1Form.get('specialty')?.setValue('Physics');
     await settle();
     expect(fixture.nativeElement.querySelector('[data-testid="error-specialty"]')).toBeNull();
@@ -530,6 +535,19 @@ describe('RegisterFormComponent restyle', () => {
         provideTransloco(translocoOptions),
       ],
     });
+  });
+
+  it('keeps the specialty icon centered on the input when validation text appears', async () => {
+    await render();
+    fixture.componentInstance.setUserType('teacher');
+    fixture.componentInstance.step1Form.get('specialty')!.markAsTouched();
+    await settle();
+    expect(root().querySelector('#specialty-error')).not.toBeNull();
+    const field = root().querySelector<HTMLInputElement>('#specialty')!;
+    const box = field.getBoundingClientRect();
+    const icon = field.parentElement!.querySelector('svg')!.getBoundingClientRect();
+    expect(Math.abs(icon.top + icon.height / 2 - box.top - box.height / 2)).toBeLessThan(1);
+    expect(box.left + parseFloat(getComputedStyle(field).paddingLeft) - icon.right).toBeGreaterThanOrEqual(8);
   });
 
   it('styles every step 1 field with field-input and the next button as a large primary button', async () => {
