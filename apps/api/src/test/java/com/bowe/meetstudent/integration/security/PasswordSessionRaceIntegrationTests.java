@@ -329,8 +329,10 @@ class PasswordSessionRaceIntegrationTests {
                 case "refresh-after-auth" -> sql.contains("from refresh_tokens ") && sql.contains(".user_id from ");
                 case "refresh" -> sql.contains("from refresh_tokens ");
                 case "reset-confirm" -> sql.contains("from user_tokens ") && sql.contains(".token_hash=?");
-                case "business-read", "email-request" -> sql.contains("from users ") && sql.contains(".password,");
-                case "email-resend" -> sql.contains("from user_tokens ") && sql.contains("consumed_at is null");
+                // Request and resend now both lock the owner before consulting pending tokens.
+                // Pause after the initial credential snapshot, while the competing change can still commit.
+                case "business-read", "email-request", "email-resend" ->
+                        sql.contains("from users ") && sql.contains(".password,") && !sql.contains("for update");
                 default -> false;
             };
             if (matches && read.getCount() > 0) {
