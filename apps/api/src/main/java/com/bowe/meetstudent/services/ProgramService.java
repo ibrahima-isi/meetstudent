@@ -4,6 +4,7 @@ import com.bowe.meetstudent.dto.ProgramLevelCount;
 import com.bowe.meetstudent.dto.RankedProgram;
 import com.bowe.meetstudent.entities.Program;
 import com.bowe.meetstudent.exceptions.ConflictException;
+import com.bowe.meetstudent.repositories.CatalogueTerm;
 import com.bowe.meetstudent.repositories.ProgramRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -50,16 +51,15 @@ public class ProgramService {
     }
 
     public Page<Program> findByName(String name, Pageable pageable) {
-        String safeName = (name == null) ? "" : name;
-        return this.programRepository.findByNameContainingIgnoreCase(safeName, pageable);
+        return programRepository.findByTerm(new CatalogueTerm(name), pageable);
     }
 
     public Page<Program> searchByLevel(String level, String name, Pageable pageable) {
-        return programRepository.searchByLevel(level, name.strip(), pageable);
+        return programRepository.searchByLevel(level, new CatalogueTerm(name), pageable);
     }
 
     public List<ProgramLevelCount> countByLevel(String name) {
-        return programRepository.countByLevel(name.strip());
+        return programRepository.countByLevel(new CatalogueTerm(name));
     }
 
     public boolean exists(int id) {

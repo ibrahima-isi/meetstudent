@@ -192,17 +192,17 @@ public class ProgramController {
     }
 
     @GetMapping(path = "/name/{name}")
-    @Operation(summary = "Search programs by name (paginated)", description = "Searches for programs whose name contains the given string. Each result carries its school (schoolId, schoolName, schoolCode; null when the program has no school). Without ?sort= results are ordered by name, then id; an explicit ?sort= on id, name, code, duration, level, annualFee or availableSeats replaces that order and any other property answers 400.")
+    @Operation(summary = "Search programs by name or subject (paginated)", description = "Matches name fragments and curated French and English computing topics before pagination. Each result carries its school (schoolId, schoolName, schoolCode; null when the program has no school). Without ?sort= results are ordered by name, then id; an explicit ?sort= on id, name, code, duration, level, annualFee or availableSeats replaces that order and any other property answers 400.")
     @ApiResponse(responseCode = "200", description = "Search results retrieved")
     public Page<ProgramDTO> getProgramByName(
-            @Parameter(description = "Name to search for") @PathVariable String name,
+            @Parameter(description = "Name fragment or subject") @PathVariable String name,
             @ParameterObject @SortDefault(sort = {"name", "id"}) Pageable pageable) {
         SORTABLE.check(pageable);
         return programService.findByName(name, pageable).map(this::toRatedDto);
     }
 
     @GetMapping(path = "/search")
-    @Operation(summary = "Filter programs by level and optional name", description = "Uses the same pagination and sorting as the program catalogue.")
+    @Operation(summary = "Filter programs by level and optional name or subject", description = "Uses the same pagination and sorting as the program catalogue.")
     @ApiResponse(responseCode = "200", description = "Filtered programs retrieved")
     public Page<ProgramDTO> searchByLevel(
             @RequestParam String level,
@@ -213,7 +213,7 @@ public class ProgramController {
     }
 
     @GetMapping(path = "/levels")
-    @Operation(summary = "Count programs by level for an optional name fragment")
+    @Operation(summary = "Count programs by level for an optional name fragment or subject")
     @ApiResponse(responseCode = "200", description = "Programme level counts retrieved")
     public List<ProgramLevelCount> countByLevel(@RequestParam(defaultValue = "") String name) {
         return programService.countByLevel(name);

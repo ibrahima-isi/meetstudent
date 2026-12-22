@@ -489,4 +489,42 @@ class SchoolControllerIntegrationTests {
                 MockMvcResultMatchers.jsonPath("$.content[0].name").value("Public School")
         );
     }
+
+    @Test
+    void schoolSearchFoldsAccentsAndFindsVerifiedAcronymsWithOrWithoutFilters() throws Exception {
+        var ucad = saveCatalogueSchool("Université Cheikh Anta Diop de Dakar", "UCAD", "Dakar");
+        var isi = saveCatalogueSchool("Institut Supérieur Informatique", null, "Dakar");
+        var other = saveCatalogueSchool("Institut Scientifique International", "TEST", "Dakar");
+        mockMvc.perform(MockMvcRequestBuilders.get("/api/v1/schools/name/t-e-s-t"))
+                .andExpect(MockMvcResultMatchers.jsonPath("$.content[0].id").value(other));
+        saveCatalogueSchool("Institut Supérieur Informatique Diourbel", null, "Diourbel");
+        for (String term : List.of("Institut Supérieur d’Informatique", "Institut Superieur d'Informatique")) {
+            mockMvc.perform(MockMvcRequestBuilders.get("/api/v1/schools/name/{name}", term))
+                    .andExpect(MockMvcResultMatchers.jsonPath("$.totalElements").value(1))
+                    .andExpect(MockMvcResultMatchers.jsonPath("$.content[0].id").value(isi));
+        }
+        var isiVariant = saveCatalogueSchool("Institut Supérieur d’Informatique", null, "Thiès");
+
+        for (String name : List.of("Cheikh", "Anta", "Université", "UNIVERSITE", "cHeIkH", "UCAD", "u.c.a.d.")) {
+            mockMvc.perform(MockMvcRequestBuilders.get("/api/v1/schools/name/{name}", name))
+                    .andExpect(MockMvcResultMatchers.status().isOk())
+                    .andExpect(MockMvcResultMatchers.jsonPath("$.totalElements").value(1))
+                    .andExpect(MockMvcResultMatchers.jsonPath("$.content[0].id").value(ucad));
+        }
+        for (String name : List.of("ISI", "i-s-i", "I.S.I.")) {
+            mockMvc.perform(MockMvcRequestBuilders.get("/api/v1/schools/name/{name}", name)
+                            .param("size", "1").param("page", "1").param("sort", "id,asc"))
+                    .andExpect(MockMvcResultMatchers.status().isOk())
+                    .andExpect(MockMvcResultMatchers.jsonPath("$.totalElements").value(2))
+                    .andExpect(MockMvcResultMatchers.jsonPath("$.content[0].id").value(isiVariant));
+            mockMvc.perform(MockMvcRequestBuilders.get("/api/v1/schools/search")
+                            .param("name", name).param("city", "Dakar").param("size", "1"))
+                    .andExpect(MockMvcResultMatchers.status().isOk())
+                    .andExpect(MockMvcResultMatchers.jsonPath("$.totalElements").value(1))
+                    .andExpect(MockMvcResultMatchers.jsonPath("$.content[0].id").value(isi));
+        }
+        mockMvc.perform(MockMvcRequestBuilders.get("/api/v1/schools/search")
+                        .param("name", "UCAD").param("city", "Thiès"))
+                .andExpect(MockMvcResultMatchers.jsonPath("$.totalElements").value(0));
+    }
 }

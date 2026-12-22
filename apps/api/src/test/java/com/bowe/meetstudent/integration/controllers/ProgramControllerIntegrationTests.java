@@ -741,4 +741,54 @@ class ProgramControllerIntegrationTests {
                 .andExpect(MockMvcResultMatchers.jsonPath("$.content[1].id").value(tieBravo))
                 .andExpect(MockMvcResultMatchers.jsonPath("$.content[2].id").value(tieAlpha));
     }
+
+    @Test
+    void topicSearchMatchesBeforePagingAndUsesTheSameResultsForLevelCounts() throws Exception {
+        programService.save(Program.builder().name("Génie logiciel").level("MASTER").build());
+        programService.save(Program.builder().name("Informatique").level("LICENCE").build());
+        programService.save(Program.builder().name("Réseaux et Télécommunications").level("MASTER").build());
+        programService.save(Program.builder().name("Software Engineering").level("LICENCE").build());
+        programService.save(Program.builder().name("Communication et marketing").level("MASTER").build());
+        programService.save(Program.builder().name("Génie civil").level("MASTER").build());
+        programService.save(Program.builder().name("Finance — Institut Supérieur d’Informatique - Dakar").level("LICENCE").build());
+
+        for (String term : java.util.List.of("INFORMATIQUE", "computer science", "computing")) {
+            mockMvc.perform(MockMvcRequestBuilders.get("/api/v1/programs/name/{name}", term)
+                            .param("size", "2").param("page", "1"))
+                    .andExpect(MockMvcResultMatchers.status().isOk())
+                    .andExpect(MockMvcResultMatchers.jsonPath("$.totalElements").value(4))
+                    .andExpect(MockMvcResultMatchers.jsonPath("$.content[*].name").value(
+                            org.hamcrest.Matchers.contains("Réseaux et Télécommunications", "Software Engineering")));
+            mockMvc.perform(MockMvcRequestBuilders.get("/api/v1/programs/search")
+                            .param("level", "MASTER").param("name", term).param("size", "1"))
+                    .andExpect(MockMvcResultMatchers.status().isOk())
+                    .andExpect(MockMvcResultMatchers.jsonPath("$.totalElements").value(2))
+                    .andExpect(MockMvcResultMatchers.jsonPath("$.content[0].name").value("Génie logiciel"));
+            mockMvc.perform(MockMvcRequestBuilders.get("/api/v1/programs/levels").param("name", term))
+                    .andExpect(MockMvcResultMatchers.status().isOk())
+                    .andExpect(MockMvcResultMatchers.jsonPath("$[*].count").value(org.hamcrest.Matchers.contains(2, 2)));
+        }
+        mockMvc.perform(MockMvcRequestBuilders.get("/api/v1/programs/name/genie logi"))
+                .andExpect(MockMvcResultMatchers.jsonPath("$.totalElements").value(1));
+    }
+    @Test
+    void specificTopicsStayNarrowAndUnknownTermsAreLiteral() throws Exception {
+        programService.save(Program.builder().name("Génie logiciel").build());
+        programService.save(Program.builder().name("Télécommunications").build());
+        programService.save(Program.builder().name("Relations publiques").build());
+        programService.save(Program.builder().name("Téléinformatique").build());
+        mockMvc.perform(MockMvcRequestBuilders.get("/api/v1/programs/name/computing"))
+                .andExpect(MockMvcResultMatchers.jsonPath("$.content[*].name").value(
+                        org.hamcrest.Matchers.hasItem("Téléinformatique")));
+        programService.save(Program.builder().name("Master Ingénierie Logicielle").build());
+
+        mockMvc.perform(MockMvcRequestBuilders.get("/api/v1/programs/name/software engineering"))
+                .andExpect(MockMvcResultMatchers.jsonPath("$.totalElements").value(2))
+                .andExpect(MockMvcResultMatchers.jsonPath("$.content[0].name").value("Génie logiciel"));
+        mockMvc.perform(MockMvcRequestBuilders.get("/api/v1/programs/name/telecoms"))
+                .andExpect(MockMvcResultMatchers.jsonPath("$.totalElements").value(1))
+                .andExpect(MockMvcResultMatchers.jsonPath("$.content[0].name").value("Télécommunications"));
+        mockMvc.perform(MockMvcRequestBuilders.get("/api/v1/programs/name/.*"))
+                .andExpect(MockMvcResultMatchers.jsonPath("$.totalElements").value(0));
+    }
 }

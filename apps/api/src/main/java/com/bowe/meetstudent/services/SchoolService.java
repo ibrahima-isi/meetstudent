@@ -7,6 +7,7 @@ import com.bowe.meetstudent.exceptions.ConflictException;
 import com.bowe.meetstudent.exceptions.FieldValidationException;
 import com.bowe.meetstudent.repositories.MediaRepository;
 import com.bowe.meetstudent.repositories.ProgramRepository;
+import com.bowe.meetstudent.repositories.CatalogueTerm;
 import com.bowe.meetstudent.repositories.SchoolRepository;
 import com.bowe.meetstudent.repositories.TagRepository;
 import lombok.RequiredArgsConstructor;
@@ -128,9 +129,8 @@ public class SchoolService {
 
     @Transactional(readOnly = true)
     public Page<CatalogueEntry> getSchoolByName(String name, Pageable pageable) {
-        String safeName = (name == null) ? "" : name;
-        return catalogue(schoolRepository.findSchoolByNameContainingIgnoreCase(safeName, pageable),
-                pageable, schoolRepository.countByNameContainingIgnoreCase(safeName));
+        var term = new CatalogueTerm(name);
+        return catalogue(schoolRepository.findByTerm(term, pageable), pageable, schoolRepository.countByTerm(term));
     }
 
     @Transactional(readOnly = true)
@@ -189,11 +189,11 @@ public class SchoolService {
                 criteria.country(),
                 criteria.programName(),
                 criteria.tag(),
-                criteria.name(),
                 criteria.status() != null,
                 criteria.status() == null ? List.of() : criteria.status().normalizedTags());
-        return catalogue(schoolRepository.searchSchools(filter, pageable),
-                pageable, schoolRepository.countMatchingSchools(filter));
+        var term = new CatalogueTerm(criteria.name());
+        return catalogue(schoolRepository.searchSchools(filter, term, pageable),
+                pageable, schoolRepository.countMatchingSchools(filter, term));
     }
 
     @Transactional(readOnly = true)

@@ -2,6 +2,7 @@ package com.bowe.meetstudent.unit.services;
 
 import com.bowe.meetstudent.entities.Course;
 import com.bowe.meetstudent.entities.Program;
+import com.bowe.meetstudent.repositories.CatalogueTerm;
 import com.bowe.meetstudent.repositories.ProgramRepository;
 import com.bowe.meetstudent.services.EntityImageValidator;
 import com.bowe.meetstudent.services.MediaService;
@@ -88,7 +89,7 @@ class ProgramServiceTest {
         PageRequest pageRequest = PageRequest.of(0, 10);
         Page<Program> page = new PageImpl<>(List.of(program));
         
-        Mockito.when(programRepository.findByNameContainingIgnoreCase("Computer", pageRequest)).thenReturn(page);
+        Mockito.when(programRepository.findByTerm(new CatalogueTerm("computer"), pageRequest)).thenReturn(page);
         
         Page<Program> result = programService.findByName("Computer", pageRequest);
         
