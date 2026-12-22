@@ -1,13 +1,15 @@
 import { provideZonelessChangeDetection, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
-import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter, Router } from '@angular/router';
 import { provideTransloco, TranslocoService } from '@jsverse/transloco';
 import { firstValueFrom } from 'rxjs';
 import { translocoOptions } from '@i18n/transloco.config';
 import { LocaleService } from '@services/locale.service';
 import { TokenService } from '@services/token.service';
+import { User } from '@models/entities';
+import { environment } from '../../../../environments/environment';
 import { PublicShellComponent } from './public-shell.component';
 
 describe('PublicShellComponent', () => {
@@ -79,5 +81,70 @@ describe('PublicShellComponent', () => {
     expect(event.defaultPrevented).toBeTrue();
     expect(document.activeElement).toBe(root.querySelector('main#main'));
     expect(router.url).toBe(before);
+  });
+});
+
+describe('Public shell email verification', () => {
+  const url = `${environment.apiUrl}/users/id/7`;
+  const account = { id: 7, email: 'test@example.org', emailVerified: false } as User;
+  const user = signal<User | null>(null);
+  const sessionId = signal('original');
+  let backend: HttpTestingController;
+
+  beforeEach(async () => {
+    user.set(account);
+    sessionId.set('original');
+    TestBed.configureTestingModule({
+      providers: [
+        provideZonelessChangeDetection(), provideHttpClient(), provideHttpClientTesting(), provideRouter([]),
+        provideTransloco(translocoOptions),
+        { provide: TokenService, useValue: {
+          isAuthenticated: signal(true), user, sessionId, setUser: (value: User) => user.set(value),
+        } },
+      ],
+    });
+    backend = TestBed.inject(HttpTestingController);
+    await firstValueFrom(TestBed.inject(LocaleService).use('fr'));
+  });
+
+  afterEach(() => backend.verify());
+
+  function openPortal() {
+    const fixture = TestBed.createComponent(PublicShellComponent);
+    fixture.detectChanges();
+    backend.expectOne(`${environment.apiUrl}/auth/capabilities`).flush({ emailEnabled: true });
+    fixture.detectChanges();
+    return fixture;
+  }
+
+  it('rechecks a pending address on reload and removes the reminder without replacing other details', () => {
+    const fixture = openPortal();
+    const request = backend.expectOne(url);
+    user.set({ ...account, firstname: 'Updated' });
+    request.flush({ ...account, emailVerified: true });
+    fixture.detectChanges();
+    expect(user()?.emailVerified).toBeTrue();
+    expect(user()?.firstname).toBe('Updated');
+    expect(fixture.nativeElement.querySelector('[data-testid="email-verification-banner"]')).toBeNull();
+    window.dispatchEvent(new Event('focus'));
+    backend.expectNone(url);
+  });
+
+  it('keeps the pending state on failure and checks again when returning from another browser', () => {
+    const fixture = openPortal();
+    backend.expectOne(url).flush(null, { status: 503, statusText: 'Unavailable' });
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[data-testid="email-verification-banner"]')).not.toBeNull();
+    window.dispatchEvent(new Event('focus'));
+    backend.expectOne(url).flush({ ...account, emailVerified: true });
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[data-testid="email-verification-banner"]')).toBeNull();
+  });
+
+  it('ignores a late reply after a new session starts for the same account', () => {
+    openPortal();
+    sessionId.set('replacement');
+    backend.expectOne(url).flush({ ...account, emailVerified: true });
+    expect(user()?.emailVerified).toBeFalse();
   });
 });
