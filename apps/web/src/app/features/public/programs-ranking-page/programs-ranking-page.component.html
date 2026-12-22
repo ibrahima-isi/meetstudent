@@ -59,11 +59,16 @@
                 }
               </p>
             </div>
-            <span class="flex shrink-0 items-center gap-1 text-sm">
+            <span class="flex shrink-0 flex-col items-end gap-1 text-sm sm:flex-row sm:items-center">
               @if (rated(program)) {
-                <lucide-icon [img]="Star" class="w-4 h-4 fill-yellow-400 text-yellow-400" aria-hidden="true"></lucide-icon>
-                <span class="sr-only">{{ t('rankings.average') }}</span>
-                <span class="text-foreground font-medium">{{ roundRating(program.rating) }}</span>
+                <span class="flex items-center gap-1">
+                  <lucide-icon [img]="Star" class="w-4 h-4 fill-yellow-400 text-yellow-400" aria-hidden="true"></lucide-icon>
+                  <span class="sr-only">{{ t('rankings.average') }}</span>
+                  <span class="text-foreground font-medium">{{ roundRating(program.rating) }}</span>
+                </span>
+                @if (program.reviewCount) {
+                  <span class="text-muted-foreground">{{ t(plural('schools.reviews', program.reviewCount), { count: program.reviewCount }) }}</span>
+                }
               } @else {
                 <span class="text-muted-foreground">{{ t('rankings.notRated') }}</span>
               }

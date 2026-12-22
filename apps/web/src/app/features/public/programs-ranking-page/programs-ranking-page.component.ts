@@ -26,11 +26,10 @@ import { roundRating } from '@shared/format-rating';
 const PAGE_SIZE = 10;
 
 /**
- * Public ranking of the programs. The order is the server's (average rating
- * descending, unrated last, then name, then id), so the page never sorts and
- * never ranks a partial client array: "See more" and "See all" just ask the
- * next server pages. A program the next page repeats, because the ranking moved
- * between two requests, keeps its first rank.
+ * The server orders programmes by review count and then average rating, both
+ * descending, with name and ID breaking ties. The client never sorts a partial
+ * list. "See more" and "See all" request the next pages. If the ranking changes
+ * between requests, a repeated programme keeps its first rank.
  */
 @Component({
   selector: 'app-programs-ranking-page',

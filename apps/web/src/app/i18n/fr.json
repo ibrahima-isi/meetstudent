@@ -477,7 +477,7 @@
     "switchSchools": "Établissements",
     "switchPrograms": "Formations",
     "programsTitle": "Classement des formations",
-    "programsIntro": "Les formations les mieux notées, d'après la moyenne des avis.",
+    "programsIntro": "Les formations qui ont reçu le plus d’avis apparaissent en premier. À nombre d’avis égal, la meilleure moyenne l’emporte.",
     "programsCount": {
       "one": "{{ count }} formation classée",
       "other": "{{ count }} formations classées"

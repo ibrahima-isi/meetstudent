@@ -20,7 +20,6 @@ import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
-import javax.sql.DataSource;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -32,9 +31,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 /**
  * The programmes ranking behind the web "Rankings" page: {@code GET /programs?sortRate=most} paged by ten.
- * Runs on H2 in the full suite and on migrated PostgreSQL with datasource overrides. Hibernate
- * drops {@code NULLS LAST} on H2, whose test URL sorts nulls high, so "unrated last" is only
- * asserted where it can hold (PostgreSQL); everything else is asserted on both.
+ * Runs on H2 in the full suite and on migrated PostgreSQL with datasource overrides.
  */
 @SpringBootTest
 @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_EACH_TEST_METHOD)
@@ -50,10 +47,9 @@ class ProgramRankingPostgresIntegrationTests {
     @Autowired PasswordEncoder encoder;
     @Autowired ProgramService programs;
     @Autowired ProgramMapper programMapper;
-    @Autowired DataSource dataSource;
 
     @Test
-    void programRankingPagesByAverageDescendingThenNameThenIdWithUnratedAtTheEndAndAnExactTotal() throws Exception {
+    void programRankingPagesByReviewCountThenAverageThenNameAndIdWithUnratedLast() throws Exception {
         var role = roles.findRoleByName("ROLE_EXPERT").orElseGet(() -> roles.createRole(Role.builder().name("ROLE_EXPERT").build()));
         var first = expert(role);
         var second = expert(role);
@@ -65,25 +61,28 @@ class ProgramRankingPostgresIntegrationTests {
         var alphaTwo = program("Rk Alpha");
         var mid = program("Rk Mid");
         var top = program("Rk Top");
-        var low = program("Rk Low");
+        var popular = program("Rk Popular");
         var unratedA = program("Rk Nope A");
         rate(zulu, first, 4.0);
         rate(zulu, second, 4.0);
         rate(alphaOne, first, 4.0);
         rate(alphaTwo, first, 4.0);
-        // 5 and 3 average to the same 4.0 as the others: the order comes from the mean, then name, then id.
+        // Mid and Zulu tie on both count and average, then sort by name.
         rate(mid, first, 5.0);
         rate(mid, second, 3.0);
         rate(top, first, 5.0);
-        rate(low, first, 2.0);
+        for (int i = 0; i < 40; i++) {
+            rate(popular, expert(role), 4.0);
+        }
 
-        var expectedRated = List.of(top, alphaOne, alphaTwo, mid, zulu, low);
+        var expectedRated = List.of(popular, mid, zulu, top, alphaOne, alphaTwo);
         var expectedUnrated = List.of(unratedA, unratedB);
         var ours = new ArrayList<>(expectedRated);
         ours.addAll(expectedUnrated);
 
         var total = before + ours.size();
         var walked = new ArrayList<Integer>();
+        var counts = new ArrayList<Integer>();
         var averages = new ArrayList<Double>();
         var pages = 0;
         JsonNode page;
@@ -96,6 +95,7 @@ class ProgramRankingPostgresIntegrationTests {
             assertThat(page.get("content").size()).as("size of page %d", pages).isEqualTo(expectedOnPage);
             page.get("content").forEach(node -> {
                 walked.add(node.get("id").asInt());
+                counts.add(node.path("reviewCount").asInt(-1));
                 averages.add(node.get("averageRate").isNull() ? null : node.get("averageRate").asDouble());
             });
             pages++;
@@ -108,19 +108,14 @@ class ProgramRankingPostgresIntegrationTests {
         assertThat(walked.stream().filter(expectedRated::contains).toList()).isEqualTo(expectedRated);
         assertThat(walked.stream().filter(expectedUnrated::contains).toList()).isEqualTo(expectedUnrated);
 
-        var ratedAverages = averages.stream().filter(average -> average != null).toList();
-        assertThat(ratedAverages).as("averages never increase down the ranking").isSortedAccordingTo(java.util.Comparator.reverseOrder());
-        assertThat(ratedAverages).contains(4.0, 5.0, 2.0);
-        if (onPostgres()) {
-            var firstUnrated = averages.indexOf(null);
-            assertThat(averages.subList(firstUnrated, averages.size())).as("nothing rated follows an unrated program").containsOnlyNulls();
-        }
-    }
-
-    private boolean onPostgres() throws Exception {
-        try (var connection = dataSource.getConnection()) {
-            return connection.getMetaData().getDatabaseProductName().toLowerCase().contains("postgres");
-        }
+        assertThat(counts).isSortedAccordingTo(java.util.Comparator.reverseOrder());
+        assertThat(counts.get(walked.indexOf(popular))).isEqualTo(40);
+        assertThat(averages.get(walked.indexOf(popular))).isEqualTo(4.0);
+        assertThat(counts.get(walked.indexOf(top))).isEqualTo(1);
+        assertThat(averages.get(walked.indexOf(top))).isEqualTo(5.0);
+        assertThat(counts.get(walked.indexOf(unratedA))).isZero();
+        var firstUnrated = averages.indexOf(null);
+        assertThat(averages.subList(firstUnrated, averages.size())).containsOnlyNulls();
     }
 
     private JsonNode fetch(int page, int size) throws Exception {
