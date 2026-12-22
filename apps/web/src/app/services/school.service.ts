@@ -121,7 +121,7 @@ export class SchoolService {
   }
 
   /**
-   * Name contains `name`, case-insensitive, paged by the API (`/schools/name/{name}`).
+   * The API matches name fragments, codes and verified acronyms before pagination.
    * The term travels as a path variable, and a few characters cannot: `/` and `\`
    * are decoded or refused by the server before routing, `%` and `;` are mangled by
    * it. No school name carries them in the search sense the visitor means, so the

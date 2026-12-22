@@ -59,7 +59,7 @@ test('program level chip counts match the filtered total and survive a reload', 
   await expect(master).toHaveCount(1);
   await expect(master).toHaveText(`Master (${count})`);
   await expect(master).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.getByRole('textbox', { name: /search for a programme/i })).toHaveValue('informatique');
+  await expect(page.getByRole('textbox', { name: /programme name or subject/i })).toHaveValue('informatique');
 
   await master.click();
   await expect(page).toHaveURL(web + '/en/programs?q=informatique');

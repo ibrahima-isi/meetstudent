@@ -27,22 +27,23 @@ public interface ProgramRepository extends JpaRepository<Program, Integer> {
     @Query(value = "DELETE FROM user_program_wishlist WHERE program_id = :programId", nativeQuery = true)
     void deleteWishlistLinks(@Param("programId") Integer programId);
 
-    Page<Program> findByNameContainingIgnoreCase(String name, Pageable pageable);
+    // Campusen titles may end in " — <institution>". The school does not define the subject.
+    String SUBJECT_TITLE = "case when :#{#term.topicPattern()} <> '' and locate(' — ', p.name) > 0 " +
+            "then substring(p.name, 1, locate(' — ', p.name) - 1) else p.name end";
+    String PROGRAM_NAME = CatalogueTerm.FOLD_PREFIX + SUBJECT_TITLE + CatalogueTerm.FOLD_SUFFIX;
+    String MATCH = "(:#{#term.text} = '' OR locate(:#{#term.text}, " + PROGRAM_NAME + ") > 0 " +
+            "OR (:#{#term.topicPattern()} <> '' AND function('regexp_like', " + PROGRAM_NAME +
+            ", :#{#term.topicPattern()}) = true))";
 
-    @Query("""
-            SELECT p FROM Program p
-            WHERE p.level = :level AND locate(upper(:name), upper(p.name)) > 0
-            """)
-    Page<Program> searchByLevel(@Param("level") String level, @Param("name") String name, Pageable pageable);
+    @Query("SELECT p FROM Program p WHERE " + MATCH)
+    Page<Program> findByTerm(@Param("term") CatalogueTerm term, Pageable pageable);
 
-    @Query("""
-            SELECT new com.bowe.meetstudent.dto.ProgramLevelCount(p.level, count(p))
-            FROM Program p
-            WHERE p.level IS NOT NULL AND locate(upper(:name), upper(p.name)) > 0
-            GROUP BY p.level
-            ORDER BY p.level
-            """)
-    List<ProgramLevelCount> countByLevel(@Param("name") String name);
+    @Query("SELECT p FROM Program p WHERE p.level = :level AND " + MATCH)
+    Page<Program> searchByLevel(@Param("level") String level, @Param("term") CatalogueTerm term, Pageable pageable);
+
+    @Query("SELECT new com.bowe.meetstudent.dto.ProgramLevelCount(p.level, count(p)) FROM Program p " +
+            "WHERE p.level IS NOT NULL AND " + MATCH + " GROUP BY p.level ORDER BY p.level")
+    List<ProgramLevelCount> countByLevel(@Param("term") CatalogueTerm term);
 
     @Query(value = """
             SELECT new com.bowe.meetstudent.dto.RankedProgram(p, COUNT(r.note), AVG(r.note))

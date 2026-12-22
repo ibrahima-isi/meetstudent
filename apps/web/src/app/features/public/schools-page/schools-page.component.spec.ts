@@ -314,7 +314,7 @@ describe('SchoolsPageComponent server search', () => {
     harness.detectChanges();
   }
 
-  async function open(url: string) {
+  async function open(url: string, lang: 'fr' | 'en' = 'en') {
     TestBed.configureTestingModule({
       providers: [
         provideZonelessChangeDetection(),
@@ -325,7 +325,7 @@ describe('SchoolsPageComponent server search', () => {
         { provide: SchoolService, useValue: { getSchools, searchSchoolsByName, getCatalogueCities: () => of([]) } },
       ],
     });
-    await firstValueFrom(TestBed.inject(LocaleService).use('en'));
+    await firstValueFrom(TestBed.inject(LocaleService).use(lang));
     router = TestBed.inject(Router);
     harness = await RouterTestingHarness.create();
     const component = await harness.navigateByUrl(url, SchoolsPageComponent);
@@ -353,6 +353,17 @@ describe('SchoolsPageComponent server search', () => {
     expect(sortStyle.backgroundImage).not.toBe('none');
     expect(parseFloat(sortStyle.paddingInlineEnd)).toBeGreaterThanOrEqual(40);
   });
+
+  for (const lang of ['fr', 'en'] as const) {
+    it(`shows a server acronym match without filtering the school name again in ${lang}`, async () => {
+      searchSchoolsByName.and.returnValue(of(page([school(3, 'Institut Supérieur Informatique')])));
+      await open('/schools?q=I-S-I', lang);
+
+      expect(input().placeholder).toContain(lang === 'fr' ? 'sigle' : 'acronym');
+      expect(searchSchoolsByName).toHaveBeenCalledOnceWith('I-S-I', 0, 12, 'name,asc');
+      expect(text()).toContain('Institut Supérieur Informatique');
+    });
+  }
 
   it('without ?q= lists one page of 12 and never searches by name', async () => {
     await open('/schools');
@@ -753,7 +764,7 @@ describe('SchoolsPageComponent server search', () => {
     await open('/schools');
 
     expect(input().getAttribute('maxlength')).toBe('50');
-    expect(input().getAttribute('aria-label')).toBe('Search for a school...');
+    expect(input().getAttribute('aria-label')).toBe('School name or acronym');
   });
 
   it('announces the result count politely', async () => {

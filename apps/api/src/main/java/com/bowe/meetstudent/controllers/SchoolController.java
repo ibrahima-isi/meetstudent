@@ -95,10 +95,10 @@ public class SchoolController {
     }
 
     @GetMapping(path = "/name/{name}")
-    @Operation(summary = "Search schools by name (paginated)", description = "Searches for schools whose name contains the specified string.")
+    @Operation(summary = "Search schools by name or acronym (paginated)", description = "Matches name fragments ignoring case and French accents, or an exact code or verified acronym.")
     @ApiResponse(responseCode = "200", description = "Search results retrieved")
     public Page<SchoolDTO> getSchoolByName(
-        @Parameter(description = "Name to search for") @PathVariable String name,
+        @Parameter(description = "Name fragment or acronym") @PathVariable String name,
         @ParameterObject Pageable pageable) {
         SORTABLE.check(pageable);
         return this.schoolService
@@ -146,7 +146,7 @@ public class SchoolController {
         @Parameter(description = "Country to filter by") @RequestParam(required = false) String country,
         @Parameter(description = "Tag to filter by (e.g., PUBLIC, PRIVATE, GRANDE_ECOLE)") @RequestParam(required = false) String tag,
         @Parameter(description = "Program name to filter by (partial match)") @RequestParam(required = false) String program,
-        @Parameter(description = "School name to filter by (partial match)") @RequestParam(required = false) String name,
+        @Parameter(description = "School name fragment or acronym") @RequestParam(required = false) String name,
         @Parameter(description = "School status") @RequestParam(required = false) SchoolService.CatalogueStatus status,
         @ParameterObject Pageable pageable) {
         SORTABLE.check(pageable);

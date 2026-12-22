@@ -90,6 +90,19 @@ describe('ProgramsPageComponent', () => {
     expect(q('[aria-busy="true"]')).not.toBeNull();
   });
 
+  for (const lang of ['fr', 'en'] as const) {
+    it(`keeps subject matches and requests matching level counts in ${lang}`, async () => {
+      const term = lang === 'fr' ? 'informatique' : 'computing';
+      searchProgramsByName.and.returnValue(of(page([program(3, 'Génie logiciel')])));
+      await open(`/programs?q=${term}`, lang);
+
+      expect(input().placeholder).toContain(lang === 'fr' ? 'domaine' : 'subject');
+      expect(searchProgramsByName).toHaveBeenCalledOnceWith(term, 0, 12);
+      expect(getCatalogueLevels).toHaveBeenCalledOnceWith(term);
+      expect(text()).toContain('Génie logiciel');
+    });
+  }
+
   it('lists the first page of 12 without searching by name', async () => {
     await open('/programs');
 

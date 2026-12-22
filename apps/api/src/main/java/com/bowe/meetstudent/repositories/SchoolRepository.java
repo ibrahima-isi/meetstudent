@@ -42,8 +42,8 @@ public interface SchoolRepository extends JpaRepository<School, Integer> {
     @Query("select r.school.id as schoolId, avg(r.note) as averageRate from SchoolRate r " +
             "where r.school.id in :ids group by r.school.id")
     List<SchoolAverage> averages(@Param("ids") List<Integer> ids);
-    String FOLD_PREFIX = "translate(lower(trim(";
-    String FOLD_SUFFIX = ")), 'àâäçéèêëîïôöùûüÿ', 'aaaceeeeiioouuuy')";
+    String FOLD_PREFIX = CatalogueTerm.FOLD_PREFIX;
+    String FOLD_SUFFIX = CatalogueTerm.FOLD_SUFFIX;
     String CITY_KEY = FOLD_PREFIX + "s.address.city" + FOLD_SUFFIX;
     String CITY_PARAM_KEY = FOLD_PREFIX + ":#{#filter.city}" + FOLD_SUFFIX;
     String TAG_NAME_KEY = FOLD_PREFIX + "st.name" + FOLD_SUFFIX;
@@ -58,7 +58,6 @@ public interface SchoolRepository extends JpaRepository<School, Integer> {
             String country,
             String programName,
             String tagName,
-            String name,
             boolean filterStatus,
             Collection<String> statusTags
     ) {
@@ -67,7 +66,6 @@ public interface SchoolRepository extends JpaRepository<School, Integer> {
             country = country == null ? "" : country.trim();
             programName = programName == null ? "" : programName.trim();
             tagName = tagName == null ? "" : tagName.trim();
-            name = name == null ? "" : name.trim();
             statusTags = (filterStatus && statusTags != null && !statusTags.isEmpty())
                     ? List.copyOf(statusTags)
                     : List.of("");
@@ -85,8 +83,17 @@ public interface SchoolRepository extends JpaRepository<School, Integer> {
     @Query(value = "DELETE FROM user_wishlist WHERE school_id = :schoolId", nativeQuery = true)
     void deleteWishlistLinks(@Param("schoolId") Integer schoolId);
 
-    List<School> findSchoolByNameContainingIgnoreCase(String name, Pageable pageable);
-    long countByNameContainingIgnoreCase(String name);
+    String SCHOOL_NAME = FOLD_PREFIX + "s.name" + FOLD_SUFFIX;
+    String SCHOOL_CODE = "replace(replace(replace(lower(s.code), '-', ''), '.', ''), ' ', '')";
+    String NAME_MATCH = "(:#{#term.text} = '' OR locate(:#{#term.text}, " + SCHOOL_NAME + ") > 0 " +
+            "OR (:#{#term.acronym()} <> '' AND " + SCHOOL_CODE + " = :#{#term.acronym()}) " +
+            "OR (trim(s.name) <> '' AND " + SCHOOL_NAME + " IN (:#{#term.schoolNames()})))";
+
+    @Query("SELECT s FROM School s WHERE " + NAME_MATCH)
+    List<School> findByTerm(@Param("term") CatalogueTerm term, Pageable pageable);
+
+    @Query("SELECT COUNT(s) FROM School s WHERE " + NAME_MATCH)
+    long countByTerm(@Param("term") CatalogueTerm term);
 
     List<School> findSchoolByAddress_City(String city, Pageable pageable);
     long countByAddress_City(String city);
@@ -101,15 +108,15 @@ public interface SchoolRepository extends JpaRepository<School, Integer> {
            "AND (:#{#filter.country} = '' OR LOWER(s.address.country) = LOWER(CAST(:#{#filter.country} AS text))) " +
            "AND (:#{#filter.programName} = '' OR LOWER(p.name) LIKE LOWER(CONCAT('%', CAST(:#{#filter.programName} AS text), '%'))) " +
            "AND (:#{#filter.tagName} = '' OR LOWER(t.name) = LOWER(CAST(:#{#filter.tagName} AS text))) " +
-           "AND (:#{#filter.name} = '' OR LOCATE(LOWER(:#{#filter.name}), LOWER(s.name)) > 0) " +
+           "AND " + NAME_MATCH + " " +
            "AND (:#{#filter.filterStatus} = false OR EXISTS (SELECT 1 FROM School tagged JOIN tagged.tags st " +
            "WHERE tagged.id = s.id AND " + TAG_NAME_KEY + " IN (:#{#filter.statusTags})))";
 
     @Query("SELECT DISTINCT s " + SEARCH)
-    List<School> searchSchools(@Param("filter") SearchFilter filter, Pageable pageable);
+    List<School> searchSchools(@Param("filter") SearchFilter filter, @Param("term") CatalogueTerm term, Pageable pageable);
 
     @Query("SELECT COUNT(DISTINCT s.id) " + SEARCH)
-    long countMatchingSchools(@Param("filter") SearchFilter filter);
+    long countMatchingSchools(@Param("filter") SearchFilter filter, @Param("term") CatalogueTerm term);
 
     interface RankedSchool {
         School getSchool();
