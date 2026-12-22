@@ -1,3 +1,4 @@
+import { StaffAccess } from '@services/staff-access.service';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { distinctUntilChanged, map } from 'rxjs';
@@ -15,29 +16,31 @@ const NAME_MAX = 255;
   imports: [ReactiveFormsModule, Alert],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <form data-create (submit)="$event.preventDefault(); create()" novalidate class="mb-4 space-y-1">
-      <label for="tag-name" class="text-sm font-medium text-foreground">Nouveau tag</label>
-      <div class="flex flex-wrap gap-2">
-        <input
-          id="tag-name"
-          type="text"
-          [formControl]="name"
-          [attr.aria-invalid]="nameError() ? 'true' : null"
-          class="field-input max-w-xs "
-        />
-        <button
-          type="submit"
-          [disabled]="saving()"
-          class="btn btn-primary"
-        >
-          Ajouter
-        </button>
-      </div>
-      @if (nameError()) {
-        <p class="text-xs text-destructive" data-error="name">{{ nameError() }}</p>
-      }
-      <p class="text-xs text-muted-foreground">Un tag ne peut pas être renommé : supprimez-le puis recréez-le.</p>
-    </form>
+    @if (access.has('CATALOGUE_CREATE')) {
+      <form data-create (submit)="$event.preventDefault(); create()" novalidate class="mb-4 space-y-1">
+        <label for="tag-name" class="text-sm font-medium text-foreground">Nouveau tag</label>
+        <div class="flex flex-wrap gap-2">
+          <input
+            id="tag-name"
+            type="text"
+            [formControl]="name"
+            [attr.aria-invalid]="nameError() ? 'true' : null"
+            class="field-input max-w-xs "
+          />
+          <button
+            type="submit"
+            [disabled]="saving()"
+            class="btn btn-primary"
+          >
+            Ajouter
+          </button>
+        </div>
+        @if (nameError()) {
+          <p class="text-xs text-destructive" data-error="name">{{ nameError() }}</p>
+        }
+        <p class="text-xs text-muted-foreground">Un tag ne peut pas être renommé : supprimez-le puis recréez-le.</p>
+      </form>
+    }
 
     <div class="space-y-4">
       <app-alert [message]="error()" />
@@ -74,7 +77,7 @@ const NAME_MAX = 255;
                 <tr data-tag>
                   <td class="px-4 py-2 font-medium text-foreground">{{ tag.name }}</td>
                   <td class="px-4 py-2 text-right">
-                    @if (pendingDeleteId() === tag.id) {
+                    @if (access.has('CATALOGUE_DELETE') && pendingDeleteId() === tag.id) {
                       <div class="flex flex-col items-end gap-1">
                         <span class="max-w-xs text-xs text-foreground">
                           Supprimer ce tag ? S'il est utilisé par des écoles, la suppression sera refusée : retirez-le d'abord de ces écoles.
@@ -100,14 +103,16 @@ const NAME_MAX = 255;
                         </span>
                       </div>
                     } @else {
-                      <button
-                        type="button"
-                        data-delete
-                        (click)="pendingDeleteId.set(tag.id ?? null)"
-                        class="btn btn-secondary border-destructive text-destructive hover:bg-destructive/10 h-8 px-3 text-xs"
-                      >
-                        Supprimer
-                      </button>
+                      @if (access.has('CATALOGUE_DELETE')) {
+                        <button
+                          type="button"
+                          data-delete
+                          (click)="pendingDeleteId.set(tag.id ?? null)"
+                          class="btn btn-secondary border-destructive text-destructive hover:bg-destructive/10 h-8 px-3 text-xs"
+                        >
+                          Supprimer
+                        </button>
+                      }
                     }
                   </td>
                 </tr>
@@ -124,6 +129,7 @@ const NAME_MAX = 255;
   `,
 })
 export class TagsSection {
+  protected readonly access = inject(StaffAccess);
   private readonly service = inject(TagService);
 
   readonly name = new FormControl('', { nonNullable: true });

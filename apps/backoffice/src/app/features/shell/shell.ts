@@ -1,3 +1,4 @@
+import { StaffAccess } from '@services/staff-access.service';
 import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { WEB_URL } from '@services/api-config';
@@ -5,11 +6,6 @@ import { AuthService } from '@services/auth.service';
 import { ThemeService } from '@services/theme.service';
 import { TokenService } from '@services/token.service';
 import { version } from '../../../../package.json';
-
-interface NavItem {
-  path: string;
-  label: string;
-}
 
 @Component({
   selector: 'app-shell',
@@ -23,6 +19,7 @@ interface NavItem {
           #menuToggle
           type="button"
           data-menu-toggle
+          [class.hidden]="!nav().length"
           aria-controls="main-sidebar"
           [attr.aria-expanded]="menuOpen()"
           aria-label="Menu"
@@ -56,11 +53,12 @@ interface NavItem {
         <aside
           id="main-sidebar"
           #sidebar
-          [class.hidden]="!menuOpen()"
-          class="fixed inset-y-0 left-0 z-40 w-60 shrink-0 overflow-y-auto border-r border-border bg-card pt-4 md:static md:z-auto md:block md:overflow-visible"
+          [class.md:block]="nav().length > 0"
+          [class.hidden]="!menuOpen() || !nav().length"
+          class="fixed inset-y-0 left-0 z-40 w-60 shrink-0 overflow-y-auto border-r border-border bg-card pt-4 md:static md:z-auto md:overflow-visible"
         >
           <nav aria-label="Navigation principale" class="flex flex-col gap-1 px-3">
-            @for (item of nav; track item.path) {
+            @for (item of nav(); track item.path) {
               <a
                 [routerLink]="item.path"
                 routerLinkActive="bg-brand-soft text-brand-soft-foreground"
@@ -92,17 +90,7 @@ export class Shell {
   protected readonly version = version;
   readonly menuOpen = signal(false);
 
-  readonly nav: NavItem[] = [
-    { path: '/moderation', label: 'Modération' },
-    { path: '/schools', label: 'Écoles' },
-    { path: '/programs', label: 'Filières' },
-    { path: '/courses', label: 'Cours' },
-    { path: '/tags', label: 'Tags et accréditations' },
-    { path: '/experts', label: 'Experts' },
-    { path: '/messages', label: 'Messages' },
-    { path: '/forum', label: 'Forum' },
-    { path: '/settings', label: 'Paramètres' },
-  ];
+  readonly nav = inject(StaffAccess).navigation;
   readonly displayName = computed(() => {
     const u = this.tokens.user();
     return u ? `${u.firstname} ${u.lastname}` : '';

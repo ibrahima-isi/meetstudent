@@ -1,3 +1,4 @@
+import { StaffAccess } from '@services/staff-access.service';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { School } from '@models/school';
@@ -14,19 +15,21 @@ const PAGE_SIZE = 10;
   imports: [ReactiveFormsModule, Alert, SchoolForm],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    @if (editing(); as target) {
+    @if (access.has(editing()?.school ? 'CATALOGUE_EDIT' : 'CATALOGUE_CREATE') && editing(); as target) {
       <app-school-form [school]="target.school" (saved)="onSaved()" (cancelled)="editing.set(null)" />
     } @else {
       <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
         <h1 class="text-2xl font-semibold text-foreground">Écoles</h1>
-        <button
-          type="button"
-          data-new
-          (click)="editing.set({ school: null })"
-          class="btn btn-primary"
-        >
-          Nouvelle école
-        </button>
+        @if (access.has('CATALOGUE_CREATE')) {
+          <button
+            type="button"
+            data-new
+            (click)="editing.set({ school: null })"
+            class="btn btn-primary"
+          >
+            Nouvelle école
+          </button>
+        }
       </div>
 
       <form data-search (submit)="$event.preventDefault(); applySearch()" class="mb-4 flex flex-wrap gap-2" role="search">
@@ -109,7 +112,7 @@ const PAGE_SIZE = 10;
                       </div>
                     </td>
                     <td class="whitespace-nowrap px-4 py-2 text-right">
-                      @if (pendingDeleteId() === school.id) {
+                      @if (access.has('CATALOGUE_DELETE') && pendingDeleteId() === school.id) {
                         <div class="flex flex-col items-end gap-1">
                           <span class="text-xs text-foreground">Supprimer cette école ?</span>
                           <span class="flex gap-1">
@@ -133,22 +136,26 @@ const PAGE_SIZE = 10;
                           </span>
                         </div>
                       } @else {
-                        <button
-                          type="button"
-                          data-edit
-                          (click)="editing.set({ school })"
-                          class="btn btn-secondary h-8 px-3 text-xs"
-                        >
-                          Modifier
-                        </button>
-                        <button
-                          type="button"
-                          data-delete
-                          (click)="askDelete(school)"
-                          class="ml-1 btn btn-secondary border-destructive text-destructive hover:bg-destructive/10 h-8 px-3 text-xs"
-                        >
-                          Supprimer
-                        </button>
+                        @if (access.has('CATALOGUE_EDIT')) {
+                          <button
+                            type="button"
+                            data-edit
+                            (click)="editing.set({ school })"
+                            class="btn btn-secondary h-8 px-3 text-xs"
+                          >
+                            Modifier
+                          </button>
+                        }
+                        @if (access.has('CATALOGUE_DELETE')) {
+                          <button
+                            type="button"
+                            data-delete
+                            (click)="askDelete(school)"
+                            class="ml-1 btn btn-secondary border-destructive text-destructive hover:bg-destructive/10 h-8 px-3 text-xs"
+                          >
+                            Supprimer
+                          </button>
+                        }
                       }
                     </td>
                   </tr>
@@ -190,6 +197,7 @@ const PAGE_SIZE = 10;
   `,
 })
 export class SchoolsPage {
+  protected readonly access = inject(StaffAccess);
   private readonly service = inject(SchoolService);
   private readonly media = inject(MediaService);
 

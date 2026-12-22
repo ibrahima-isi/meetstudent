@@ -1,3 +1,4 @@
+import { StaffAccess } from '@services/staff-access.service';
 import { ChangeDetectionStrategy, Component, ElementRef, Injector, afterNextRender, inject, signal } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Observable } from 'rxjs';
@@ -43,8 +44,7 @@ const REMOVES_ROW: readonly ActionKind[] = ['handle', 'dismiss', 'delete'];
   template: `
     <h1 class="mb-1 text-2xl font-semibold text-foreground">Forum</h1>
     <p class="mb-4 text-sm text-muted-foreground">
-      Signalements des membres, du plus récent au plus ancien. Vous pouvez masquer, verrouiller ou supprimer un
-      message, mais jamais modifier son texte.
+      Signalements des membres, du plus récent au plus ancien. Le texte des messages reste inchangé pendant la modération.
     </p>
 
     <div class="space-y-4">
@@ -128,7 +128,7 @@ const REMOVES_ROW: readonly ActionKind[] = ['handle', 'dismiss', 'delete'];
                   </div>
                 </div>
 
-                @if (confirmDeleteId() === item.id) {
+                @if (access.has('MODERATION_DELETE') && confirmDeleteId() === item.id) {
                   <div class="flex flex-col items-start gap-2 rounded-md border border-destructive p-3">
                     <p data-delete-warning class="max-w-prose text-sm text-foreground">
                       Supprimer définitivement {{ item.targetType === 'THREAD' ? 'ce fil, ses réponses' : 'cette réponse' }} et les signalements associés ? Cette action est irréversible.
@@ -148,26 +148,30 @@ const REMOVES_ROW: readonly ActionKind[] = ['handle', 'dismiss', 'delete'];
                   </div>
                 } @else {
                   <div class="flex flex-wrap gap-2">
-                    @if (item.targetHidden) {
-                      <button type="button" data-unhide [disabled]="busy()" [attr.aria-label]="'Démasquer ' + label(item)" (click)="act(item, 'unhide')" class="btn btn-secondary h-8 px-3 text-xs">Démasquer</button>
-                    } @else {
-                      <button type="button" data-hide [disabled]="busy()" [attr.aria-label]="'Masquer ' + label(item)" (click)="act(item, 'hide')" class="btn btn-secondary h-8 px-3 text-xs">Masquer</button>
+                    @if (access.has('MODERATION_EDIT')) {
+                      @if (item.targetHidden) {
+                        <button type="button" data-unhide [disabled]="busy()" [attr.aria-label]="'Démasquer ' + label(item)" (click)="act(item, 'unhide')" class="btn btn-secondary h-8 px-3 text-xs">Démasquer</button>
+                      } @else {
+                        <button type="button" data-hide [disabled]="busy()" [attr.aria-label]="'Masquer ' + label(item)" (click)="act(item, 'hide')" class="btn btn-secondary h-8 px-3 text-xs">Masquer</button>
+                      }
+                      @if (item.targetType === 'THREAD') {
+                        <button type="button" data-lock [disabled]="busy()" [attr.aria-label]="'Verrouiller ' + label(item)" (click)="act(item, 'lock')" class="btn btn-secondary h-8 px-3 text-xs">Verrouiller</button>
+                        <button type="button" data-unlock [disabled]="busy()" [attr.aria-label]="'Déverrouiller ' + label(item)" (click)="act(item, 'unlock')" class="btn btn-secondary h-8 px-3 text-xs">Déverrouiller</button>
+                      }
                     }
-                    @if (item.targetType === 'THREAD') {
-                      <button type="button" data-lock [disabled]="busy()" [attr.aria-label]="'Verrouiller ' + label(item)" (click)="act(item, 'lock')" class="btn btn-secondary h-8 px-3 text-xs">Verrouiller</button>
-                      <button type="button" data-unlock [disabled]="busy()" [attr.aria-label]="'Déverrouiller ' + label(item)" (click)="act(item, 'unlock')" class="btn btn-secondary h-8 px-3 text-xs">Déverrouiller</button>
+                    @if (access.has('MODERATION_DELETE')) {
+                      <button
+                        type="button"
+                        data-delete
+                        [disabled]="busy()"
+                        [attr.aria-label]="'Supprimer ' + label(item)"
+                        (click)="askDelete(item)"
+                        class="btn btn-secondary border-destructive text-destructive hover:bg-destructive/10 h-8 px-3 text-xs"
+                      >
+                        Supprimer
+                      </button>
                     }
-                    <button
-                      type="button"
-                      data-delete
-                      [disabled]="busy()"
-                      [attr.aria-label]="'Supprimer ' + label(item)"
-                      (click)="askDelete(item)"
-                      class="btn btn-secondary border-destructive text-destructive hover:bg-destructive/10 h-8 px-3 text-xs"
-                    >
-                      Supprimer
-                    </button>
-                    @if (item.status === 'OPEN') {
+                    @if (access.has('MODERATION_EDIT') && item.status === 'OPEN') {
                       <button type="button" data-handle [disabled]="busy()" [attr.aria-label]="'Clore le signalement sur ' + label(item)" (click)="act(item, 'handle')" class="btn btn-primary h-8 px-3 text-xs">Clore</button>
                       <button type="button" data-dismiss [disabled]="busy()" [attr.aria-label]="'Rejeter le signalement sur ' + label(item)" (click)="act(item, 'dismiss')" class="btn btn-secondary h-8 px-3 text-xs">Rejeter</button>
                     }
@@ -198,6 +202,7 @@ const REMOVES_ROW: readonly ActionKind[] = ['handle', 'dismiss', 'delete'];
   `,
 })
 export class ForumPage {
+  protected readonly access = inject(StaffAccess);
   private readonly service = inject(ForumAdminService);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);

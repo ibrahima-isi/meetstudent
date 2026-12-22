@@ -1,3 +1,4 @@
+import { fullAdminProvider } from '@services/session.fixture';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideZonelessChangeDetection } from '@angular/core';
 import { provideHttpClient } from '@angular/common/http';
@@ -58,7 +59,7 @@ describe('ProgramForm', () => {
   function setup(program: Program | null = null, list: School[] = schools) {
     TestBed.configureTestingModule({
       providers: [
-        provideZonelessChangeDetection(),
+        provideZonelessChangeDetection(), fullAdminProvider,
         provideHttpClient(),
         provideHttpClientTesting(),
         { provide: API_URL, useValue: api },

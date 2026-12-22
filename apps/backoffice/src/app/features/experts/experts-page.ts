@@ -1,3 +1,4 @@
+import { StaffAccess } from '@services/staff-access.service';
 import { ChangeDetectionStrategy, Component, ElementRef, Injector, afterNextRender, inject, signal } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ExpertAccount, ExpertStatus } from '@models/expert';
@@ -92,7 +93,7 @@ const TABS: readonly { status: ExpertStatus; label: string; empty: string }[] = 
                     <time [attr.datetime]="item.registeredAt">{{ formatDate(item.registeredAt) }}</time>
                   </td>
                   <td class="px-4 py-2 text-right">
-                    @if (decision()?.id === item.id) {
+                    @if (access.has('EXPERTS_APPROVE') && decision()?.id === item.id) {
                       <div class="flex flex-col items-end gap-2">
                         @if (decision()!.kind === 'approve') {
                           <span class="max-w-xs text-xs text-foreground">Approuver cet expert ? Il pourra noter les filières et les cours.</span>
@@ -131,7 +132,7 @@ const TABS: readonly { status: ExpertStatus; label: string; empty: string }[] = 
                           <button type="button" data-cancel (click)="cancelAndRestoreFocus()" class="btn btn-secondary h-8 px-3 text-xs">Annuler</button>
                         </span>
                       </div>
-                    } @else {
+                    } @else if (access.has('EXPERTS_APPROVE')) {
                       <span class="flex justify-end gap-1">
                         @if (item.status !== 'APPROVED') {
                           <button
@@ -185,6 +186,7 @@ const TABS: readonly { status: ExpertStatus; label: string; empty: string }[] = 
   `,
 })
 export class ExpertsPage {
+  protected readonly access = inject(StaffAccess);
   private readonly service = inject(ExpertService);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);

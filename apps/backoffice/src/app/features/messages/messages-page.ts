@@ -1,3 +1,4 @@
+import { StaffAccess } from '@services/staff-access.service';
 import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ContactMessage, MailStatus } from '@models/message';
@@ -67,20 +68,22 @@ const DATE_FORMAT = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'long', timeSt
                       <span [attr.data-mail-status]="statusOf(item)" class="text-xs font-medium" [class]="badgeClass(item)">
                         <span aria-hidden="true">{{ badgeIcon(item) }}</span> {{ mailLabel(item) }}
                       </span>
-                      <button
-                        type="button"
-                        data-resend
-                        [attr.aria-label]="'Renvoyer le mail du message « ' + item.subject + ' »'"
-                        [disabled]="resendingId() !== null"
-                        (click)="resend(item)"
-                        class="btn btn-secondary h-8 px-3 text-xs"
-                      >
-                        Renvoyer le mail
-                      </button>
+                      @if (access.has('MESSAGES_RESEND')) {
+                        <button
+                          type="button"
+                          data-resend
+                          [attr.aria-label]="'Renvoyer le mail du message « ' + item.subject + ' »'"
+                          [disabled]="resendingId() !== null"
+                          (click)="resend(item)"
+                          class="btn btn-secondary h-8 px-3 text-xs"
+                        >
+                          Renvoyer le mail
+                        </button>
+                      }
                     </div>
                   </td>
                   <td class="whitespace-nowrap px-4 py-2 text-right">
-                    @if (pendingDeleteId() === item.id) {
+                    @if (access.has('MESSAGES_DELETE') && pendingDeleteId() === item.id) {
                       <div class="flex flex-col items-end gap-1">
                         <span class="max-w-xs whitespace-normal text-xs text-foreground">Supprimer ce message ? Cette action est définitive.</span>
                         <span class="flex gap-1">
@@ -99,15 +102,17 @@ const DATE_FORMAT = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'long', timeSt
                         </span>
                       </div>
                     } @else {
-                      <button
-                        type="button"
-                        data-delete
-                        [attr.aria-label]="'Supprimer le message « ' + item.subject + ' »'"
-                        (click)="pendingDeleteId.set(item.id)"
-                        class="btn btn-secondary border-destructive text-destructive hover:bg-destructive/10 h-8 px-3 text-xs"
-                      >
-                        Supprimer
-                      </button>
+                      @if (access.has('MESSAGES_DELETE')) {
+                        <button
+                          type="button"
+                          data-delete
+                          [attr.aria-label]="'Supprimer le message « ' + item.subject + ' »'"
+                          (click)="pendingDeleteId.set(item.id)"
+                          class="btn btn-secondary border-destructive text-destructive hover:bg-destructive/10 h-8 px-3 text-xs"
+                        >
+                          Supprimer
+                        </button>
+                      }
                     }
                   </td>
                 </tr>
@@ -136,6 +141,7 @@ const DATE_FORMAT = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'long', timeSt
   `,
 })
 export class MessagesPage {
+  protected readonly access = inject(StaffAccess);
   private readonly service = inject(MessageService);
   private readonly destroyRef = inject(DestroyRef);
   private recheckTimer: ReturnType<typeof setTimeout> | null = null;

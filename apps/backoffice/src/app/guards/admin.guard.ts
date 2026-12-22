@@ -1,5 +1,6 @@
+import { StaffAccess } from '@services/staff-access.service';
 import { inject } from '@angular/core';
-import { CanActivateFn, Router } from '@angular/router';
+import { CanActivateChildFn, CanActivateFn, Router } from '@angular/router';
 import { TokenService } from '@services/token.service';
 
 /**
@@ -19,4 +20,13 @@ export const adminGuard: CanActivateFn = (_route, state) => {
     return router.createUrlTree(['/login'], { queryParams: { reason: 'forbidden' } });
   }
   return true;
+};
+
+/** Navigation and direct links share the same allowlist. Every admin retains their own profile. */
+export const staffGuard: CanActivateChildFn = route => {
+  const path = route.routeConfig?.path;
+  if (path === 'profile') return true;
+  const allowed = inject(StaffAccess).navigation();
+  return allowed.some(item => item.path === '/' + path)
+    || inject(Router).parseUrl(allowed[0]?.path ?? '/profile');
 };

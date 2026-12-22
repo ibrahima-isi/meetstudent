@@ -1,8 +1,12 @@
+import { TokenService } from './token.service';
 import { User } from '@models/entities';
 
 export const admin: User = {
   id: 1, firstname: 'Ada', lastname: 'Admin', email: 'ada@x.io', role: { name: 'ROLE_ADMIN' },
 };
+
+// Standalone feature tests render the same controls as an unrestricted administrator.
+export const fullAdminProvider = { provide: TokenService, useValue: { user: () => admin } };
 
 export const sessionKey = 'meetstudent:backoffice:session';
 
