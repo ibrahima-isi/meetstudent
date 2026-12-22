@@ -100,7 +100,6 @@ public class UserTokenService {
         if (rawToken == null || rawToken.isBlank() || rawToken.length() > MAX_RAW_LENGTH) {
             throw new InvalidActionTokenException();
         }
-        var now = Instant.now(clock);
         var tokenHash = hash(rawToken.strip());
         var ownerId = repository.findUserIdByTokenHash(tokenHash).orElseThrow(InvalidActionTokenException::new);
         userRepository.findByIdForUpdate(ownerId).orElseThrow(InvalidActionTokenException::new);
@@ -111,6 +110,11 @@ public class UserTokenService {
         if (token.getUser() == null) { // account deleted: the row only remains as cap evidence
             throw new InvalidActionTokenException();
         }
+        if (purpose == UserTokenPurpose.EMAIL_CHANGE) {
+            // Serialize claims with registration and other confirmations until commit, before locking the token row.
+            addressLock.acquire(token.getEmail());
+        }
+        var now = Instant.now(clock);
         var currentEmail = token.getUser().getEmail();
         // An email-change token is bound to the address being claimed, which by design is not the current one.
         var addressStillMatches = purpose == UserTokenPurpose.EMAIL_CHANGE

@@ -19,6 +19,8 @@ import java.util.Optional;
  */
 @Repository
 public interface UserRepository extends JpaRepository<UserEntity, Integer> {
+    Optional<UserEntity> findByBootstrapAdminTrue();
+
     boolean existsByRole(com.bowe.meetstudent.entities.Role role);
 
     @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)

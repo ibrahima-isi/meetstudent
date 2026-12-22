@@ -46,10 +46,37 @@ function valid(session: Session | null): session is Session {
     && !!session.user.id && present(session.user.role?.name);
 }
 
+// Profile writes must never republish a stale access/refresh pair after a concurrent rotation.
+function nameKey(session: Session): string {
+  return `meetstudent:backoffice:profile:${session.sessionId ?? 'legacy'}:${session.user.id}`;
+}
+
+function withSavedName(session: Session): Session {
+  try {
+    const name = JSON.parse(localStorage.getItem(nameKey(session)) ?? 'null');
+    if (typeof name?.firstname === 'string' && typeof name?.lastname === 'string') {
+      const { firstname, lastname } = name;
+      return { ...session, user: { ...session.user, firstname, lastname } };
+    }
+  } catch {
+    // A damaged cache cannot invalidate a login.
+  }
+  return session;
+}
+
+function removeName(session: Session | null) {
+  if (!session) return;
+  try {
+    localStorage.removeItem(nameKey(session));
+  } catch {
+    // A failed cleanup cannot undo a login or logout.
+  }
+}
+
 function readSession(): Session | null {
   try {
     const session: Session | null = JSON.parse(localStorage.getItem(SESSION_KEY) ?? 'null');
-    return valid(session) ? session : null;
+    return valid(session) ? withSavedName(session) : null;
   } catch {
     return null;
   }
@@ -90,6 +117,7 @@ function restore(): Session | null {
 export class TokenService {
   readonly loginUrl = signal('/login');
   readonly logoutUnconfirmed = signal(false);
+  readonly passwordChanged = signal(false);
   readonly transition = signal<'switch' | 'reload' | 'signed-out' | 'closing' | null>(null);
   // Stable across rotations, distinct even for a fresh login of the same admin.
   private readonly session = signal<Session | null>(null);
@@ -130,7 +158,8 @@ export class TokenService {
       } catch {
         return;
       }
-      if (event.key === null || event.key === SESSION_KEY) {
+      const session = this.session();
+      if (event.key === null || event.key === SESSION_KEY || (session && event.key === nameKey(session))) {
         this.syncFromStorage();
       }
     };
@@ -249,9 +278,24 @@ export class TokenService {
     this.interruptedActions.clear();
     this.interrupted.set(false);
     this.transition.set(null);
+    removeName(this.session());
     this.logoutUnconfirmed.set(false);
+    this.passwordChanged.set(false);
     this.lastAccountId = user.id;
     this.session.set(session);
+  }
+
+  updateName({ id, firstname, lastname }: Pick<User, 'id' | 'firstname' | 'lastname'>) {
+    if (!this.syncFromStorage()) return;
+    const session = this.session();
+    if (!session || session.user.id !== id) return;
+    if (session.user.firstname === firstname && session.user.lastname === lastname) return;
+    this.session.set({ ...session, user: { ...session.user, firstname, lastname } });
+    try {
+      localStorage.setItem(nameKey(session), JSON.stringify({ firstname, lastname }));
+    } catch {
+      // The API saved the names. Keep them visible in this tab even when storage is full.
+    }
   }
 
   setTokens(token: string, refreshToken: string) {
@@ -274,6 +318,7 @@ export class TokenService {
 
   clear() {
     localStorage.removeItem(SESSION_KEY);
+    removeName(this.session());
     this.forget();
   }
 

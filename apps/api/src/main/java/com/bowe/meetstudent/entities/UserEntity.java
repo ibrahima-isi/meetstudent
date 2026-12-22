@@ -28,6 +28,11 @@ public class UserEntity extends AbstractEntity {
     @Column(name = "password_version", nullable = false)
     private int passwordVersion;
 
+    @JsonIgnore
+    @org.hibernate.annotations.ColumnDefault("false")
+    @Column(name = "bootstrap_admin", nullable = false)
+    private boolean bootstrapAdmin;
+
     @Column(length = 100)
     @ToString.Include
     private String firstname;

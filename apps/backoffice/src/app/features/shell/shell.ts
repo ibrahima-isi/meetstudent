@@ -18,7 +18,7 @@ interface NavItem {
   host: { '(keydown.escape)': 'closeMenu(true)' },
   template: `
     <div class="flex min-h-screen flex-col bg-background text-foreground">
-      <header class="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-border bg-card px-4 py-3 md:gap-x-4 md:px-6">
+      <header class="grid grid-cols-[auto_1fr_1fr_auto] items-center gap-x-3 gap-y-2 border-b border-border bg-card px-4 py-3 md:flex md:gap-x-4 md:px-6">
         <button
           #menuToggle
           type="button"
@@ -31,8 +31,12 @@ interface NavItem {
         >
           <span aria-hidden="true">&#9776;</span>
         </button>
-        <span class="text-lg font-semibold">MeetStudent <span class="text-xs font-normal text-muted-foreground">Admin</span></span>
-        <span class="ml-auto min-w-0 truncate text-sm text-muted-foreground">{{ displayName() }}</span>
+        <span class="col-span-2 text-lg font-semibold">MeetStudent <span class="text-xs font-normal text-muted-foreground">Admin</span></span>
+        <a routerLink="/profile" routerLinkActive="bg-brand-soft" ariaCurrentWhenActive="page"
+          class="col-span-2 row-start-2 flex min-w-0 max-w-full flex-col justify-self-start rounded-lg px-3 py-1 md:ml-auto md:max-w-[34vw] md:text-right hover:bg-accent focus-visible:outline-2 focus-visible:outline-brand">
+          <span class="truncate text-sm font-medium">{{ displayName() }}</span>
+          <span class="text-xs text-brand-soft-foreground">Mon profil</span>
+        </a>
         <button
           type="button"
           data-theme-toggle
@@ -43,7 +47,7 @@ interface NavItem {
         >
           <span aria-hidden="true">{{ theme.resolved() === 'dark' ? '☀' : '☾' }}</span>
         </button>
-        <button type="button" data-logout (click)="logout()" class="btn btn-secondary shrink-0">Se déconnecter</button>
+        <button type="button" data-logout (click)="logout()" class="btn btn-secondary col-span-2 shrink-0 justify-self-end">Se déconnecter</button>
       </header>
       <div class="flex min-w-0 flex-1">
         @if (menuOpen()) {

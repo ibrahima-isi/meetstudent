@@ -28,7 +28,7 @@ import java.util.UUID;
  * <ol>
  *   <li>requires {@code ADMIN_EMAIL} and an {@code ADMIN_PASSWORD} of at least 12 characters
  *       (it throws, which aborts startup, otherwise);</li>
- *   <li>takes the admin account for {@code ADMIN_EMAIL} (else the seeded default admin, else creates
+ *   <li>on first initialization, takes the admin account for {@code ADMIN_EMAIL} (else the seeded default admin, else creates
  *       one) and initializes its email, ADMIN role and bcrypt password from the environment;</li>
  *   <li>replaces the seeded default hash on any remaining account with a random unusable password.</li>
  * </ol>
@@ -40,7 +40,7 @@ import java.util.UUID;
  *
  * <p>Existing non-seed admin credentials are preserved; {@code ADMIN_PASSWORD} only initializes them.
  * Seed credential changes revoke sessions and sensitive links in the same transaction.
- * Changing {@code ADMIN_EMAIL} later creates a new admin; the previous one is left for manual cleanup.
+ * Once initialized, the account is identified by a durable marker even when its email changes.
  */
 @Slf4j
 @Component
@@ -108,6 +108,21 @@ public class AdminBootstrapRunner implements ApplicationRunner {
             return;
         }
         validateConfiguration();
+        var bootstrap = userRepository.findByBootstrapAdminTrue();
+        if (bootstrap.isEmpty()) {
+            initializeAdmin();
+        } else if (!bootstrap.get().isEmailVerified()) {
+            var current = lockCurrent(bootstrap.get());
+            if (adminEmail.trim().equalsIgnoreCase(current.getEmail()) && current.getRole() != null
+                    && ADMIN_ROLE.equals(current.getRole().getName())) {
+                current.setEmailVerified(true);
+                userRepository.save(current);
+            }
+        }
+        neutralizeSeedCredentials();
+    }
+
+    private void initializeAdmin() {
         var email = adminEmail.trim();
 
         var adminRole = roleRepository.findByName(ADMIN_ROLE)
@@ -124,30 +139,26 @@ public class AdminBootstrapRunner implements ApplicationRunner {
             throw new IllegalStateException("ADMIN_EMAIL belongs to a non-admin account; bootstrap will not promote it.");
         }
 
-        boolean changed = false;
+        admin.setBootstrapAdmin(true);
         if (!email.equals(admin.getEmail())) {
             admin.setEmail(email);
-            changed = true;
         }
         if (admin.getRole() == null || !ADMIN_ROLE.equals(admin.getRole().getName())) {
             admin.setRole(adminRole);
-            changed = true;
         }
         if (admin.getPassword() == null || DEFAULT_ADMIN_PASSWORD_HASH.equals(admin.getPassword())) {
             admin.setPassword(passwordEncoder.encode(adminPassword));
             if (admin.getId() != null) revokeCredentials(admin);
-            changed = true;
         }
         if (!admin.isEmailVerified()) {
             // The operator owns this address by construction; the admin never goes through the email flow.
             admin.setEmailVerified(true);
-            changed = true;
         }
-        if (changed) {
-            userRepository.save(admin);
-            log.info("Admin account bootstrapped/updated for {}", email);
-        }
+        userRepository.save(admin);
+        log.info("Admin account initialized userId={}", admin.getId());
+    }
 
+    private void neutralizeSeedCredentials() {
         // Anything still carrying the published default hash must not be usable.
         for (var candidate : userRepository.findAllByPassword(DEFAULT_ADMIN_PASSWORD_HASH)) {
             var other = lockCurrent(candidate);
@@ -155,7 +166,7 @@ public class AdminBootstrapRunner implements ApplicationRunner {
             other.setPassword(passwordEncoder.encode(UUID.randomUUID().toString()));
             revokeCredentials(other);
             userRepository.save(other);
-            log.warn("Neutralised default seeded password on account {}", other.getEmail());
+            log.warn("Neutralised default seeded password on account userId={}", other.getId());
         }
     }
 

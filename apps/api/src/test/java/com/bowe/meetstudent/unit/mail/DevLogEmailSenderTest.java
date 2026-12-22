@@ -25,7 +25,7 @@ class DevLogEmailSenderTest {
     }
 
     @Test
-    void contactMessagesAreNeverWrittenToTheLog() {
+    void contactMessagesAndPreviousAddressesAreNeverWrittenToTheLog() {
         var logger = (Logger) LoggerFactory.getLogger(DevLogEmailSender.class);
         var logs = new ListAppender<ILoggingEvent>();
         logs.start();
@@ -33,8 +33,11 @@ class DevLogEmailSenderTest {
         try {
             new DevLogEmailSender().send(new EmailMessage(EmailType.CONTACT_MESSAGE, null, "inbox@example.com",
                     "[Contact] private subject", "from visitor@example.org: private body", "<p/>", "visitor@example.org"));
+            new DevLogEmailSender().send(new EmailMessage(EmailType.EMAIL_CHANGED, 2, "previous@example.com",
+                    "Change notice", "Security notice", "<p/>"));
             var all = logs.list.stream().map(ILoggingEvent::getFormattedMessage).reduce("", String::concat);
-            assertThat(all).contains("CONTACT_MESSAGE")
+            assertThat(all).contains("CONTACT_MESSAGE", "EMAIL_CHANGED")
+                    .doesNotContain("previous@example.com")
                     .doesNotContain("visitor@example.org").doesNotContain("private body").doesNotContain("private subject");
         } finally {
             logger.detachAppender(logs);

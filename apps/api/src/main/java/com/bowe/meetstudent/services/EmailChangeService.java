@@ -67,6 +67,7 @@ public class EmailChangeService {
         if (!emailSender.isEnabled()) {
             throw new ServiceUnavailableException("Email delivery is not available");
         }
+        lockOwner(user);
         send(user, address, lang);
     }
 
@@ -80,7 +81,7 @@ public class EmailChangeService {
     /** Drops the pending address; its link stops working. Harmless when nothing is pending. */
     @Transactional
     public void cancel(Integer userId) {
-        load(userId);
+        lockOwner(load(userId));
         userTokenService.consumeOutstanding(userId, UserTokenPurpose.EMAIL_CHANGE);
     }
 
@@ -94,6 +95,8 @@ public class EmailChangeService {
     @Transactional
     public void resend(Integer userId, String lang) {
         var user = load(userId);
+        // Read the pending address only once a concurrent cancellation or replacement has committed.
+        lockOwner(user);
         var address = userTokenService.openAddress(userId, UserTokenPurpose.EMAIL_CHANGE)
                 .orElseThrow(() -> new ConflictException("No email change is pending"));
         if (!emailSender.isEnabled()) {
@@ -109,7 +112,9 @@ public class EmailChangeService {
     @Transactional
     public void confirm(String rawToken) {
         var token = userTokenService.consume(rawToken, UserTokenPurpose.EMAIL_CHANGE);
-        var userId = token.getUser().getId();
+        var user = token.getUser();
+        var userId = user.getId();
+        var previousEmail = user.getEmail();
         if (userRepository.existsByEmailIgnoreCaseAndIdNot(token.getEmail(), userId)) {
             throw new InvalidActionTokenException();
         }
@@ -118,20 +123,27 @@ public class EmailChangeService {
             throw new InvalidActionTokenException();
         }
         refreshTokenService.deleteByUserId(userId);
-        // Any other pending link (and any verification link for the old address) is now meaningless.
+        // Links issued for the old address must stay invalid even if the owner switches back to it.
         userTokenService.consumeOutstanding(userId, UserTokenPurpose.EMAIL_CHANGE);
         userTokenService.consumeOutstanding(userId, UserTokenPurpose.EMAIL_VERIFICATION);
+        userTokenService.consumeOutstanding(userId, UserTokenPurpose.PASSWORD_RESET);
+        if (user.getRole() != null && "ROLE_ADMIN".equals(user.getRole().getName())) {
+            events.publishEvent(AccountEmailRequested.emailChanged(userId, previousEmail));
+        }
         log.info("Email address changed userId={}", userId);
     }
 
-    private void send(UserEntity user, String address, String lang) {
+    private void lockOwner(UserEntity user) {
         var requestedVersion = user.getPasswordVersion();
         userRepository.findByIdForUpdate(user.getId()).orElseThrow(() -> new ResourceNotFoundException("User not found"));
-        // Request/resend read the password or pending address before taking the lock.
+        // The first read may predate a credential change committed while waiting for this lock.
         entityManager.refresh(user);
         if (user.getPasswordVersion() != requestedVersion) {
             throw new ConflictException("Credentials changed; start a new email change request");
         }
+    }
+
+    private void send(UserEntity user, String address, String lang) {
         var raw = userTokenService.issue(user, UserTokenPurpose.EMAIL_CHANGE,
                 Duration.ofHours(properties.getTokens().getVerifyTtlHours()), address);
         events.publishEvent(new AccountEmailRequested(EmailType.EMAIL_CHANGE, user.getId(), address,

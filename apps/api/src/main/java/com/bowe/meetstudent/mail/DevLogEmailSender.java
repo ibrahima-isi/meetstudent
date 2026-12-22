@@ -11,8 +11,8 @@ public class DevLogEmailSender implements EmailSender {
 
     @Override
     public SendOutcome send(EmailMessage message) {
-        if (message.type() == EmailType.CONTACT_MESSAGE) {
-            // A visitor's address and words are personal data, not a dev link: even local logs stay clean.
+        if (message.type() == EmailType.CONTACT_MESSAGE || message.type() == EmailType.EMAIL_CHANGED) {
+            // Keep visitor messages and previous addresses out of local logs.
             log.info("DEV EMAIL {} (content not logged)", message.type());
             return SendOutcome.LOGGED;
         }

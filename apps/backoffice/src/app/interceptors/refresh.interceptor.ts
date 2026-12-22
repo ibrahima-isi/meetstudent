@@ -28,7 +28,9 @@ function expectedMailResponse(req: HttpRequest<unknown>, apiUrl: string, error: 
   if (req.method !== 'POST' || !req.url.startsWith(apiUrl)) return false;
   const path = req.url.slice(apiUrl.length);
   if (path === '/admin/mail/test') return isMailDiagnostic(error);
-  return /^\/admin\/messages\/\d+\/resend$/.test(path) &&
+  const mailAction = /^\/admin\/messages\/\d+\/resend$/.test(path) ||
+    /^\/users\/\d+\/email-change(\/resend)?$/.test(path);
+  return mailAction &&
     error.status === 503 && error.error?.message === 'Email delivery is not available';
 }
 

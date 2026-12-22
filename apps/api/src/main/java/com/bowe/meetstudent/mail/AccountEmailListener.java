@@ -10,7 +10,7 @@ import org.springframework.transaction.event.TransactionalEventListener;
 import java.time.Duration;
 
 /**
- * Renders and sends account emails once the transaction that created the token has committed, on the
+ * Renders and sends account emails once the account transaction has committed, on the
  * bounded {@code mailExecutor}, so SMTP latency and failures never reach the HTTP response.
  * {@code fallbackExecution} keeps an event published outside any transaction from being silently dropped.
  */
