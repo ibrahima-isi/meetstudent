@@ -1,8 +1,7 @@
 <div class="min-h-screen bg-muted/50" *transloco="let t">
-  <div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 pt-28 pb-12">
-    <h1 class="mb-2 text-3xl font-bold text-foreground">{{ t('rankings.title') }}</h1>
-    <p class="mb-4 text-muted-foreground">{{ t('rankings.intro') }}</p>
+  <app-catalogue-cover [heading]="t('rankings.title')" [description]="t('rankings.intro')" />
 
+  <div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-12">
     <nav data-testid="ranking-switch" [attr.aria-label]="t('rankings.switchLabel')" class="mb-6 flex flex-wrap gap-2">
       <a
         [routerLink]="['/', lang(), 'rankings', 'schools']" aria-current="page"

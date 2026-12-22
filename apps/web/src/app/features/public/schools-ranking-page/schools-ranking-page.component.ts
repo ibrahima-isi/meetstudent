@@ -18,6 +18,7 @@ import { pluralKey } from '@i18n/plural';
 import { Page, School } from '@models/entities';
 import { LocaleService } from '@services/locale.service';
 import { SchoolService } from '@services/school.service';
+import { CatalogueCoverComponent } from '@shared/components/catalogue-cover/catalogue-cover.component';
 import { ErrorStateComponent } from '@shared/components/error-state/error-state.component';
 import { roundRating } from '@shared/format-rating';
 
@@ -33,7 +34,7 @@ const PAGE_SIZE = 10;
  */
 @Component({
   selector: 'app-schools-ranking-page',
-  imports: [RouterLink, TranslocoDirective, LucideAngularModule, ErrorStateComponent],
+  imports: [RouterLink, TranslocoDirective, LucideAngularModule, CatalogueCoverComponent, ErrorStateComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './schools-ranking-page.component.html',
 })

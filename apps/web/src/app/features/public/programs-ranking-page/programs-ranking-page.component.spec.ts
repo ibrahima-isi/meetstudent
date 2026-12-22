@@ -354,7 +354,8 @@ describe('ProgramsRankingPageComponent', () => {
   it('speaks French', async () => {
     await open(() => of(page(programs(1, 10), 0, false, 12)), 'fr');
 
-    expect(text()).toContain('Classement des formations');
+    expect(q('app-catalogue-cover h1')?.textContent).toBe('Classement des formations');
+    expect(q('app-catalogue-cover p')?.textContent).toContain('Les formations les mieux notées');
     expect(text()).toContain('12 formations classées');
     expect(Array.from(el().querySelectorAll('[data-testid="ranking-switch"] a')).map((l) => l.textContent?.trim())).toEqual(['Établissements', 'Formations']);
     expect(button('rank-more')!.textContent).toContain('Voir plus');
