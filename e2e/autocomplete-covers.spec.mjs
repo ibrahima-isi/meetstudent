@@ -16,7 +16,10 @@ for (const [width, colorScheme, lang] of [[390, 'dark', 'fr'], [1440, 'light', '
     const response = await request.get(web + '/api/v1/programs?size=1');
     expect(response.status()).toBe(200);
     const { content } = await response.json();
-    for (const path of ['courses', 'schools', 'programs', 'accreditations', 'programs/' + content[0].id]) {
+    for (const path of [
+      'courses', 'schools', 'programs', 'accreditations', 'programs/' + content[0].id,
+      'rankings/schools', 'rankings/programs',
+    ]) {
       expect((await page.goto(base + '/' + path)).status()).toBe(200);
       const cover = page.locator('app-catalogue-cover');
       await expect(cover.locator('app-mesh-background')).toHaveCSS('background-image', gradient);

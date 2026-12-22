@@ -306,7 +306,8 @@ describe('SchoolsRankingPageComponent', () => {
   it('speaks French', async () => {
     await open(() => of(page(schools(1, 10), 0, false, 12)), 'fr');
 
-    expect(text()).toContain('Classement des établissements');
+    expect(q('app-catalogue-cover h1')?.textContent).toBe('Classement des établissements');
+    expect(q('app-catalogue-cover p')?.textContent).toContain('Les établissements les mieux notés');
     expect(Array.from(el().querySelectorAll('[data-testid="ranking-switch"] a')).map((l) => l.textContent?.trim())).toEqual(['Établissements', 'Formations']);
     expect(button('rank-more')!.textContent).toContain('Voir plus');
     expect(button('rank-all')!.textContent).toContain('Voir tout');
