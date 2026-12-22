@@ -420,7 +420,7 @@
     "heroTitle": "Discover the best schools in Senegal",
     "heroText": "Explore our catalogue of schools, high schools and universities. Compare programmes and find the one that suits you.",
     "tagline": "Find the school that suits you",
-    "searchPlaceholder": "Search for a school...",
+    "searchPlaceholder": "School name or acronym",
     "filters": "Filters",
     "sortBy": "Sort schools",
     "sortName": "Sort A–Z",
@@ -508,7 +508,7 @@
   "programs": {
     "heroTitle": "Explore the programmes",
     "heroText": "Search the programmes offered by schools and universities in Senegal.",
-    "searchPlaceholder": "Search for a programme...",
+    "searchPlaceholder": "Programme name or subject",
     "levelFilter": "Level",
     "levelsLoadError": "Could not load the levels.",
     "found": {

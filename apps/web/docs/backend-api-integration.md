@@ -108,6 +108,12 @@ School, Course, and Program no longer carry image URL strings.
 
 The contract is **asymmetric**: you *write* an id, you *read* an object.
 
+### Public catalogue search (MS-135)
+
+- School name search and the `name` filter in `/schools/search` match literal fragments anywhere in the name, ignoring case and French accents. Acronyms match complete catalogue codes or exact school aliases. Periods, spaces and hyphens in a query are ignored for acronym matching. Do not infer acronyms from initials.
+- The aliases in `CatalogueTerm` use the UCAD and ISI Dakar names from the Campusen catalogue in V38 (IDs 1 and 15). V44 links the ISI Dakar name to its acronym. Keep alias entries limited to verified variants so a campus with a longer name does not inherit the alias.
+- Programme name search, level filters and level counts use the same predicate before pagination. Subject tags are derived from title phrases at query time, excluding the Campusen institution suffix after an em dash. The broad topic terms `informatique`, `computing` and `computer science` match computing, software engineering and telecommunications. Specific terms such as `génie logiciel` and `software engineering` match their own subject, as do `télécoms` and `telecommunications`. Other terms match literal title fragments. Search text is never used as a regular expression.
+
 ### ProgramDTO: school and name search (ticket #118)
 
 - `ProgramDTO` carries optional `schoolName` and `schoolCode` (both `null`/absent when the program has no school), next to `schoolId`. The programs catalogue (`/:lang/programs`) links the school name to `/:lang/schools/:schoolId`.

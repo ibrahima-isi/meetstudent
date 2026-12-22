@@ -420,7 +420,7 @@
     "heroTitle": "Découvrez les meilleurs établissements du Sénégal",
     "heroText": "Explorez notre catalogue d'écoles, lycées et universités. Comparez les formations et trouvez celle qui vous correspond.",
     "tagline": "Trouvez votre établissement idéal",
-    "searchPlaceholder": "Rechercher un établissement...",
+    "searchPlaceholder": "Nom ou sigle de l’établissement",
     "filters": "Filtres",
     "sortBy": "Trier les établissements",
     "sortName": "Trier par A-Z",
@@ -508,7 +508,7 @@
   "programs": {
     "heroTitle": "Explorez les formations",
     "heroText": "Recherchez les formations proposées par les écoles et universités du Sénégal.",
-    "searchPlaceholder": "Rechercher une formation...",
+    "searchPlaceholder": "Nom ou domaine de la formation",
     "levelFilter": "Niveau",
     "levelsLoadError": "Impossible de charger les niveaux.",
     "found": {
