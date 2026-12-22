@@ -47,7 +47,7 @@ test('French desktop navigation and catalogue controls work with the keyboard in
   await expect(discover).toBeFocused();
   await expect(discover).toHaveAttribute('aria-expanded', 'false');
 
-  await expectSearchIcon(page.getByRole('textbox', { name: 'Rechercher un établissement...' }));
+  await expectSearchIcon(page.getByRole('textbox', { name: 'Nom ou sigle de l’établissement' }));
   const sort = page.getByRole('combobox', { name: 'Trier les établissements' });
   await expectSelectIcon(sort);
   await sort.selectOption('city');
@@ -62,7 +62,7 @@ test('English mobile navigation keeps both catalogues directly accessible', asyn
   await page.locator('#hero-search').press('Enter');
   await expect(page).toHaveURL(web + '/en/schools');
   await expect(page.locator('html')).not.toHaveClass(/\bdark\b/);
-  await expectSearchIcon(page.getByRole('textbox', { name: 'Search for a school...' }));
+  await expectSearchIcon(page.getByRole('textbox', { name: 'School name or acronym' }));
   await expectSelectIcon(page.getByRole('combobox', { name: 'Sort schools' }));
   await page.getByRole('button', { name: 'Open menu' }).click();
 
@@ -100,7 +100,7 @@ test('Direct catalogue entry renders search icons and native chevrons in dark mo
   await page.setViewportSize({ width: 1680, height: 1050 });
   await page.emulateMedia({ colorScheme: 'dark' });
   await page.goto(web + '/fr/schools');
-  const search = page.getByRole('textbox', { name: 'Rechercher un établissement...' });
+  const search = page.getByRole('textbox', { name: 'Nom ou sigle de l’établissement' });
   await expectSearchIcon(search);
   // Wait for Angular to hydrate the server-rendered catalogue before interacting.
   await expect(search).not.toHaveAttribute('jsaction', /.+/);
