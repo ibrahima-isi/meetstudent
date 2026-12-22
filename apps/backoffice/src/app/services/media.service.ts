@@ -1,3 +1,4 @@
+import type { LanguageService } from '@services/language.service';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
@@ -17,14 +18,14 @@ const IMAGE_MIME_BY_EXTENSION: Record<string, string> = {
   webp: 'image/webp',
 };
 
-/** Client-side mirror of the server's checks; returns a French message, or '' when valid. */
-export function validateImage(file: File): string {
-  if (file.size === 0) return 'Le fichier est vide.';
-  if (file.size > MAX_IMAGE_BYTES) return 'Le fichier dépasse 10 Mo.';
+/** Client-side mirror of the server's checks; returns a localized message, or '' when valid. */
+export function validateImage(file: File, lang?: LanguageService): string {
+  if (file.size === 0) return lang?.locale() === 'en' ? "The file is empty." : 'Le fichier est vide.';
+  if (file.size > MAX_IMAGE_BYTES) return lang?.locale() === 'en' ? "The file exceeds 10 MB." : 'Le fichier dépasse 10 Mo.';
   const extension = file.name.includes('.') ? (file.name.split('.').pop()?.toLowerCase() ?? '') : '';
   const mime = file.type.split(';')[0].trim().toLowerCase();
   const expected = IMAGE_MIME_BY_EXTENSION[extension];
-  if (!expected || mime !== expected) return 'Type de fichier non autorisé (JPEG, PNG ou WebP).';
+  if (!expected || mime !== expected) return lang?.locale() === 'en' ? "Unsupported file type. Choose JPEG, PNG or WebP." : 'Type de fichier non autorisé (JPEG, PNG ou WebP).';
   return '';
 }
 

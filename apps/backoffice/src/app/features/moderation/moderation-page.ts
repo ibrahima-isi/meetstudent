@@ -1,3 +1,4 @@
+import { LanguageService } from '@services/language.service';
 import { StaffAccess } from '@services/staff-access.service';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { Subscription } from 'rxjs';
@@ -12,22 +13,22 @@ const REVOKE_DELAY_MS = 60_000;
 type Decision = 'VERIFIED' | 'REJECTED';
 
 /** Same vocabulary as the user-documents panel in apps/web. */
-const STATUS_LABELS: Record<VerificationStatus, string> = {
-  PENDING: 'En attente',
-  VERIFIED: 'Vérifié',
-  REJECTED: 'Rejeté',
+const STATUS_LABELS: Record<VerificationStatus, [string, string]> = {
+  PENDING: ['En attente', 'Pending'],
+  VERIFIED: ['Vérifié', 'Verified'],
+  REJECTED: ['Rejeté', 'Rejected'],
 };
 
-const CATEGORY_LABELS: Record<MediaCategory, string> = {
-  DIPLOMA: 'Diplôme',
-  CERTIFICATE: 'Certificat',
-  BULLETIN: 'Bulletin',
-  PRESENTATION_VIDEO: 'Vidéo de présentation',
-  SCHOOL_LOGO: "Logo d'école",
-  SCHOOL_COVER: "Couverture d'école",
-  COURSE_PHOTO: 'Photo de cours',
-  PROGRAM_PHOTO: 'Photo de programme',
-  USER_PHOTO: "Photo d'utilisateur",
+const CATEGORY_LABELS: Record<MediaCategory, [string, string]> = {
+  DIPLOMA: ['Diplôme', 'Diploma'],
+  CERTIFICATE: ['Certificat', 'Certificate'],
+  BULLETIN: ['Bulletin', 'School report'],
+  PRESENTATION_VIDEO: ['Vidéo de présentation', 'Presentation video'],
+  SCHOOL_LOGO: ["Logo d'école", 'School logo'],
+  SCHOOL_COVER: ["Couverture d'école", 'School cover'],
+  COURSE_PHOTO: ['Photo de cours', 'Course photo'],
+  PROGRAM_PHOTO: ['Photo de programme', 'Program photo'],
+  USER_PHOTO: ["Photo d'utilisateur", 'User photo'],
 };
 
 const STATUS_CLASSES: Record<VerificationStatus, string> = {
@@ -41,25 +42,25 @@ const STATUS_CLASSES: Record<VerificationStatus, string> = {
   imports: [Alert],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <h1 class="text-2xl font-semibold text-foreground">Modération</h1>
-    <p class="mt-1 text-sm text-muted-foreground">Documents envoyés par les utilisateurs.</p>
+    <h1 class="text-2xl font-semibold text-foreground">{{ lang.t('Modération', 'Moderation') }}</h1>
+    <p class="mt-1 text-sm text-muted-foreground">{{ lang.t('Documents envoyés par les utilisateurs.', 'Documents submitted by users.') }}</p>
 
-    <div role="tablist" aria-label="Statut" class="mt-4 flex gap-1 border-b border-border">
-      @for (tab of tabs; track tab.status) {
+    <div role="tablist" [attr.aria-label]="lang.t('Statut', 'Status')" class="mt-4 flex gap-1 border-b border-border">
+      @for (tab of tabs; track tab) {
         <button
           type="button"
           role="tab"
-          [attr.data-tab]="tab.status"
-          [attr.aria-selected]="status() === tab.status"
-          (click)="selectStatus(tab.status)"
+          [attr.data-tab]="tab"
+          [attr.aria-selected]="status() === tab"
+          (click)="selectStatus(tab)"
           class="-mb-px border-b-2 px-4 py-2 text-sm font-medium"
           [class]="
-            status() === tab.status
+            status() === tab
               ? 'border-brand text-brand'
               : 'border-transparent text-muted-foreground hover:text-foreground'
           "
         >
-          {{ tab.label }}
+          {{ statusLabel(tab) }}
         </button>
       }
     </div>
@@ -68,7 +69,7 @@ const STATUS_CLASSES: Record<VerificationStatus, string> = {
       <app-alert [message]="actionError()" />
 
       @if (loading()) {
-        <p data-loading class="text-sm text-muted-foreground">Chargement…</p>
+        <p data-loading class="text-sm text-muted-foreground">{{ lang.t('Chargement…', 'Loading…') }}</p>
       } @else if (loadError()) {
         <app-alert [message]="loadError()" />
         <button
@@ -77,11 +78,11 @@ const STATUS_CLASSES: Record<VerificationStatus, string> = {
           (click)="load()"
           class="btn btn-secondary h-9 px-3"
         >
-          Réessayer
+          {{ lang.t('Réessayer', 'Retry') }}
         </button>
       } @else if (items().length === 0) {
         <p data-empty class="rounded-md border border-dashed border-border-strong p-6 text-center text-sm text-muted-foreground">
-          Aucun document {{ emptyLabel() }}.
+          {{ emptyLabel() }}
         </p>
       } @else {
         <ul class="space-y-3">
@@ -89,12 +90,12 @@ const STATUS_CLASSES: Record<VerificationStatus, string> = {
             <li data-row class="rounded-lg border border-border bg-card p-4">
               <div class="flex flex-wrap items-start justify-between gap-3">
                 <div class="min-w-0">
-                  <p class="truncate font-medium text-foreground">{{ item.originalFilename || 'Sans nom' }}</p>
+                  <p class="truncate font-medium text-foreground">{{ item.originalFilename || lang.t('Sans nom', 'Untitled') }}</p>
                   <p class="mt-0.5 text-sm text-muted-foreground">
                     {{ categoryLabel(item.category) }} · {{ typeLabel(item.contentType) }} · {{ sizeLabel(item.sizeBytes) }}
                   </p>
                   @if (item.rejectionReason) {
-                    <p class="mt-1 text-sm text-destructive">Motif : {{ item.rejectionReason }}</p>
+                    <p class="mt-1 text-sm text-destructive">{{ lang.t('Motif :', 'Reason:') }} {{ item.rejectionReason }}</p>
                   }
                 </div>
                 <div class="flex flex-wrap items-center gap-2">
@@ -110,7 +111,7 @@ const STATUS_CLASSES: Record<VerificationStatus, string> = {
                     (click)="view(item)"
                     class="btn btn-secondary h-9 px-3 disabled:opacity-50"
                   >
-                    {{ viewingId() === item.id ? 'Ouverture…' : 'Voir' }}
+                    {{ viewingId() === item.id ? lang.t('Ouverture…', 'Opening…') : lang.t('Voir', 'View') }}
                   </button>
                   @if (access.has('MODERATION_EDIT') && status() === 'PENDING' && confirming()?.id !== item.id) {
                     <button
@@ -119,7 +120,7 @@ const STATUS_CLASSES: Record<VerificationStatus, string> = {
                       (click)="ask(item.id, 'VERIFIED')"
                       class="btn h-9 px-3 bg-green-700 text-green-50 hover:bg-green-800 dark:bg-green-600 dark:text-white dark:hover:bg-green-500"
                     >
-                      Approuver
+                      {{ lang.t('Approuver', 'Approve') }}
                     </button>
                     <button
                       type="button"
@@ -127,7 +128,7 @@ const STATUS_CLASSES: Record<VerificationStatus, string> = {
                       (click)="ask(item.id, 'REJECTED')"
                       class="btn bg-destructive text-destructive-foreground hover:opacity-90 h-9 px-3"
                     >
-                      Rejeter
+                      {{ lang.t('Rejeter', 'Reject') }}
                     </button>
                   }
                 </div>
@@ -137,11 +138,12 @@ const STATUS_CLASSES: Record<VerificationStatus, string> = {
                 @if (c.id === item.id) {
                   <div class="mt-3 space-y-2 rounded-md bg-muted p-3">
                     <p class="text-sm font-medium text-foreground">
-                      {{ c.decision === 'VERIFIED' ? 'Approuver ce document ?' : 'Rejeter ce document ?' }}
+                      {{ c.decision === 'VERIFIED' ? lang.t('Approuver ce document ?', 'Approve this document?')
+                        : lang.t('Rejeter ce document ?', 'Reject this document?') }}
                     </p>
                     @if (c.decision === 'REJECTED') {
                       <label class="block text-sm text-foreground">
-                        Motif du rejet (visible par l'utilisateur)
+                        {{ lang.t("Motif du rejet (visible par l'utilisateur)", 'Reason for rejection (visible to the user)') }}
                         <textarea
                           data-reason
                           rows="2"
@@ -152,7 +154,7 @@ const STATUS_CLASSES: Record<VerificationStatus, string> = {
                         ></textarea>
                       </label>
                       @if (reasonError()) {
-                        <p data-reason-error class="text-sm text-destructive">Un motif est obligatoire pour rejeter.</p>
+                        <p data-reason-error class="text-sm text-destructive">{{ lang.t('Un motif est obligatoire pour rejeter.', 'A reason is required to reject this document.') }}</p>
                       }
                     }
                     <div class="flex gap-2">
@@ -162,7 +164,7 @@ const STATUS_CLASSES: Record<VerificationStatus, string> = {
                         (click)="confirm()"
                         class="btn btn-primary h-9 px-3"
                       >
-                        Confirmer
+                        {{ lang.t('Confirmer', 'Confirm') }}
                       </button>
                       <button
                         type="button"
@@ -170,7 +172,7 @@ const STATUS_CLASSES: Record<VerificationStatus, string> = {
                         (click)="cancel()"
                         class="btn btn-secondary h-9 px-3"
                       >
-                        Annuler
+                        {{ lang.t('Annuler', 'Cancel') }}
                       </button>
                     </div>
                   </div>
@@ -189,9 +191,9 @@ const STATUS_CLASSES: Record<VerificationStatus, string> = {
               (click)="goTo(page() - 1)"
               class="btn btn-secondary h-9 px-3 disabled:opacity-50"
             >
-              Précédent
+              {{ lang.t('Précédent', 'Previous') }}
             </button>
-            <span>Page {{ page() + 1 }} sur {{ totalPages() }} · {{ total() }} documents</span>
+            <span>Page {{ page() + 1 }} {{ lang.t('sur', 'of') }} {{ totalPages() }} · {{ total() }} documents</span>
             <button
               type="button"
               data-next
@@ -199,7 +201,7 @@ const STATUS_CLASSES: Record<VerificationStatus, string> = {
               (click)="goTo(page() + 1)"
               class="btn btn-secondary h-9 px-3 disabled:opacity-50"
             >
-              Suivant
+              {{ lang.t('Suivant', 'Next') }}
             </button>
           </nav>
         }
@@ -208,17 +210,14 @@ const STATUS_CLASSES: Record<VerificationStatus, string> = {
   `,
 })
 export class ModerationPage {
+  readonly lang = inject(LanguageService);
   protected readonly access = inject(StaffAccess);
   private readonly media = inject(MediaService);
   private readonly destroyRef = inject(DestroyRef);
   private listing?: Subscription;
   private readonly timers = new Set<ReturnType<typeof setTimeout>>();
 
-  protected readonly tabs: { status: VerificationStatus; label: string }[] = [
-    { status: 'PENDING', label: STATUS_LABELS.PENDING },
-    { status: 'VERIFIED', label: STATUS_LABELS.VERIFIED },
-    { status: 'REJECTED', label: STATUS_LABELS.REJECTED },
-  ];
+  protected readonly tabs: VerificationStatus[] = ['PENDING', 'VERIFIED', 'REJECTED'];
 
   protected readonly status = signal<VerificationStatus>('PENDING');
   protected readonly items = signal<Media[]>([]);
@@ -226,13 +225,16 @@ export class ModerationPage {
   protected readonly totalPages = signal(0);
   protected readonly total = signal(0);
   protected readonly loading = signal(true);
-  protected readonly loadError = signal('');
-  protected readonly actionError = signal('');
+  protected readonly loadError = this.lang.message();
+  protected readonly actionError = this.lang.message();
   protected readonly viewingId = signal<number | null>(null);
   protected readonly confirming = signal<{ id: number; decision: Decision } | null>(null);
   protected readonly reason = signal('');
   protected readonly reasonError = signal(false);
-  protected readonly emptyLabel = computed(() => STATUS_LABELS[this.status()].toLowerCase());
+  protected readonly emptyLabel = computed(() => {
+    const status = this.statusLabel(this.status()).toLowerCase();
+    return this.lang.t(`Aucun document ${status}.`, `No ${status} documents.`);
+  });
 
   constructor() {
     this.load();
@@ -242,19 +244,19 @@ export class ModerationPage {
     });
   }
 
-  protected statusLabel = (s: VerificationStatus) => STATUS_LABELS[s];
+  protected statusLabel = (s: VerificationStatus) => Array.isArray(STATUS_LABELS[s]) ? this.lang.t(...STATUS_LABELS[s]) : s;
   protected statusClass = (s: VerificationStatus) => STATUS_CLASSES[s];
-  protected categoryLabel = (c: MediaCategory) => CATEGORY_LABELS[c] ?? c;
+  protected categoryLabel = (c: MediaCategory) => Array.isArray(CATEGORY_LABELS[c]) ? this.lang.t(...CATEGORY_LABELS[c]) : c;
 
   protected typeLabel(contentType: string | null): string {
-    return contentType ?? 'Inconnu';
+    return contentType ?? this.lang.t('Inconnu', 'Unknown');
   }
 
   protected sizeLabel(bytes: number | null): string {
     if (bytes === null) return '—';
-    if (bytes < 1024) return `${bytes} o`;
-    if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} Ko`;
-    return `${(bytes / (1024 * 1024)).toFixed(1)} Mo`;
+    if (bytes < 1024) return `${bytes} ${this.lang.t('o', 'B')}`;
+    if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} ${this.lang.t('Ko', 'KB')}`;
+    return `${(bytes / (1024 * 1024)).toFixed(1)} ${this.lang.t('Mo', 'MB')}`;
   }
 
   protected selectStatus(status: VerificationStatus): void {
@@ -284,7 +286,7 @@ export class ModerationPage {
         this.loading.set(false);
       },
       error: () => {
-        this.loadError.set('Impossible de charger les documents.');
+        this.loadError.set('Impossible de charger les documents.', 'Unable to load documents.');
         this.loading.set(false);
       },
     });
@@ -301,12 +303,12 @@ export class ModerationPage {
           this.timers.add(setTimeout(() => URL.revokeObjectURL(url), REVOKE_DELAY_MS));
         } else {
           URL.revokeObjectURL(url);
-          this.actionError.set("Le navigateur a bloqué l'ouverture du fichier. Autorisez les fenêtres pour ce site.");
+          this.actionError.set("Le navigateur a bloqué l'ouverture du fichier. Autorisez les fenêtres pour ce site.", 'Your browser blocked the file. Allow pop-ups for this site.');
         }
       },
       error: () => {
         this.viewingId.set(null);
-        this.actionError.set('Impossible de récupérer ce fichier.');
+        this.actionError.set('Impossible de récupérer ce fichier.', 'Unable to retrieve this file.');
       },
     });
   }
@@ -353,7 +355,7 @@ export class ModerationPage {
           copy.splice(Math.min(index, copy.length), 0, removed);
           return copy;
         });
-        this.actionError.set("L'action a échoué. Le document a été remis dans la liste, réessayez.");
+        this.actionError.set("L'action a échoué. Le document a été remis dans la liste, réessayez.", 'The action failed. The document is back in the list. Please try again.');
       },
     });
   }

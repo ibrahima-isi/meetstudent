@@ -56,6 +56,15 @@ describe('LoginPage', () => {
     localStorage.clear();
   });
 
+  it('keeps the login form and recovery link in the selected language', async () => {
+    await setup({ reason: 'expired' });
+    el.querySelector<HTMLButtonElement>('button[lang="en"]')!.click();
+    fixture.detectChanges();
+    expect(alertText()).toContain('Your session has expired');
+    expect(el.querySelector('a')?.href).toContain('/en/forgot-password');
+    expect(el.querySelector('[type="submit"]')?.textContent).toContain('Sign in');
+  });
+
   it('offers password recovery on the public French web app', async () => {
     await setup();
     const link = el.querySelector<HTMLAnchorElement>('a');

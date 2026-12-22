@@ -1,3 +1,4 @@
+import { LanguageService } from '@services/language.service';
 import { StaffAccess } from '@services/staff-access.service';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
@@ -19,7 +20,7 @@ const PAGE_SIZE = 10;
       <app-school-form [school]="target.school" (saved)="onSaved()" (cancelled)="editing.set(null)" />
     } @else {
       <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <h1 class="text-2xl font-semibold text-foreground">Écoles</h1>
+        <h1 class="text-2xl font-semibold text-foreground">{{ lang.t('Écoles', 'Schools') }}</h1>
         @if (access.has('CATALOGUE_CREATE')) {
           <button
             type="button"
@@ -27,22 +28,22 @@ const PAGE_SIZE = 10;
             (click)="editing.set({ school: null })"
             class="btn btn-primary"
           >
-            Nouvelle école
+            {{ lang.t('Nouvelle école', 'New school') }}
           </button>
         }
       </div>
 
       <form data-search (submit)="$event.preventDefault(); applySearch()" class="mb-4 flex flex-wrap gap-2" role="search">
-        <label for="search" class="sr-only">Rechercher une école par nom</label>
+        <label for="search" class="sr-only">{{ lang.t('Rechercher une école par nom', 'Search for a school by name') }}</label>
         <input
           id="search"
           type="search"
           [formControl]="search"
-          placeholder="Rechercher par nom"
+          [placeholder]="lang.t('Rechercher par nom', 'Search by name')"
           class="field-input field-search max-w-xs"
         />
         <button type="submit" class="btn btn-secondary">
-          Rechercher
+          {{ lang.t('Rechercher', 'Search') }}
         </button>
         @if (query()) {
           <button
@@ -51,7 +52,7 @@ const PAGE_SIZE = 10;
             (click)="clearSearch()"
             class="btn btn-ghost"
           >
-            Effacer
+            {{ lang.t('Effacer', 'Clear') }}
           </button>
         }
       </form>
@@ -65,7 +66,7 @@ const PAGE_SIZE = 10;
             (click)="load(page())"
             class="btn btn-secondary h-9 px-3"
           >
-            Réessayer
+            {{ lang.t('Réessayer', 'Retry') }}
           </button>
         }
         @if (notice()) {
@@ -75,7 +76,7 @@ const PAGE_SIZE = 10;
         }
 
         @if (loading()) {
-          <p class="text-sm text-muted-foreground">Chargement…</p>
+          <p class="text-sm text-muted-foreground">{{ lang.t('Chargement…', 'Loading…') }}</p>
         }
 
         @if (schools().length) {
@@ -84,9 +85,9 @@ const PAGE_SIZE = 10;
               <thead class="border-b border-border bg-muted text-xs uppercase text-muted-foreground">
                 <tr>
                   <th scope="col" class="px-4 py-2"><span class="sr-only">Logo</span></th>
-                  <th scope="col" class="px-4 py-2">Nom</th>
+                  <th scope="col" class="px-4 py-2">{{ lang.t('Nom', 'Name') }}</th>
                   <th scope="col" class="px-4 py-2">Code</th>
-                  <th scope="col" class="px-4 py-2">Ville / pays</th>
+                  <th scope="col" class="px-4 py-2">{{ lang.t('Ville / pays', 'City / country') }}</th>
                   <th scope="col" class="px-4 py-2">Tags</th>
                   <th scope="col" class="px-4 py-2 text-right">Actions</th>
                 </tr>
@@ -114,7 +115,7 @@ const PAGE_SIZE = 10;
                     <td class="whitespace-nowrap px-4 py-2 text-right">
                       @if (access.has('CATALOGUE_DELETE') && pendingDeleteId() === school.id) {
                         <div class="flex flex-col items-end gap-1">
-                          <span class="text-xs text-foreground">Supprimer cette école ?</span>
+                          <span class="text-xs text-foreground">{{ lang.t('Supprimer cette école ?', 'Delete this school?') }}</span>
                           <span class="flex gap-1">
                             <button
                               type="button"
@@ -123,7 +124,7 @@ const PAGE_SIZE = 10;
                               (click)="confirmDelete(school)"
                               class="btn bg-destructive text-destructive-foreground hover:opacity-90 h-8 px-3 text-xs"
                             >
-                              Confirmer
+                              {{ lang.t('Confirmer', 'Confirm') }}
                             </button>
                             <button
                               type="button"
@@ -131,7 +132,7 @@ const PAGE_SIZE = 10;
                               (click)="pendingDeleteId.set(null)"
                               class="btn btn-secondary h-8 px-3 text-xs"
                             >
-                              Annuler
+                              {{ lang.t('Annuler', 'Cancel') }}
                             </button>
                           </span>
                         </div>
@@ -143,7 +144,7 @@ const PAGE_SIZE = 10;
                             (click)="editing.set({ school })"
                             class="btn btn-secondary h-8 px-3 text-xs"
                           >
-                            Modifier
+                            {{ lang.t('Modifier', 'Edit') }}
                           </button>
                         }
                         @if (access.has('CATALOGUE_DELETE')) {
@@ -153,7 +154,7 @@ const PAGE_SIZE = 10;
                             (click)="askDelete(school)"
                             class="ml-1 btn btn-secondary border-destructive text-destructive hover:bg-destructive/10 h-8 px-3 text-xs"
                           >
-                            Supprimer
+                            {{ lang.t('Supprimer', 'Delete') }}
                           </button>
                         }
                       }
@@ -165,12 +166,12 @@ const PAGE_SIZE = 10;
           </div>
         } @else if (!loading() && !loadFailed()) {
           <p class="rounded-lg border border-dashed border-border-strong bg-card px-4 py-8 text-center text-sm text-muted-foreground">
-            {{ query() ? 'Aucun résultat pour « ' + query() + ' ».' : 'Aucune école pour le moment.' }}
+            {{ query() ? lang.t('Aucun résultat pour « ' + query() + ' ».', 'No results for “' + query() + '”.') : lang.t('Aucune école pour le moment.', 'No schools yet.') }}
           </p>
         }
 
         <nav class="flex items-center justify-between text-sm text-muted-foreground" aria-label="Pagination">
-          <span>Page {{ page() + 1 }} / {{ totalPages() || 1 }} · {{ total() }} école(s)</span>
+          <span>Page {{ (page() + 1).toLocaleString(lang.locale()) }} / {{ (totalPages() || 1).toLocaleString(lang.locale()) }} · {{ total().toLocaleString(lang.locale()) }} {{ lang.t('école(s)', total() === 1 ? 'school' : 'schools') }}</span>
           <span class="flex gap-2">
             <button
               type="button"
@@ -179,7 +180,7 @@ const PAGE_SIZE = 10;
               (click)="goTo(page() - 1)"
               class="btn btn-secondary h-9 px-3 disabled:opacity-50"
             >
-              Précédent
+              {{ lang.t('Précédent', 'Previous') }}
             </button>
             <button
               type="button"
@@ -188,7 +189,7 @@ const PAGE_SIZE = 10;
               (click)="goTo(page() + 1)"
               class="btn btn-secondary h-9 px-3 disabled:opacity-50"
             >
-              Suivant
+              {{ lang.t('Suivant', 'Next') }}
             </button>
           </span>
         </nav>
@@ -197,6 +198,7 @@ const PAGE_SIZE = 10;
   `,
 })
 export class SchoolsPage {
+  readonly lang = inject(LanguageService);
   protected readonly access = inject(StaffAccess);
   private readonly service = inject(SchoolService);
   private readonly media = inject(MediaService);
@@ -210,8 +212,8 @@ export class SchoolsPage {
   readonly total = signal(0);
   readonly loading = signal(false);
   readonly loadFailed = signal(false);
-  readonly error = signal('');
-  readonly notice = signal('');
+  readonly error = this.lang.message();
+  readonly notice = this.lang.message();
   /** `{ school: null }` is the create form; null shows the list. */
   readonly editing = signal<{ school: School | null } | null>(null);
   readonly pendingDeleteId = signal<number | null>(null);
@@ -243,7 +245,7 @@ export class SchoolsPage {
         if (seq !== this.requestSeq) return;
         this.loading.set(false);
         this.loadFailed.set(true);
-        this.error.set(messageFrom(err, 'Impossible de charger les écoles.'));
+        this.error.set(() => messageFrom(err, this.lang.t('Impossible de charger les écoles.', 'Could not load schools.'), this.lang));
       },
     });
   }
@@ -266,7 +268,7 @@ export class SchoolsPage {
 
   onSaved() {
     this.editing.set(null);
-    this.notice.set('École enregistrée.');
+    this.notice.set('École enregistrée.', 'School saved.');
     this.load(this.page());
   }
 
@@ -281,14 +283,14 @@ export class SchoolsPage {
     this.service.delete(school.id).subscribe({
       next: () => {
         this.deleting.set(false);
-        this.notice.set('École supprimée.');
+        this.notice.set('École supprimée.', 'School deleted.');
         // Deleting the only school of the last page would otherwise leave an empty page.
         this.load(this.schools().length === 1 && this.page() > 0 ? this.page() - 1 : this.page());
       },
       error: (err: unknown) => {
         this.deleting.set(false);
         this.pendingDeleteId.set(null);
-        this.error.set(messageFrom(err, 'La suppression a échoué.'));
+        this.error.set(() => messageFrom(err, this.lang.t('La suppression a échoué.', 'Could not delete this item.'), this.lang));
       },
     });
   }

@@ -62,6 +62,15 @@ describe('Shell (responsive menu)', () => {
     expect(el().querySelector('[data-backdrop]')).toBeNull();
   });
 
+  it('does not fall back to an email address when names are missing', () => {
+    TestBed.inject(TokenService).startSession({ ...admin, firstname: '', lastname: '' }, 'a', 'r');
+    fixture.detectChanges();
+    const link = sidebar().querySelector('a[href="/profile"]')!;
+    expect(link.textContent).not.toContain(admin.email);
+    expect(link.querySelector('svg')).not.toBeNull();
+    expect(link.textContent).toContain('Mon compte');
+  });
+
   it('lists a Messages entry in the sidebar', () => {
     const link = Array.from(sidebar().querySelectorAll('a')).find((a) => a.textContent?.trim() === 'Messages');
     expect(link).toBeDefined();
@@ -80,6 +89,51 @@ describe('Shell (responsive menu)', () => {
     const link = Array.from(sidebar().querySelectorAll('a')).find((a) => a.textContent?.trim() === 'Experts');
     expect(link).toBeDefined();
     expect(link!.getAttribute('href')).toBe('/experts');
+  });
+
+  it('keeps profile accessible with no module rights, including in the drawer', () => {
+    TestBed.inject(TokenService).startSession({ ...admin, staffPermissions: [] }, 'a', 'r');
+    fixture.detectChanges();
+    expect(toggle().classList).not.toContain('hidden');
+    toggle().click();
+    fixture.detectChanges();
+    expect(sidebar().classList).not.toContain('hidden');
+    expect(sidebar().querySelectorAll('a').length).toBe(1);
+    expect(sidebar().querySelector('a[href="/profile"]')?.textContent).toContain('Mon profil');
+  });
+
+  it('switches labels in place and preserves the allowed routes', () => {
+    TestBed.inject(TokenService).startSession({ ...admin, staffPermissions: ['CATALOGUE_VIEW'] }, 'a', 'r');
+    fixture.detectChanges();
+    const routes = () => Array.from(sidebar().querySelectorAll('a'), a => a.pathname);
+    const allowed = routes();
+    expect(allowed).not.toContain('/staff');
+    el().querySelector<HTMLButtonElement>('button[lang="en"]')!.click();
+    fixture.detectChanges();
+    expect(sidebar().textContent).toContain('My profile');
+    expect(sidebar().textContent).toContain('Schools');
+    expect(routes()).toEqual(allowed);
+    el().querySelector<HTMLButtonElement>('button[lang="fr"]')!.click();
+    fixture.detectChanges();
+    expect(sidebar().textContent).toContain('Écoles');
+  });
+
+  it('moves focus into the drawer, contains tabbing and returns focus when closed', async () => {
+    toggle().focus();
+    toggle().click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const first = sidebar().querySelector('a')!;
+    const last = sidebar().querySelector('a[href="/profile"]') as HTMLAnchorElement;
+    expect(document.activeElement).toBe(first);
+    last.focus();
+    last.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true }));
+    expect(document.activeElement).toBe(first);
+    first.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', shiftKey: true, bubbles: true, cancelable: true }));
+    expect(document.activeElement).toBe(last);
+    last.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    fixture.detectChanges();
+    expect(document.activeElement).toBe(toggle());
   });
 
   it('closes on Escape and gives focus back to the toggle', () => {
@@ -147,7 +201,7 @@ describe('Shell (responsive menu)', () => {
     it('shows the signed-in admin identity', () => {
       TestBed.inject(TokenService).startSession({ ...admin, firstname: 'Awa', lastname: 'Diop' }, 'a', 'r');
       fixture.detectChanges();
-      expect(navbar().textContent).toContain('Awa Diop');
+      expect(sidebar().querySelector('a[href="/profile"]')?.textContent).toContain('Awa Diop');
     });
 
     it('logs out and goes back to the login screen', async () => {

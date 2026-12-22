@@ -1,3 +1,4 @@
+import { LanguageService } from '@services/language.service';
 import { StaffAccess } from '@services/staff-access.service';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -26,7 +27,7 @@ const PAGE_SIZE = 10;
               (click)="startCreate()"
               class="btn btn-primary"
             >
-              Nouvelle accréditation
+              {{ lang.t('Nouvelle accréditation', 'New accreditation') }}
             </button>
           }
         </div>
@@ -40,7 +41,7 @@ const PAGE_SIZE = 10;
           (click)="load(page())"
           class="btn btn-secondary h-9 px-3"
         >
-          Réessayer
+          {{ lang.t('Réessayer', 'Retry') }}
         </button>
       }
       @if (notice()) {
@@ -49,7 +50,7 @@ const PAGE_SIZE = 10;
         </div>
       }
       @if (loading()) {
-        <p class="text-sm text-muted-foreground">Chargement…</p>
+        <p class="text-sm text-muted-foreground">{{ lang.t('Chargement…', 'Loading…') }}</p>
       }
 
       @if (items().length) {
@@ -57,7 +58,7 @@ const PAGE_SIZE = 10;
           <table class="w-full text-left text-sm">
             <thead class="border-b border-border bg-muted text-xs uppercase text-muted-foreground">
               <tr>
-                <th scope="col" class="px-4 py-2">Nom</th>
+                <th scope="col" class="px-4 py-2">{{ lang.t('Nom', 'Name') }}</th>
                 <th scope="col" class="px-4 py-2">Code</th>
                 <th scope="col" class="px-4 py-2">Description</th>
                 <th scope="col" class="px-4 py-2 text-right">Actions</th>
@@ -80,7 +81,7 @@ const PAGE_SIZE = 10;
                       @if (access.has('CATALOGUE_DELETE') && pendingDeleteId() === item.id) {
                         <div class="flex flex-col items-end gap-1">
                           <span class="max-w-xs whitespace-normal text-xs text-foreground">
-                            Supprimer cette accréditation ? Si elle est associée à des programmes, la suppression sera refusée : retirez-la d'abord de ces programmes.
+                            {{ lang.t("Supprimer cette accréditation ? Si elle est associée à des programmes, la suppression sera refusée : retirez-la d'abord de ces programmes.", 'Delete this accreditation? Unlink it from any programs that use it before deleting it.') }}
                           </span>
                           <span class="flex gap-1">
                             <button
@@ -90,7 +91,7 @@ const PAGE_SIZE = 10;
                               (click)="confirmDelete(item)"
                               class="btn bg-destructive text-destructive-foreground hover:opacity-90 h-8 px-3 text-xs"
                             >
-                              Confirmer
+                              {{ lang.t('Confirmer', 'Confirm') }}
                             </button>
                             <button
                               type="button"
@@ -98,7 +99,7 @@ const PAGE_SIZE = 10;
                               (click)="pendingDeleteId.set(null)"
                               class="btn btn-secondary h-8 px-3 text-xs"
                             >
-                              Annuler
+                              {{ lang.t('Annuler', 'Cancel') }}
                             </button>
                           </span>
                         </div>
@@ -110,7 +111,7 @@ const PAGE_SIZE = 10;
                             (click)="startEdit(item)"
                             class="btn btn-secondary h-8 px-3 text-xs"
                           >
-                            Modifier
+                            {{ lang.t('Modifier', 'Edit') }}
                           </button>
                         }
                         @if (access.has('CATALOGUE_DELETE')) {
@@ -120,7 +121,7 @@ const PAGE_SIZE = 10;
                             (click)="pendingDeleteId.set(item.id)"
                             class="ml-1 btn btn-secondary border-destructive text-destructive hover:bg-destructive/10 h-8 px-3 text-xs"
                           >
-                            Supprimer
+                            {{ lang.t('Supprimer', 'Delete') }}
                           </button>
                         }
                       }
@@ -133,12 +134,12 @@ const PAGE_SIZE = 10;
         </div>
       } @else if (!loading() && !loadFailed()) {
         <p class="rounded-lg border border-dashed border-border-strong bg-card px-4 py-8 text-center text-sm text-muted-foreground">
-          Aucune accréditation pour le moment.
+          {{ lang.t('Aucune accréditation pour le moment.', 'No accreditations yet.') }}
         </p>
       }
 
       <nav class="flex items-center justify-between text-sm text-muted-foreground" aria-label="Pagination">
-        <span>Page {{ page() + 1 }} / {{ totalPages() || 1 }} · {{ total() }} accréditation(s)</span>
+        <span>Page {{ (page() + 1).toLocaleString(lang.locale()) }} / {{ (totalPages() || 1).toLocaleString(lang.locale()) }} · {{ total().toLocaleString(lang.locale()) }} {{ lang.t('accréditation(s)', total() === 1 ? 'accreditation' : 'accreditations') }}</span>
         <span class="flex gap-2">
           <button
             type="button"
@@ -147,7 +148,7 @@ const PAGE_SIZE = 10;
             (click)="goTo(page() - 1)"
             class="btn btn-secondary h-9 px-3 disabled:opacity-50"
           >
-            Précédent
+            {{ lang.t('Précédent', 'Previous') }}
           </button>
           <button
             type="button"
@@ -156,7 +157,7 @@ const PAGE_SIZE = 10;
             (click)="goTo(page() + 1)"
             class="btn btn-secondary h-9 px-3 disabled:opacity-50"
           >
-            Suivant
+            {{ lang.t('Suivant', 'Next') }}
           </button>
         </span>
       </nav>
@@ -164,6 +165,7 @@ const PAGE_SIZE = 10;
   `,
 })
 export class AccreditationsSection {
+  readonly lang = inject(LanguageService);
   protected readonly access = inject(StaffAccess);
   private readonly service = inject(AccreditationService);
 
@@ -173,8 +175,8 @@ export class AccreditationsSection {
   readonly total = signal(0);
   readonly loading = signal(false);
   readonly loadFailed = signal(false);
-  readonly error = signal('');
-  readonly notice = signal('');
+  readonly error = this.lang.message();
+  readonly notice = this.lang.message();
   readonly creating = signal(false);
   readonly editingId = signal<number | null>(null);
   readonly pendingDeleteId = signal<number | null>(null);
@@ -206,7 +208,7 @@ export class AccreditationsSection {
         if (seq !== this.requestSeq) return;
         this.loading.set(false);
         this.loadFailed.set(true);
-        this.error.set(messageFrom(err, 'Impossible de charger les accréditations.'));
+        this.error.set(() => messageFrom(err, this.lang.t('Impossible de charger les accréditations.', 'Could not load accreditations.'), this.lang));
       },
     });
   }
@@ -229,7 +231,7 @@ export class AccreditationsSection {
   onSaved() {
     this.creating.set(false);
     this.editingId.set(null);
-    this.notice.set('Accréditation enregistrée.');
+    this.notice.set('Accréditation enregistrée.', 'Accreditation saved.');
     this.load(this.page());
   }
 
@@ -240,7 +242,7 @@ export class AccreditationsSection {
     this.service.delete(item.id).subscribe({
       next: () => {
         this.deleting.set(false);
-        this.notice.set('Accréditation supprimée.');
+        this.notice.set('Accréditation supprimée.', 'Accreditation deleted.');
         // Deleting the only row of the last page would otherwise leave an empty page.
         this.load(this.items().length === 1 && this.page() > 0 ? this.page() - 1 : this.page());
       },
@@ -248,10 +250,10 @@ export class AccreditationsSection {
         this.deleting.set(false);
         this.pendingDeleteId.set(null);
         const refused = err instanceof HttpErrorResponse && err.status === 409;
-        this.error.set(
+        this.error.set(() =>
           refused
-            ? 'Suppression impossible : cette accréditation est probablement encore associée à des programmes. Retirez-la de ces programmes puis réessayez.'
-            : messageFrom(err, 'La suppression a échoué.'),
+            ? this.lang.t('Suppression impossible : cette accréditation est probablement encore associée à des programmes. Retirez-la de ces programmes puis réessayez.', 'Could not delete this accreditation. It may still be linked to programs. Unlink it and try again.')
+            : messageFrom(err, this.lang.t('La suppression a échoué.', 'Could not delete this item.'), this.lang),
         );
       },
     });

@@ -1,3 +1,4 @@
+import { LanguageService } from '@services/language.service';
 import { StaffAccess } from '@services/staff-access.service';
 import { ChangeDetectionStrategy, Component, ElementRef, Injector, afterNextRender, inject, signal } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -8,23 +9,31 @@ import { Alert } from '@shared/components/alert/alert';
 import { messageFrom } from '@shared/utils/http-errors';
 
 const PAGE_SIZE = 10;
-const DATE_FORMAT = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'long', timeStyle: 'short' });
-const TABS: readonly { status: ForumReportStatus; label: string; empty: string }[] = [
-  { status: 'OPEN', label: 'Ouverts', empty: 'Aucun signalement ouvert pour le moment.' },
-  { status: 'HANDLED', label: 'Traités', empty: 'Aucun signalement traité.' },
-  { status: 'DISMISSED', label: 'Rejetés', empty: 'Aucun signalement rejeté.' },
+const TABS: readonly { status: ForumReportStatus; fr: string; en: string; emptyFr: string; emptyEn: string }[] = [
+  {
+    status: 'OPEN', fr: 'Ouverts', en: 'Open',
+    emptyFr: 'Aucun signalement ouvert pour le moment.', emptyEn: 'No open reports at the moment.',
+  },
+  {
+    status: 'HANDLED', fr: 'Traités', en: 'Handled',
+    emptyFr: 'Aucun signalement traité.', emptyEn: 'No handled reports.',
+  },
+  {
+    status: 'DISMISSED', fr: 'Rejetés', en: 'Dismissed',
+    emptyFr: 'Aucun signalement rejeté.', emptyEn: 'No dismissed reports.',
+  },
 ];
 
 type ActionKind = 'hide' | 'unhide' | 'lock' | 'unlock' | 'handle' | 'dismiss' | 'delete';
 
-const NOTICES: Record<ActionKind, string> = {
-  hide: 'Message masqué.',
-  unhide: 'Message de nouveau visible.',
-  lock: 'Fil verrouillé.',
-  unlock: 'Fil déverrouillé.',
-  handle: 'Signalement clos.',
-  dismiss: 'Signalement rejeté.',
-  delete: 'Message supprimé définitivement.',
+const NOTICES: Record<ActionKind, [string, string]> = {
+  hide: ['Message masqué.', 'Post hidden.'],
+  unhide: ['Message de nouveau visible.', 'Post visible again.'],
+  lock: ['Fil verrouillé.', 'Thread locked.'],
+  unlock: ['Fil déverrouillé.', 'Thread unlocked.'],
+  handle: ['Signalement clos.', 'Report closed.'],
+  dismiss: ['Signalement rejeté.', 'Report dismissed.'],
+  delete: ['Message supprimé définitivement.', 'Post permanently deleted.'],
 };
 
 /** The button that takes the focus back after the reload that follows an action that keeps the row. */
@@ -44,11 +53,11 @@ const REMOVES_ROW: readonly ActionKind[] = ['handle', 'dismiss', 'delete'];
   template: `
     <h1 class="mb-1 text-2xl font-semibold text-foreground">Forum</h1>
     <p class="mb-4 text-sm text-muted-foreground">
-      Signalements des membres, du plus récent au plus ancien. Le texte des messages reste inchangé pendant la modération.
+      {{ lang.t('Signalements des membres, du plus récent au plus ancien. Le texte des messages reste inchangé pendant la modération.', 'Reports from members, newest first. Moderation leaves the text of posts unchanged.') }}
     </p>
 
     <div class="space-y-4">
-      <div role="tablist" aria-label="Statut des signalements" class="flex gap-2 border-b border-border" (keydown)="onTabKey($event)">
+      <div role="tablist" [attr.aria-label]="lang.t('Statut des signalements', 'Report status')" class="flex gap-2 border-b border-border" (keydown)="onTabKey($event)">
         @for (tab of tabs; track tab.status) {
           <button
             type="button"
@@ -62,7 +71,7 @@ const REMOVES_ROW: readonly ActionKind[] = ['handle', 'dismiss', 'delete'];
             class="-mb-px border-b-2 px-3 py-2 text-sm font-medium"
             [class]="status() === tab.status ? 'border-primary text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground'"
           >
-            {{ tab.label }}
+            {{ lang.t(tab.fr, tab.en) }}
           </button>
         }
       </div>
@@ -70,7 +79,7 @@ const REMOVES_ROW: readonly ActionKind[] = ['handle', 'dismiss', 'delete'];
       <div id="forum-panel" role="tabpanel" [attr.aria-labelledby]="'forum-tab-' + status()" class="space-y-4">
         <app-alert [message]="error()" />
         @if (loadFailed()) {
-          <button type="button" data-retry (click)="load(requestedPage())" class="btn btn-secondary h-9 px-3">Réessayer</button>
+          <button type="button" data-retry (click)="load(requestedPage())" class="btn btn-secondary h-9 px-3">{{ lang.t('Réessayer', 'Retry') }}</button>
         }
         <div
           role="status"
@@ -79,7 +88,7 @@ const REMOVES_ROW: readonly ActionKind[] = ['handle', 'dismiss', 'delete'];
           [class]="notice() ? 'rounded-md border border-emerald-300 bg-emerald-50 px-3 py-2 text-sm text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-200' : 'sr-only'"
         >{{ notice() }}</div>
         @if (loading()) {
-          <p class="text-sm text-muted-foreground">Chargement…</p>
+          <p class="text-sm text-muted-foreground">{{ lang.t('Chargement…', 'Loading…') }}</p>
         }
 
         @if (items().length) {
@@ -87,21 +96,21 @@ const REMOVES_ROW: readonly ActionKind[] = ['handle', 'dismiss', 'delete'];
             @for (item of items(); track item.id) {
               <li data-report [attr.data-id]="item.id" class="space-y-3 rounded-lg border border-border bg-card p-4">
                 <div class="flex flex-wrap items-center gap-2 text-xs">
-                  <span class="rounded-md border border-border px-2 py-0.5 font-medium text-foreground">{{ item.targetType === 'THREAD' ? 'Fil' : 'Réponse' }}</span>
+                  <span class="rounded-md border border-border px-2 py-0.5 font-medium text-foreground">{{ item.targetType === 'THREAD' ? lang.t('Fil', 'Thread') : lang.t('Réponse', 'Reply') }}</span>
                   @if (item.targetHidden) {
-                    <span data-hidden-badge class="rounded-md border border-border-strong bg-muted px-2 py-0.5 font-medium text-foreground">Masqué</span>
+                    <span data-hidden-badge class="rounded-md border border-border-strong bg-muted px-2 py-0.5 font-medium text-foreground">{{ lang.t('Masqué', 'Hidden') }}</span>
                   }
                   <span class="text-muted-foreground">
-                    Signalé par <span data-reporter class="font-medium text-foreground break-words"><bdi>{{ item.reporterName || 'un compte supprimé' }}</bdi></span>
-                    le <time [attr.datetime]="item.createdAt">{{ formatDate(item.createdAt) }}</time>
+                    {{ lang.t('Signalé par', 'Reported by') }} <span data-reporter class="font-medium text-foreground break-words"><bdi>{{ item.reporterName || lang.t('un compte supprimé', 'a deleted account') }}</bdi></span>
+                    {{ lang.t('le', 'on') }} <time [attr.datetime]="item.createdAt">{{ lang.formatDate(item.createdAt) }}</time>
                   </span>
                   @if (item.handledAt) {
-                    <span class="text-muted-foreground">· clos le <time data-handled-at [attr.datetime]="item.handledAt">{{ formatDate(item.handledAt) }}</time></span>
+                    <span class="text-muted-foreground">· {{ lang.t('clos le', 'closed on') }} <time data-handled-at [attr.datetime]="item.handledAt">{{ lang.formatDate(item.handledAt) }}</time></span>
                   }
                 </div>
 
-                <p class="text-sm font-medium text-foreground break-words">{{ item.targetType === 'THREAD' ? 'Fil' : 'Fil de la réponse' }} : <bdi>{{ item.threadTitle }}</bdi></p>
-                <p class="text-sm text-foreground break-words"><span class="text-muted-foreground">Motif :</span> <span data-reason class="whitespace-pre-line"><bdi>{{ item.reason }}</bdi></span></p>
+                <p class="text-sm font-medium text-foreground break-words">{{ item.targetType === 'THREAD' ? lang.t('Fil :', 'Thread:') : lang.t('Fil de la réponse :', 'Parent thread:') }} <bdi>{{ item.threadTitle }}</bdi></p>
+                <p class="text-sm text-foreground break-words"><span class="text-muted-foreground">{{ lang.t('Motif :', 'Reason:') }}</span> <span data-reason class="whitespace-pre-line"><bdi>{{ item.reason }}</bdi></span></p>
 
                 @if (isModified(item)) {
                   <p
@@ -110,20 +119,20 @@ const REMOVES_ROW: readonly ActionKind[] = ['handle', 'dismiss', 'delete'];
                     class="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-200"
                   >
                     @if (excerptChanged(item)) {
-                      Ce message a été modifié depuis le signalement : comparez les deux extraits.
+                      {{ lang.t('Ce message a été modifié depuis le signalement : comparez les deux extraits.', 'This post has been edited since it was reported. Compare the two excerpts.') }}
                     } @else {
-                      Ce message a été modifié depuis le signalement, mais les extraits sont identiques : le changement porte sur le titre du fil ou sur la suite du texte.
+                      {{ lang.t('Ce message a été modifié depuis le signalement, mais les extraits sont identiques : le changement porte sur le titre du fil ou sur la suite du texte.', 'This post has been edited since it was reported, but the excerpts are identical. The change is in the thread title or the rest of the post.') }}
                     }
                   </p>
                 }
 
                 <div class="grid gap-3 md:grid-cols-2">
                   <div>
-                    <p class="mb-1 text-xs font-medium uppercase text-muted-foreground">Extrait signalé</p>
+                    <p class="mb-1 text-xs font-medium uppercase text-muted-foreground">{{ lang.t('Extrait signalé', 'Reported excerpt') }}</p>
                     <p data-reported-excerpt dir="auto" class="max-w-prose whitespace-pre-line break-words rounded-md bg-muted px-3 py-2 text-sm text-foreground">{{ item.reportedExcerpt }}</p>
                   </div>
                   <div>
-                    <p class="mb-1 text-xs font-medium uppercase text-muted-foreground">Extrait actuel</p>
+                    <p class="mb-1 text-xs font-medium uppercase text-muted-foreground">{{ lang.t('Extrait actuel', 'Current excerpt') }}</p>
                     <p data-current-excerpt dir="auto" class="max-w-prose whitespace-pre-line break-words rounded-md bg-muted px-3 py-2 text-sm text-foreground">{{ item.excerpt }}</p>
                   </div>
                 </div>
@@ -131,7 +140,11 @@ const REMOVES_ROW: readonly ActionKind[] = ['handle', 'dismiss', 'delete'];
                 @if (access.has('MODERATION_DELETE') && confirmDeleteId() === item.id) {
                   <div class="flex flex-col items-start gap-2 rounded-md border border-destructive p-3">
                     <p data-delete-warning class="max-w-prose text-sm text-foreground">
-                      Supprimer définitivement {{ item.targetType === 'THREAD' ? 'ce fil, ses réponses' : 'cette réponse' }} et les signalements associés ? Cette action est irréversible.
+                      {{ item.targetType === 'THREAD'
+                        ? lang.t('Supprimer définitivement ce fil, ses réponses et les signalements associés ? Cette action est irréversible.',
+                                 'Permanently delete this thread, its replies and all related reports? This action cannot be undone.')
+                        : lang.t('Supprimer définitivement cette réponse et les signalements associés ? Cette action est irréversible.',
+                                 'Permanently delete this reply and all related reports? This action cannot be undone.') }}
                     </p>
                     <span class="flex gap-2">
                       <button
@@ -141,22 +154,22 @@ const REMOVES_ROW: readonly ActionKind[] = ['handle', 'dismiss', 'delete'];
                         (click)="confirmDelete(item)"
                         class="btn bg-destructive text-destructive-foreground hover:opacity-90 h-8 px-3 text-xs"
                       >
-                        Confirmer la suppression
+                        {{ lang.t('Confirmer la suppression', 'Confirm deletion') }}
                       </button>
-                      <button type="button" data-cancel (click)="cancelDelete(item)" class="btn btn-secondary h-8 px-3 text-xs">Annuler</button>
+                      <button type="button" data-cancel (click)="cancelDelete(item)" class="btn btn-secondary h-8 px-3 text-xs">{{ lang.t('Annuler', 'Cancel') }}</button>
                     </span>
                   </div>
                 } @else {
                   <div class="flex flex-wrap gap-2">
                     @if (access.has('MODERATION_EDIT')) {
                       @if (item.targetHidden) {
-                        <button type="button" data-unhide [disabled]="busy()" [attr.aria-label]="'Démasquer ' + label(item)" (click)="act(item, 'unhide')" class="btn btn-secondary h-8 px-3 text-xs">Démasquer</button>
+                        <button type="button" data-unhide [disabled]="busy()" [attr.aria-label]="lang.t('Démasquer ', 'Unhide ') + label(item)" (click)="act(item, 'unhide')" class="btn btn-secondary h-8 px-3 text-xs">{{ lang.t('Démasquer', 'Unhide') }}</button>
                       } @else {
-                        <button type="button" data-hide [disabled]="busy()" [attr.aria-label]="'Masquer ' + label(item)" (click)="act(item, 'hide')" class="btn btn-secondary h-8 px-3 text-xs">Masquer</button>
+                        <button type="button" data-hide [disabled]="busy()" [attr.aria-label]="lang.t('Masquer ', 'Hide ') + label(item)" (click)="act(item, 'hide')" class="btn btn-secondary h-8 px-3 text-xs">{{ lang.t('Masquer', 'Hide') }}</button>
                       }
                       @if (item.targetType === 'THREAD') {
-                        <button type="button" data-lock [disabled]="busy()" [attr.aria-label]="'Verrouiller ' + label(item)" (click)="act(item, 'lock')" class="btn btn-secondary h-8 px-3 text-xs">Verrouiller</button>
-                        <button type="button" data-unlock [disabled]="busy()" [attr.aria-label]="'Déverrouiller ' + label(item)" (click)="act(item, 'unlock')" class="btn btn-secondary h-8 px-3 text-xs">Déverrouiller</button>
+                        <button type="button" data-lock [disabled]="busy()" [attr.aria-label]="lang.t('Verrouiller ', 'Lock ') + label(item)" (click)="act(item, 'lock')" class="btn btn-secondary h-8 px-3 text-xs">{{ lang.t('Verrouiller', 'Lock') }}</button>
+                        <button type="button" data-unlock [disabled]="busy()" [attr.aria-label]="lang.t('Déverrouiller ', 'Unlock ') + label(item)" (click)="act(item, 'unlock')" class="btn btn-secondary h-8 px-3 text-xs">{{ lang.t('Déverrouiller', 'Unlock') }}</button>
                       }
                     }
                     @if (access.has('MODERATION_DELETE')) {
@@ -164,16 +177,16 @@ const REMOVES_ROW: readonly ActionKind[] = ['handle', 'dismiss', 'delete'];
                         type="button"
                         data-delete
                         [disabled]="busy()"
-                        [attr.aria-label]="'Supprimer ' + label(item)"
+                        [attr.aria-label]="lang.t('Supprimer ', 'Delete ') + label(item)"
                         (click)="askDelete(item)"
                         class="btn btn-secondary border-destructive text-destructive hover:bg-destructive/10 h-8 px-3 text-xs"
                       >
-                        Supprimer
+                        {{ lang.t('Supprimer', 'Delete') }}
                       </button>
                     }
                     @if (access.has('MODERATION_EDIT') && item.status === 'OPEN') {
-                      <button type="button" data-handle [disabled]="busy()" [attr.aria-label]="'Clore le signalement sur ' + label(item)" (click)="act(item, 'handle')" class="btn btn-primary h-8 px-3 text-xs">Clore</button>
-                      <button type="button" data-dismiss [disabled]="busy()" [attr.aria-label]="'Rejeter le signalement sur ' + label(item)" (click)="act(item, 'dismiss')" class="btn btn-secondary h-8 px-3 text-xs">Rejeter</button>
+                      <button type="button" data-handle [disabled]="busy()" [attr.aria-label]="lang.t('Clore le signalement sur ', 'Close the report on ') + label(item)" (click)="act(item, 'handle')" class="btn btn-primary h-8 px-3 text-xs">{{ lang.t('Clore', 'Close') }}</button>
+                      <button type="button" data-dismiss [disabled]="busy()" [attr.aria-label]="lang.t('Rejeter le signalement sur ', 'Dismiss the report on ') + label(item)" (click)="act(item, 'dismiss')" class="btn btn-secondary h-8 px-3 text-xs">{{ lang.t('Rejeter', 'Dismiss') }}</button>
                     }
                   </div>
                 }
@@ -187,13 +200,13 @@ const REMOVES_ROW: readonly ActionKind[] = ['handle', 'dismiss', 'delete'];
         }
 
         <nav class="flex items-center justify-between text-sm text-muted-foreground" aria-label="Pagination">
-          <span>Page {{ page() + 1 }} / {{ totalPages() || 1 }} · {{ total() }} signalement(s)</span>
+          <span>Page {{ page() + 1 }} / {{ totalPages() || 1 }} · {{ total() }} {{ lang.t('signalement(s)', total() === 1 ? 'report' : 'reports') }}</span>
           <span class="flex gap-2">
             <button type="button" data-prev [disabled]="busy() || page() <= 0" (click)="goTo(page() - 1)" class="btn btn-secondary h-9 px-3 disabled:opacity-50">
-              Précédent
+              {{ lang.t('Précédent', 'Previous') }}
             </button>
             <button type="button" data-next [disabled]="busy() || page() + 1 >= totalPages()" (click)="goTo(page() + 1)" class="btn btn-secondary h-9 px-3 disabled:opacity-50">
-              Suivant
+              {{ lang.t('Suivant', 'Next') }}
             </button>
           </span>
         </nav>
@@ -202,6 +215,7 @@ const REMOVES_ROW: readonly ActionKind[] = ['handle', 'dismiss', 'delete'];
   `,
 })
 export class ForumPage {
+  readonly lang = inject(LanguageService);
   protected readonly access = inject(StaffAccess);
   private readonly service = inject(ForumAdminService);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
@@ -216,8 +230,8 @@ export class ForumPage {
   readonly total = signal(0);
   readonly loading = signal(false);
   readonly loadFailed = signal(false);
-  readonly error = signal('');
-  readonly notice = signal('');
+  readonly error = this.lang.message();
+  readonly notice = this.lang.message();
   /** The report whose target is awaiting a deletion confirmation. */
   readonly confirmDeleteId = signal<number | null>(null);
   /** One moderation call at a time: also blocks a double click. */
@@ -237,7 +251,8 @@ export class ForumPage {
   }
 
   emptyText(): string {
-    return TABS.find((t) => t.status === this.status())!.empty;
+    const tab = TABS.find((t) => t.status === this.status())!;
+    return this.lang.t(tab.emptyFr, tab.emptyEn);
   }
 
   private focusAfterRender(selector: string) {
@@ -303,7 +318,7 @@ export class ForumPage {
         this.clearRows();
         this.loading.set(false);
         this.loadFailed.set(true);
-        this.error.set(messageFrom(err, 'Impossible de charger les signalements.'));
+        this.error.set(() => messageFrom(err, this.lang.t('Impossible de charger les signalements.', 'Unable to load reports.'), this.lang));
       },
     });
   }
@@ -313,14 +328,11 @@ export class ForumPage {
     this.load(page);
   }
 
-  formatDate(iso: string): string {
-    const date = new Date(iso);
-    return Number.isNaN(date.getTime()) ? iso : DATE_FORMAT.format(date);
-  }
-
   /** Short name of the target, for the accessible names of the buttons. */
   label(item: ForumReport): string {
-    return item.targetType === 'THREAD' ? `le fil « ${item.threadTitle} »` : `la réponse du fil « ${item.threadTitle} »`;
+    return item.targetType === 'THREAD'
+      ? this.lang.t(`le fil « ${item.threadTitle} »`, `the thread “${item.threadTitle}”`)
+      : this.lang.t(`la réponse du fil « ${item.threadTitle} »`, `the reply in the thread “${item.threadTitle}”`);
   }
 
   /** The excerpt itself differs from the one reported (else only the title or the rest of the text changed). */
@@ -360,7 +372,7 @@ export class ForumPage {
     this.call(item, kind).subscribe({
       next: () => {
         this.acting.set(false);
-        this.notice.set(NOTICES[kind]);
+        this.notice.set(...NOTICES[kind]);
         // The notice is announced by its status region. A removed row leaves nothing to focus but the notice; for the
         // other actions the focus goes back to the row's button once the reload has rendered it.
         const removed = REMOVES_ROW.includes(kind);
@@ -377,12 +389,12 @@ export class ForumPage {
           // Already deleted elsewhere: show the queue as it is now.
           const target = this.requestedPage();
           this.load(target);
-          this.error.set(messageFrom(err, ''));
+          this.error.set(() => messageFrom(err, '', this.lang));
           return;
         }
-        // 401/403 have their own French message. The admin endpoints are idempotent and not rate limited, so a 409
+        // 401/403 have their own message. The admin endpoints are idempotent and not rate limited, so a 409
         // or a 429 is not expected: it reads as the generic failure.
-        this.error.set(messageFrom(err, "L'action n'a pas pu être enregistrée."));
+        this.error.set(() => messageFrom(err, this.lang.t("L'action n'a pas pu être enregistrée.", 'Unable to save this action.'), this.lang));
       },
     });
   }

@@ -1,31 +1,46 @@
 export const permissionGroups = [
-  { label: 'Catalogue', actions: [
-    ['CATALOGUE_VIEW', 'Consulter'], ['CATALOGUE_CREATE', 'Créer'],
-    ['CATALOGUE_EDIT', 'Modifier'], ['CATALOGUE_DELETE', 'Supprimer'],
+  { label: { fr: 'Catalogue', en: 'Catalog' }, actions: [
+    ['CATALOGUE_VIEW', { fr: 'Consulter', en: 'View' }],
+    ['CATALOGUE_CREATE', { fr: 'Créer', en: 'Create' }],
+    ['CATALOGUE_EDIT', { fr: 'Modifier', en: 'Edit' }],
+    ['CATALOGUE_DELETE', { fr: 'Supprimer', en: 'Delete' }],
   ] },
-  { label: 'Documents et forum', actions: [
-    ['MODERATION_VIEW', 'Consulter'], ['MODERATION_EDIT', 'Modérer'], ['MODERATION_DELETE', 'Supprimer du forum'],
+  { label: { fr: 'Documents et forum', en: 'Documents and forum' }, actions: [
+    ['MODERATION_VIEW', { fr: 'Consulter', en: 'View' }],
+    ['MODERATION_EDIT', { fr: 'Modérer', en: 'Moderate' }],
+    ['MODERATION_DELETE', { fr: 'Supprimer du forum', en: 'Delete from the forum' }],
   ] },
-  { label: 'Experts', actions: [
-    ['EXPERTS_VIEW', 'Consulter'], ['EXPERTS_APPROVE', 'Approuver ou rejeter'],
+  { label: { fr: 'Experts', en: 'Experts' }, actions: [
+    ['EXPERTS_VIEW', { fr: 'Consulter', en: 'View' }],
+    ['EXPERTS_APPROVE', { fr: 'Approuver ou rejeter', en: 'Approve or reject' }],
   ] },
-  { label: 'Messages', actions: [
-    ['MESSAGES_VIEW', 'Consulter'], ['MESSAGES_RESEND', 'Renvoyer les e-mails'], ['MESSAGES_DELETE', 'Supprimer'],
+  { label: { fr: 'Messages', en: 'Messages' }, actions: [
+    ['MESSAGES_VIEW', { fr: 'Consulter', en: 'View' }],
+    ['MESSAGES_RESEND', { fr: 'Renvoyer les e-mails', en: 'Resend emails' }],
+    ['MESSAGES_DELETE', { fr: 'Supprimer', en: 'Delete' }],
   ] },
-  { label: 'Paramètres du site', actions: [
-    ['SETTINGS_VIEW', 'Consulter'], ['SETTINGS_EDIT', 'Modifier'], ['SETTINGS_TEST_MAIL', 'Tester les e-mails'],
+  { label: { fr: 'Paramètres du site', en: 'Site settings' }, actions: [
+    ['SETTINGS_VIEW', { fr: 'Consulter', en: 'View' }],
+    ['SETTINGS_EDIT', { fr: 'Modifier', en: 'Edit' }],
+    ['SETTINGS_TEST_MAIL', { fr: 'Tester les e-mails', en: 'Test emails' }],
   ] },
-  { label: 'Utilisateurs', actions: [
-    ['STAFF_VIEW', 'Consulter'], ['STAFF_CREATE', 'Inviter'], ['STAFF_EDIT', 'Modifier'],
-    ['STAFF_GRANT', 'Attribuer des droits'], ['STAFF_DEACTIVATE', 'Désactiver ou réactiver'],
-    ['STAFF_RESEND', 'Renvoyer les invitations'],
+  { label: { fr: 'Utilisateurs', en: 'Users' }, actions: [
+    ['STAFF_VIEW', { fr: 'Consulter', en: 'View' }],
+    ['STAFF_CREATE', { fr: 'Inviter', en: 'Invite' }],
+    ['STAFF_EDIT', { fr: 'Modifier', en: 'Edit' }],
+    ['STAFF_GRANT', { fr: 'Attribuer des droits', en: 'Grant permissions' }],
+    ['STAFF_DEACTIVATE', { fr: 'Désactiver ou réactiver', en: 'Deactivate or reactivate' }],
+    ['STAFF_RESEND', { fr: 'Renvoyer les invitations', en: 'Resend invitations' }],
   ] },
 ] as const;
 
 export type PermissionGroup = typeof permissionGroups[number];
 export type StaffPermission = PermissionGroup['actions'][number][0];
 export const staffStatuses = {
-  ACTIVE: 'Actif', PENDING: 'En attente', FAILED: 'Échec de l’invitation', DISABLED: 'Désactivé',
+  ACTIVE: { fr: 'Actif', en: 'Active' },
+  PENDING: { fr: 'En attente', en: 'Pending' },
+  FAILED: { fr: 'Échec de l’invitation', en: 'Invitation failed' },
+  DISABLED: { fr: 'Désactivé', en: 'Disabled' },
 } as const;
 
 export interface StaffDetails {

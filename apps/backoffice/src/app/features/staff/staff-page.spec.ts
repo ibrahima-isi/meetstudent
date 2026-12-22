@@ -6,6 +6,7 @@ import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { API_URL } from '@services/api-config';
+import { LanguageService } from '@services/language.service';
 import { admin } from '@services/session.fixture';
 import { TokenService } from '@services/token.service';
 import { routes } from '../../app.routes';
@@ -62,6 +63,7 @@ describe('Staff access and management', () => {
   });
 
   afterEach(() => {
+    TestBed.inject(LanguageService).setLocale('fr');
     http.verify();
     reset();
   });
@@ -154,6 +156,75 @@ describe('Staff access and management', () => {
     harness.detectChanges();
     expect(find('[data-staff="4"] [data-resend]')).toBeTruthy();
     expect(find('[data-staff="4"]')?.textContent).toContain('Échec');
+  });
+
+  it('translates status, permissions and confirmation without losing the current filter', async () => {
+    await open();
+    input('#staff-status', 'ACTIVE');
+    click('[data-staff="2"] [data-status]');
+    TestBed.inject(LanguageService).setLocale('en');
+    harness.detectChanges();
+    expect(find('h1')?.textContent).toContain('Users');
+    expect(find('#staff-search')?.getAttribute('placeholder')).toBe('Name or email address');
+    expect(find('#staff-status option:checked')?.textContent).toBe('Active');
+    expect(find('[data-staff="3"]')).toBeNull();
+    const row = find('[data-staff="2"]')?.textContent;
+    expect(row).toContain('Zoé Diop');
+    expect(row).toContain('zoe@example.org');
+    expect(row).toContain('Catalog · View');
+    expect(row).toContain('Deactivate this account and end all its sessions?');
+    expect(find('[data-confirm-status]')?.textContent).toContain('Confirm');
+  });
+
+  it('updates the load error, retry button and invitation notice in place', async () => {
+    const lang = TestBed.inject(LanguageService);
+    await start('/staff');
+    http.expectOne(staff).flush(null, { status: 500, statusText: 'Error' });
+    harness.detectChanges();
+    expect(find('[role=alert]')?.textContent).toContain('Impossible de charger les comptes.');
+    lang.setLocale('en');
+    harness.detectChanges();
+    expect(find('[role=alert]')?.textContent).toContain('Could not load accounts.');
+    expect(find('app-staff-page button')?.textContent).toContain('Retry');
+    click('app-staff-page button');
+    http.expectOne(staff).flush([failed]);
+    harness.detectChanges();
+    click('[data-resend]');
+    http.expectOne(staff + '/3/resend').flush({ ...failed, status: 'PENDING' });
+    harness.detectChanges();
+    expect(find('[role=status]')?.textContent).toContain('Invitation sent.');
+    lang.setLocale('fr');
+    harness.detectChanges();
+    expect(find('[role=status]')?.textContent).toContain('Invitation envoyée.');
+  });
+
+  it('translates an open form and its validation without changing the draft or grants', async () => {
+    await open(manager);
+    click('[data-invite]');
+    input('#firstname', 'Élodie');
+    input('#lastname', 'Diop');
+    click('#CATALOGUE_EDIT');
+    click('#staff-form button[type=submit]');
+    expect(find('[role=alert]')?.textContent).toContain('Saisissez une adresse e-mail valide.');
+    TestBed.inject(LanguageService).setLocale('en');
+    harness.detectChanges();
+    expect(find('#staff-form-title')?.textContent).toContain('Invite a team member');
+    expect(find('#staff-form')?.textContent).toContain('Grant permissions');
+    expect(find('[role=alert]')?.textContent).toContain('Enter a valid email address.');
+    expect(find('#MESSAGES_VIEW:enabled')).toBeNull();
+    input('#email', 'elodie@example.org');
+    click('#staff-form button[type=submit]');
+    const invite = http.expectOne({ method: 'POST', url: staff });
+    expect(invite.request.body).toEqual({
+      firstname: 'Élodie', lastname: 'Diop', email: 'elodie@example.org',
+      fullAccess: false, permissions: ['CATALOGUE_VIEW', 'CATALOGUE_EDIT'],
+    });
+    invite.flush(null, { status: 409, statusText: 'Conflict' });
+    harness.detectChanges();
+    expect(find('[role=alert]')?.textContent).toContain('already in use');
+    TestBed.inject(LanguageService).setLocale('fr');
+    harness.detectChanges();
+    expect(find('[role=alert]')?.textContent).toContain('déjà utilisée');
   });
 
   it('blocks editing stronger accounts and supports granting a limited right to a peer', async () => {

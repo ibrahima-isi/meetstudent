@@ -1,3 +1,4 @@
+import { LanguageService } from '@services/language.service';
 import { fullAdminProvider } from '@services/session.fixture';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideZonelessChangeDetection } from '@angular/core';
@@ -83,6 +84,26 @@ describe('ProgramForm', () => {
   }
 
   afterEach(() => backend.verify());
+
+  it('translates level options and validation without changing the draft', () => {
+    setup({ ...existing, level: 'LICENCE' });
+    type('#name', 'Économie');
+    type('#duration', '0');
+    submit();
+    expect(errorOf('duration')).toContain('années');
+    const lang = TestBed.inject(LanguageService);
+    try {
+      lang.setLocale('en');
+      fixture.detectChanges();
+      expect(q('#level option:checked')?.textContent).toContain('Bachelor');
+      expect(q<HTMLSelectElement>('#level')?.value).toBe('LICENCE');
+      expect(q<HTMLInputElement>('#name')?.value).toBe('Économie');
+      expect(errorOf('duration')).toContain('years');
+      expect(q('legend')?.textContent).toContain('Accreditations');
+    } finally {
+      lang.setLocale('fr');
+    }
+  });
 
   it('selects a school by name without submitting the typed text or losing its id', () => {
     setup(null, [...schools, ...Array.from({ length: 9 }, (_, i) => ({ id: 10 + i, name: 'Institut ' + i }))]);
@@ -246,10 +267,11 @@ describe('ProgramForm', () => {
     submit();
     backend
       .expectOne(`${api}/programs`)
-      .flush({ code: 'Code déjà utilisé', other: 'Autre souci' }, { status: 400, statusText: 'Bad Request' });
+      .flush({ code: 'Code déjà utilisé', other: 'raw@example.test' }, { status: 400, statusText: 'Bad Request' });
     fixture.detectChanges();
     expect(errorOf('code')).toBe('Code déjà utilisé');
-    expect(q('[role=alert]')!.textContent).toContain('Autre souci');
+    expect(q('[role=alert]')!.textContent).toContain('invalide');
+    expect(el().textContent).not.toContain('raw@example.test');
   });
 
   it('shows an alert on a server failure and re-enables the button', () => {
@@ -407,7 +429,7 @@ describe('ProgramForm', () => {
         .expectOne(`${api}/programs`)
         .flush({ level: 'level invalide' }, { status: 400, statusText: 'Bad Request' });
       fixture.detectChanges();
-      expect(errorOf('level')).toBe('level invalide');
+      expect(errorOf('level')).toBe('Niveau invalide');
     });
   });
 

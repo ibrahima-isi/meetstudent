@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, OnDestroy, computed, input, output, signal } from '@angular/core';
+import { LanguageService } from '@services/language.service';
+import { ChangeDetectionStrategy, Component, OnDestroy, computed, inject, input, output, signal } from '@angular/core';
 import { validateImage } from '@services/media.service';
 
 /** A single image picker: validates like the API, previews locally, emits the chosen file. */
@@ -12,7 +13,7 @@ import { validateImage } from '@services/media.service';
       @if (shown(); as src) {
         <img [src]="src" data-preview alt="" class="h-28 w-full rounded-md border border-border bg-muted object-contain" />
       } @else if (existing()) {
-        <p class="text-xs text-muted-foreground">Une image est déjà enregistrée. Choisissez un fichier pour la remplacer.</p>
+        <p class="text-xs text-muted-foreground">{{ lang.t('Une image est déjà enregistrée. Choisissez un fichier pour la remplacer.', 'An image is already saved. Choose a file to replace it.') }}</p>
       }
       <input
         [id]="fieldId()"
@@ -21,7 +22,7 @@ import { validateImage } from '@services/media.service';
         (change)="onFile($event)"
         class="block w-full text-sm text-muted-foreground file:mr-3 file:rounded-md file:border file:border-border-strong file:bg-card file:px-3 file:py-1.5 file:text-sm file:font-medium hover:file:bg-accent"
       />
-      <p class="text-xs text-muted-foreground">JPEG, PNG ou WebP, 10 Mo maximum.</p>
+      <p class="text-xs text-muted-foreground">{{ lang.t('JPEG, PNG ou WebP, 10 Mo maximum.', 'JPEG, PNG or WebP, up to 10 MB.') }}</p>
       @if (error()) {
         <p class="text-xs text-destructive" data-error>{{ error() }}</p>
       }
@@ -29,6 +30,7 @@ import { validateImage } from '@services/media.service';
   `,
 })
 export class ImageField implements OnDestroy {
+  readonly lang = inject(LanguageService);
   readonly fieldId = input.required<string>();
   readonly label = input.required<string>();
   /** Browser-loadable url of the image already stored, if known. */
@@ -38,7 +40,7 @@ export class ImageField implements OnDestroy {
   /** The chosen file, or null when it was cleared or rejected. */
   readonly fileChange = output<File | null>();
 
-  readonly error = signal('');
+  readonly error = this.lang.message();
   private readonly previewUrl = signal<string | null>(null);
   readonly shown = computed(() => this.previewUrl() ?? this.current());
 
@@ -58,7 +60,7 @@ export class ImageField implements OnDestroy {
     const error = validateImage(file);
     if (error) {
       input.value = '';
-      this.error.set(error);
+      this.error.set(() => validateImage(file, this.lang));
       this.fileChange.emit(null);
       return;
     }

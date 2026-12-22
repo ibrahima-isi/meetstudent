@@ -1,3 +1,4 @@
+import { LanguageService } from '@services/language.service';
 import { fullAdminProvider } from '@services/session.fixture';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideZonelessChangeDetection } from '@angular/core';
@@ -59,6 +60,24 @@ describe('SchoolsPage', () => {
     listCall().flush(page(content, number, totalPages, total));
     settle();
   };
+
+  it('updates the search controls and an existing error when switching language', () => {
+    listCall().flush(null, { status: 500, statusText: 'err' });
+    settle();
+    expect(q('h1')?.textContent).toContain('Écoles');
+    const lang = TestBed.inject(LanguageService);
+    try {
+      lang.setLocale('en');
+      settle();
+      expect(q('h1')?.textContent).toContain('Schools');
+      expect(q('label[for=search]')?.textContent).toContain('Search for a school by name');
+      expect(q<HTMLInputElement>('#search')?.placeholder).toBe('Search by name');
+      expect(q('[role=alert]')?.textContent).toContain('Could not load schools.');
+      expect(q('[data-retry]')?.textContent).toContain('Retry');
+    } finally {
+      lang.setLocale('fr');
+    }
+  });
 
   it('shows a loading state, then the first page of schools', () => {
     expect(el().textContent).toContain('Chargement');

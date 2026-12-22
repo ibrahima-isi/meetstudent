@@ -1,3 +1,4 @@
+import { LanguageService } from '@services/language.service';
 import { StaffAccess } from '@services/staff-access.service';
 import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -10,7 +11,6 @@ const PAGE_SIZE = 10;
 /** One bounded re-check of the list after a resend, once the send had time to finish. */
 const RECHECK_DELAY_MS = 2000;
 const MAIL_STATUSES: readonly MailStatus[] = ['UNKNOWN', 'PENDING', 'SENT', 'FAILED', 'SKIPPED'];
-const DATE_FORMAT = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'long', timeStyle: 'short' });
 
 /**
  * Messages received through the public contact form. Sender, subject and text are user input:
@@ -23,12 +23,12 @@ const DATE_FORMAT = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'long', timeSt
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <h1 class="mb-1 text-2xl font-semibold text-foreground">Messages</h1>
-    <p class="mb-4 text-sm text-muted-foreground">Reçus par le formulaire de contact du site, du plus récent au plus ancien.</p>
+    <p class="mb-4 text-sm text-muted-foreground">{{ lang.t('Reçus par le formulaire de contact du site, du plus récent au plus ancien.', 'Messages from the site’s contact form, newest first.') }}</p>
 
     <div class="space-y-4">
       <app-alert [message]="error()" />
       @if (loadFailed()) {
-        <button type="button" data-retry (click)="load(page())" class="btn btn-secondary h-9 px-3">Réessayer</button>
+        <button type="button" data-retry (click)="load(page())" class="btn btn-secondary h-9 px-3">{{ lang.t('Réessayer', 'Retry') }}</button>
       }
       @if (notice()) {
         <div role="status" data-notice class="rounded-md border border-emerald-300 bg-emerald-50 px-3 py-2 text-sm text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-200">
@@ -36,19 +36,19 @@ const DATE_FORMAT = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'long', timeSt
         </div>
       }
       @if (loading()) {
-        <p class="text-sm text-muted-foreground">Chargement…</p>
+        <p class="text-sm text-muted-foreground">{{ lang.t('Chargement…', 'Loading…') }}</p>
       }
 
       @if (items().length) {
         <div class="overflow-x-auto rounded-lg border border-border bg-card">
           <table class="w-full text-left text-sm">
-            <caption class="sr-only">Messages reçus</caption>
+            <caption class="sr-only">{{ lang.t('Messages reçus', 'Received messages') }}</caption>
             <thead class="border-b border-border bg-muted text-xs uppercase text-muted-foreground">
               <tr>
-                <th scope="col" class="px-4 py-2">Expéditeur</th>
+                <th scope="col" class="px-4 py-2">{{ lang.t('Expéditeur', 'Sender') }}</th>
                 <th scope="col" class="px-4 py-2">Message</th>
                 <th scope="col" class="px-4 py-2">Date</th>
-                <th scope="col" class="px-4 py-2">Mail</th>
+                <th scope="col" class="px-4 py-2">{{ lang.t('Mail', 'Email') }}</th>
                 <th scope="col" class="px-4 py-2 text-right">Actions</th>
               </tr>
             </thead>
@@ -61,7 +61,7 @@ const DATE_FORMAT = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'long', timeSt
                     <p data-body class="mt-1 max-w-prose whitespace-pre-wrap break-words text-muted-foreground">{{ item.message }}</p>
                   </td>
                   <td class="whitespace-nowrap px-4 py-2 text-muted-foreground">
-                    <time [attr.datetime]="item.createdAt">{{ formatDate(item.createdAt) }}</time>
+                    <time [attr.datetime]="item.createdAt">{{ lang.formatDate(item.createdAt) }}</time>
                   </td>
                   <td class="px-4 py-2">
                     <div class="flex flex-col items-start gap-1">
@@ -72,12 +72,12 @@ const DATE_FORMAT = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'long', timeSt
                         <button
                           type="button"
                           data-resend
-                          [attr.aria-label]="'Renvoyer le mail du message « ' + item.subject + ' »'"
+                          [attr.aria-label]="lang.t('Renvoyer le mail du message « ', 'Resend email for “') + item.subject + lang.t(' »', '”')"
                           [disabled]="resendingId() !== null"
                           (click)="resend(item)"
                           class="btn btn-secondary h-8 px-3 text-xs"
                         >
-                          Renvoyer le mail
+                          {{ lang.t('Renvoyer le mail', 'Resend email') }}
                         </button>
                       }
                     </div>
@@ -85,7 +85,7 @@ const DATE_FORMAT = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'long', timeSt
                   <td class="whitespace-nowrap px-4 py-2 text-right">
                     @if (access.has('MESSAGES_DELETE') && pendingDeleteId() === item.id) {
                       <div class="flex flex-col items-end gap-1">
-                        <span class="max-w-xs whitespace-normal text-xs text-foreground">Supprimer ce message ? Cette action est définitive.</span>
+                        <span class="max-w-xs whitespace-normal text-xs text-foreground">{{ lang.t('Supprimer ce message ? Cette action est définitive.', 'Delete this message? This action cannot be undone.') }}</span>
                         <span class="flex gap-1">
                           <button
                             type="button"
@@ -94,10 +94,10 @@ const DATE_FORMAT = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'long', timeSt
                             (click)="confirmDelete(item)"
                             class="btn bg-destructive text-destructive-foreground hover:opacity-90 h-8 px-3 text-xs"
                           >
-                            Confirmer
+                            {{ lang.t('Confirmer', 'Confirm') }}
                           </button>
                           <button type="button" data-cancel-delete (click)="pendingDeleteId.set(null)" class="btn btn-secondary h-8 px-3 text-xs">
-                            Annuler
+                            {{ lang.t('Annuler', 'Cancel') }}
                           </button>
                         </span>
                       </div>
@@ -106,11 +106,11 @@ const DATE_FORMAT = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'long', timeSt
                         <button
                           type="button"
                           data-delete
-                          [attr.aria-label]="'Supprimer le message « ' + item.subject + ' »'"
+                          [attr.aria-label]="lang.t('Supprimer le message « ', 'Delete message “') + item.subject + lang.t(' »', '”')"
                           (click)="pendingDeleteId.set(item.id)"
                           class="btn btn-secondary border-destructive text-destructive hover:bg-destructive/10 h-8 px-3 text-xs"
                         >
-                          Supprimer
+                          {{ lang.t('Supprimer', 'Delete') }}
                         </button>
                       }
                     }
@@ -122,18 +122,18 @@ const DATE_FORMAT = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'long', timeSt
         </div>
       } @else if (!loading() && !loadFailed()) {
         <p class="rounded-lg border border-dashed border-border-strong bg-card px-4 py-8 text-center text-sm text-muted-foreground">
-          Aucun message pour le moment.
+          {{ lang.t('Aucun message pour le moment.', 'No messages yet.') }}
         </p>
       }
 
       <nav class="flex items-center justify-between text-sm text-muted-foreground" aria-label="Pagination">
-        <span>Page {{ page() + 1 }} / {{ totalPages() || 1 }} · {{ total() }} message(s)</span>
+        <span>Page {{ page() + 1 }} / {{ totalPages() || 1 }} · {{ total() }} {{ lang.t('message(s)', total() === 1 ? 'message' : 'messages') }}</span>
         <span class="flex gap-2">
           <button type="button" data-prev [disabled]="loading() || page() <= 0" (click)="goTo(page() - 1)" class="btn btn-secondary h-9 px-3 disabled:opacity-50">
-            Précédent
+            {{ lang.t('Précédent', 'Previous') }}
           </button>
           <button type="button" data-next [disabled]="loading() || page() + 1 >= totalPages()" (click)="goTo(page() + 1)" class="btn btn-secondary h-9 px-3 disabled:opacity-50">
-            Suivant
+            {{ lang.t('Suivant', 'Next') }}
           </button>
         </span>
       </nav>
@@ -141,6 +141,7 @@ const DATE_FORMAT = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'long', timeSt
   `,
 })
 export class MessagesPage {
+  readonly lang = inject(LanguageService);
   protected readonly access = inject(StaffAccess);
   private readonly service = inject(MessageService);
   private readonly destroyRef = inject(DestroyRef);
@@ -152,8 +153,8 @@ export class MessagesPage {
   readonly total = signal(0);
   readonly loading = signal(false);
   readonly loadFailed = signal(false);
-  readonly error = signal('');
-  readonly notice = signal('');
+  readonly error = this.lang.message();
+  readonly notice = this.lang.message();
   readonly pendingDeleteId = signal<number | null>(null);
   readonly deleting = signal(false);
   /** The message whose mail is being re-sent; one at a time, which also blocks a double click. */
@@ -186,14 +187,9 @@ export class MessagesPage {
         if (seq !== this.requestSeq) return;
         this.loading.set(false);
         this.loadFailed.set(true);
-        this.error.set(messageFrom(err, 'Impossible de charger les messages.'));
+        this.error.set(() => messageFrom(err, this.lang.t('Impossible de charger les messages.', 'Unable to load messages.'), this.lang));
       },
     });
-  }
-
-  formatDate(iso: string): string {
-    const date = new Date(iso);
-    return Number.isNaN(date.getTime()) ? iso : DATE_FORMAT.format(date);
   }
 
   /** The status the page shows: anything the API sends outside the known set reads as UNKNOWN. */
@@ -204,17 +200,23 @@ export class MessagesPage {
   mailLabel(item: ContactMessage): string {
     switch (this.statusOf(item)) {
       case 'SENT':
-        return item.mailSentAt ? `Mail envoyé le ${this.formatDate(item.mailSentAt)}` : 'Mail envoyé';
+        return item.mailSentAt
+          ? this.lang.t('Mail envoyé le ', 'Email sent on ') + this.lang.formatDate(item.mailSentAt)
+          : this.lang.t('Mail envoyé', 'Email sent');
       case 'PENDING':
-        return 'Envoi en cours…';
+        return this.lang.t('Envoi en cours…', 'Sending…');
       case 'FAILED': {
         const n = item.mailAttempts;
-        return n > 0 ? `Échec de l'envoi après ${n} tentative${n > 1 ? 's' : ''}` : "Échec de l'envoi";
+        if (!n || n < 0) return this.lang.t("Échec de l'envoi", 'Delivery failed');
+        return this.lang.t(
+          `Échec de l'envoi après ${n} tentative${n > 1 ? 's' : ''}`,
+          `Delivery failed after ${n} attempt${n > 1 ? 's' : ''}`,
+        );
       }
       case 'SKIPPED':
-        return 'Mail désactivé';
+        return this.lang.t('Mail désactivé', 'Email disabled');
       default:
-        return 'Statut inconnu';
+        return this.lang.t('Statut inconnu', 'Unknown status');
     }
   }
 
@@ -253,7 +255,7 @@ export class MessagesPage {
     this.service.resend(item.id).subscribe({
       next: () => {
         this.resendingId.set(null);
-        this.notice.set('Renvoi du mail demandé.');
+        this.notice.set('Renvoi du mail demandé.', 'Email resend requested.');
         this.load(this.page());
         this.scheduleRecheck();
       },
@@ -262,13 +264,13 @@ export class MessagesPage {
         const status = err instanceof HttpErrorResponse ? err.status : -1;
         if (status === 404) {
           this.load(this.page());
-          this.error.set('Message introuvable');
+          this.error.set('Message introuvable', 'Message not found.');
         } else if (status === 409) {
-          this.error.set('Un envoi est déjà en cours, réessayez dans quelques minutes');
+          this.error.set('Un envoi est déjà en cours, réessayez dans quelques minutes', 'An email is already being sent. Try again in a few minutes.');
         } else if (status === 503) {
-          this.error.set('Le service e-mail est désactivé sur ce serveur');
+          this.error.set('Le service e-mail est désactivé sur ce serveur', 'Email is disabled on this server.');
         } else {
-          this.error.set(messageFrom(err, 'Le renvoi du mail a échoué.'));
+          this.error.set(() => messageFrom(err, this.lang.t('Le renvoi du mail a échoué.', 'Unable to resend the email.'), this.lang));
         }
       },
     });
@@ -299,14 +301,14 @@ export class MessagesPage {
     this.service.delete(item.id).subscribe({
       next: () => {
         this.deleting.set(false);
-        this.notice.set('Message supprimé.');
+        this.notice.set('Message supprimé.', 'Message deleted.');
         // Deleting the only row of the last page would otherwise leave an empty page.
         this.load(this.items().length === 1 && this.page() > 0 ? this.page() - 1 : this.page());
       },
       error: (err: unknown) => {
         this.deleting.set(false);
         this.pendingDeleteId.set(null);
-        this.error.set(messageFrom(err, 'La suppression a échoué.'));
+        this.error.set(() => messageFrom(err, this.lang.t('La suppression a échoué.', 'Unable to delete the message.'), this.lang));
       },
     });
   }
