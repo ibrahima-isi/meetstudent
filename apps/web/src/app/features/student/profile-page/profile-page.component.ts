@@ -5,7 +5,7 @@ import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { FormControl, NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { LucideAngularModule, ArrowLeft, User as UserIcon, Phone, MapPin, GraduationCap, Book, Save, Heart, Briefcase, BadgeCheck, CircleX, Hourglass } from 'lucide-angular';
+import { LucideAngularModule, ArrowLeft, User as UserIcon, Phone, MapPin, GraduationCap, Book, Save, Heart, Briefcase, MailCheck, BadgeCheck, CircleX, Hourglass } from 'lucide-angular';
 import { pluralKey } from '@i18n/plural';
 import { LocaleService } from '@services/locale.service';
 import { TokenService } from '@services/token.service';
@@ -74,6 +74,7 @@ export class ProfilePageComponent implements OnInit {
   readonly Save = Save;
   readonly Heart = Heart;
   readonly Briefcase = Briefcase;
+  readonly MailCheck = MailCheck;
   readonly BadgeCheck = BadgeCheck;
   readonly CircleX = CircleX;
   readonly Hourglass = Hourglass;
@@ -85,6 +86,12 @@ export class ProfilePageComponent implements OnInit {
     role: { name: ROLE_STUDENT },
   });
 
+  // Read confirmation live without replacing the editable profile snapshot.
+  protected readonly emailVerified = computed(() => {
+    const current = this.tokenService.user();
+    return current && current.id === this.profile().id && current.email === this.profile().email
+      ? current.emailVerified : undefined;
+  });
   protected readonly isStudent = computed(() => this.profile().role?.name === ROLE_STUDENT);
   protected readonly isAdmin = computed(() => this.profile().role?.name === ROLE_ADMIN);
   protected readonly isExpert = computed(() => this.profile().role?.name === ROLE_EXPERT);

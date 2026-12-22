@@ -282,6 +282,31 @@ describe('ProfilePageComponent translations', () => {
     expect(link?.getAttribute('href')).toBe('/en/schools');
   });
 
+  it('updates the profile icon and email card when the session is verified elsewhere', async () => {
+    user.set({ ...user(), id: 7, emailVerified: false });
+    await render('en');
+    expect(q('[data-testid="verified-email"]')).toBeNull();
+    expect(q('[data-testid="profile-email-card"]')?.textContent).toContain('Not confirmed yet');
+    user.set({ ...user(), emailVerified: true });
+    fixture.detectChanges();
+    expect(q('[data-testid="verified-email"] lucide-icon')).not.toBeNull();
+    expect(q('[data-testid="verified-email"]')?.textContent).toContain('Email confirmed');
+    expect(q('[data-testid="profile-email-card"]')?.textContent).toContain('Confirmed');
+  });
+
+  it('shows the French verification badge in settings without losing unsaved changes', async () => {
+    user.set({ ...user(), id: 7, emailVerified: false });
+    await render('fr', true);
+    const input = q('[data-testid="profile-firstname"]') as HTMLInputElement;
+    input.value = 'Draft';
+    input.dispatchEvent(new Event('input'));
+    user.set({ ...user(), emailVerified: true });
+    fixture.detectChanges();
+    expect(input.value).toBe('Draft');
+    expect(q('[data-testid="verified-email"]')?.textContent).toContain('Adresse e-mail confirmée');
+    expect(q('[data-testid="profile-email-card"]')?.textContent).toContain('Confirmée');
+  });
+
   it('keeps the email in its own card, apart from the personal information', async () => {
     await render('en');
 

@@ -205,6 +205,7 @@ describe('EmailVerificationBannerComponent', () => {
 
       expect(user()?.emailVerified).toBeTrue();
       expect(status()).toContain('already confirmed');
+      expect(banner()).toBeNull();
       expect(status()).not.toContain('Too many requests');
     });
 

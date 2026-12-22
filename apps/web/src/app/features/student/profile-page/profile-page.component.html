@@ -22,7 +22,7 @@
         <div class="min-w-0">
           <h1 class="text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">{{ t(settings() ? 'pageTitle.settings' : 'profile.title') }}</h1>
           <p data-testid="profile-name" class="mt-1 break-words text-lg text-muted-foreground">{{ fullName() }}</p>
-          <p class="mt-3">
+          <p class="mt-3 flex flex-wrap items-center gap-2">
             @if (isStudent() || isExpert() || isAdmin()) {
               <span data-testid="profile-role" class="inline-flex items-center gap-1.5 rounded-full bg-brand-soft px-3 py-1 text-sm font-medium text-brand-soft-foreground">
                 @if (isStudent()) {
@@ -32,6 +32,12 @@
                 } @else {
                   <lucide-icon [img]="UserIcon" class="h-4 w-4" aria-hidden="true"></lucide-icon>{{ t('profile.roleAdmin') }}
                 }
+              </span>
+            }
+            @if (emailVerified() === true) {
+              <span data-testid="verified-email" class="inline-flex items-center gap-1.5 rounded-full bg-green-100 px-3 py-1 text-sm font-medium text-green-800 dark:bg-green-950/60 dark:text-green-200">
+                <lucide-icon [img]="MailCheck" class="h-4 w-4" aria-hidden="true"></lucide-icon>
+                {{ t('auth.verify.successTitle') }}
               </span>
             }
           </p>
@@ -276,9 +282,11 @@
         } @else {
           <h2 class="mb-2 font-medium text-foreground">{{ t('profile.emailSection.title') }}</h2>
           <p class="break-all">{{ profile().email }}</p>
-          <p class="mt-1 text-sm text-muted-foreground">
-            {{ t(profile().emailVerified === false ? 'profile.emailSection.unverified' : 'profile.emailSection.verified') }}
-          </p>
+          @if (emailVerified() !== undefined) {
+            <p class="mt-1 text-sm text-muted-foreground">
+              {{ t(emailVerified() ? 'profile.emailSection.verified' : 'profile.emailSection.unverified') }}
+            </p>
+          }
           <a class="btn btn-secondary mt-3" [routerLink]="['/', locale.active(), 'settings']" fragment="email">
             {{ t('settings.manageEmail') }}
           </a>

@@ -74,9 +74,11 @@ export class UserService {
     if (current?.id === undefined) return of(null);
     return this.getUser(current.id).pipe(
       map((fresh) => {
+        const latest = this.tokenService.user();
+        if (!latest || latest.id !== current.id) return null;
         const { expertStatus, expertStatusReason } = fresh;
-        if (expertStatus === current.expertStatus && expertStatusReason === current.expertStatusReason) return current;
-        const updated: User = { ...current, expertStatus, expertStatusReason };
+        if (expertStatus === latest.expertStatus && expertStatusReason === latest.expertStatusReason) return latest;
+        const updated: User = { ...latest, expertStatus, expertStatusReason };
         this.tokenService.setUser(updated);
         return updated;
       }),
