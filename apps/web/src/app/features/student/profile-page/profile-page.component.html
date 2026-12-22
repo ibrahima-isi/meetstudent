@@ -116,13 +116,13 @@
             <div class="min-w-0">
               <label class="mb-2 block text-sm font-medium text-foreground">{{ t('profile.firstname') }}</label>
               @if (isEditing()) {
-                <div class="relative">
-                  <lucide-icon [img]="UserIcon" class="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true"></lucide-icon>
+                <div class="field-with-icon">
+                  <lucide-icon [img]="UserIcon" class="block h-5 w-5 text-muted-foreground" aria-hidden="true" />
                   <input
                     type="text"
                     [formControl]="form.controls.firstname"
                     data-testid="profile-firstname"
-                    class="field-input pl-10"
+                    class="field-input"
                     [placeholder]="t('profile.firstnamePlaceholder')"
                   />
                 </div>
@@ -137,13 +137,13 @@
             <div class="min-w-0">
               <label class="mb-2 block text-sm font-medium text-foreground">{{ t('profile.lastname') }}</label>
               @if (isEditing()) {
-                <div class="relative">
-                  <lucide-icon [img]="UserIcon" class="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true"></lucide-icon>
+                <div class="field-with-icon">
+                  <lucide-icon [img]="UserIcon" class="block h-5 w-5 text-muted-foreground" aria-hidden="true" />
                   <input
                     type="text"
                     [formControl]="form.controls.lastname"
                     data-testid="profile-lastname"
-                    class="field-input pl-10"
+                    class="field-input"
                     [placeholder]="t('profile.lastnamePlaceholder')"
                   />
                 </div>
@@ -196,12 +196,12 @@
             <div>
               <label class="mb-2 block text-sm font-medium text-foreground">{{ t('profile.bacType') }}</label>
               @if (isEditing()) {
-                <div class="relative">
-                  <lucide-icon [img]="GraduationCap" class="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true"></lucide-icon>
+                <div class="field-with-icon">
+                  <lucide-icon [img]="GraduationCap" class="block h-5 w-5 text-muted-foreground" aria-hidden="true" />
                   <select
                     [formControl]="form.controls.qualification"
                     data-testid="profile-qualification"
-                    class="field-input appearance-none pl-10"
+                    class="field-input"
                   >
                     <option value="">{{ t('profile.bacPlaceholder') }}</option>
                     <option value="bac-general">{{ t('common.bacTypes.general') }}</option>
@@ -232,13 +232,13 @@
             <div>
               <label class="mb-2 block text-sm font-medium text-foreground">{{ t('profile.specialty') }}</label>
               @if (isEditing()) {
-                <div class="relative">
-                  <lucide-icon [img]="Briefcase" class="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true"></lucide-icon>
+                <div class="field-with-icon">
+                  <lucide-icon [img]="Briefcase" class="block h-5 w-5 text-muted-foreground" aria-hidden="true" />
                   <input
                     type="text"
                     [formControl]="form.controls.qualification"
                     data-testid="profile-qualification"
-                    class="field-input pl-10"
+                    class="field-input"
                     [placeholder]="t('profile.specialtyPlaceholder')"
                   />
                 </div>

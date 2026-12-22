@@ -22,8 +22,8 @@
 
     <div>
       <label for="email" class="block text-foreground mb-2">{{ t('auth.fields.email') }}</label>
-      <div class="relative">
-        <lucide-icon [img]="Mail" class="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground"></lucide-icon>
+      <div class="field-with-icon">
+        <lucide-icon [img]="Mail" class="block h-5 w-5 text-muted-foreground" aria-hidden="true" />
         <input
           id="email"
           autocomplete="username"
@@ -31,7 +31,7 @@
           formControlName="email"
           [attr.aria-invalid]="loginForm.get('email')?.touched && loginForm.get('email')?.invalid ? 'true' : null"
           [attr.aria-describedby]="loginForm.get('email')?.touched && loginForm.get('email')?.invalid ? 'email-error' : null"
-          class="field-input pl-11"
+          class="field-input"
           [placeholder]="t('auth.fields.emailPlaceholder')"
         />
       </div>
@@ -42,8 +42,8 @@
 
     <div>
       <label for="password" class="block text-foreground mb-2">{{ t('auth.fields.password') }}</label>
-      <div class="relative">
-        <lucide-icon [img]="Lock" class="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground"></lucide-icon>
+      <div class="field-with-icon">
+        <lucide-icon [img]="Lock" class="block h-5 w-5 text-muted-foreground" aria-hidden="true" />
         <input
           id="password"
           autocomplete="current-password"
@@ -51,7 +51,7 @@
           formControlName="password"
           [attr.aria-invalid]="loginForm.get('password')?.touched && loginForm.get('password')?.invalid ? 'true' : null"
           [attr.aria-describedby]="loginForm.get('password')?.touched && loginForm.get('password')?.invalid ? 'password-error' : null"
-          class="field-input pl-11"
+          class="field-input"
           placeholder="••••••••"
         />
       </div>
