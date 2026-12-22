@@ -477,7 +477,7 @@
     "switchSchools": "Schools",
     "switchPrograms": "Programmes",
     "programsTitle": "Programme rankings",
-    "programsIntro": "The best rated programmes, based on the average of their reviews.",
+    "programsIntro": "We list programmes with the most reviews first. If two programmes have the same number of reviews, the higher average rating wins.",
     "programsCount": {
       "one": "{{ count }} programme ranked",
       "other": "{{ count }} programmes ranked"

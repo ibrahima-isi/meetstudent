@@ -11,7 +11,7 @@ import { LocaleService } from '@services/locale.service';
 import { ProgramService } from '@services/program.service';
 import { ProgramsRankingPageComponent } from './programs-ranking-page.component';
 
-type Fake = { id: number; name: string; rating?: number; schoolName?: string | null; duration?: number | null; code?: string };
+type Fake = { id: number; name: string; rating?: number; reviewCount?: number; schoolName?: string | null; duration?: number | null; code?: string };
 
 /** A server page: only the fields the page reads. */
 const page = (content: Fake[], number: number, last: boolean, totalElements: number) => ({
@@ -66,15 +66,20 @@ describe('ProgramsRankingPageComponent', () => {
     await settle();
   }
 
-  it('asks the server for the first ten, best rated first, and never sorts them itself', async () => {
-    const unsorted = [
-      { id: 7, name: 'Zed', rating: 3 },
-      { id: 2, name: 'Alpha', rating: 4.9 },
+  it('shows review counts in server order even when a single review gives a higher average', async () => {
+    const ranked = [
+      { id: 7, name: 'Zed', rating: 4, reviewCount: 40 },
+      { id: 2, name: 'Alpha', rating: 5, reviewCount: 1 },
       { id: 9, name: 'Mid' },
     ];
-    await open(() => of(page(unsorted, 0, true, 3)));
+    await open(() => of(page(ranked, 0, true, 3)));
 
     expect(getPrograms).toHaveBeenCalledOnceWith(0, 10, 'most');
+    expect(q('app-catalogue-cover p')?.textContent).toContain('most reviews first');
+    expect(q('app-catalogue-cover p')?.textContent).toContain('higher average rating');
+    expect(rows()[0].textContent).toContain('40 reviews');
+    expect(rows()[1].textContent).toContain('1 review');
+    expect(rows()[1].textContent).not.toContain('1 reviews');
     expect(names()).toEqual(['Zed', 'Alpha', 'Mid']);
     expect(ranks()).toEqual(['1', '2', '3']);
   });
@@ -355,7 +360,8 @@ describe('ProgramsRankingPageComponent', () => {
     await open(() => of(page(programs(1, 10), 0, false, 12)), 'fr');
 
     expect(q('app-catalogue-cover h1')?.textContent).toBe('Classement des formations');
-    expect(q('app-catalogue-cover p')?.textContent).toContain('Les formations les mieux notées');
+    expect(q('app-catalogue-cover p')?.textContent).toContain("le plus d’avis");
+    expect(q('app-catalogue-cover p')?.textContent).toContain('meilleure moyenne');
     expect(text()).toContain('12 formations classées');
     expect(Array.from(el().querySelectorAll('[data-testid="ranking-switch"] a')).map((l) => l.textContent?.trim())).toEqual(['Établissements', 'Formations']);
     expect(button('rank-more')!.textContent).toContain('Voir plus');

@@ -112,6 +112,7 @@ The contract is **asymmetric**: you *write* an id, you *read* an object.
 
 - `ProgramDTO` carries optional `schoolName` and `schoolCode` (both `null`/absent when the program has no school), next to `schoolId`. The programs catalogue (`/:lang/programs`) links the school name to `/:lang/schools/:schoolId`.
 - `GET /api/v1/programs/name/{name}` sorts by `name,id` by default, so pages are stable. The client trims the term and `encodeURIComponent`s the path segment; an empty term lists all programs instead (`GET /programs`).
+- `GET /api/v1/programs?sortRate=most` ranks programmes by `reviewCount`, then `averageRate`, both descending before pagination. Name and ID break ties by default. Unrated programmes have zero reviews and a null average. Only the ranking supplies `reviewCount`. The `less` sort still orders by average rating ascending.
 - `ProgramService` no longer invents `level` (`'Licence'`), `rating` (0) or `reviewCount` (0): what the API did not send stays absent. `rating` is the API's `averageRate`.
 
 ### CourseDTO: program and name search (ticket #119)
