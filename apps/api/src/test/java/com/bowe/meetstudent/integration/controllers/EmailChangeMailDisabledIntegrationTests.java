@@ -9,7 +9,8 @@ import com.bowe.meetstudent.repositories.UserTokenRepository;
 import com.bowe.meetstudent.services.UserService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -46,10 +47,11 @@ class EmailChangeMailDisabledIntegrationTests {
         userRepository.deleteAll();
     }
 
-    @Test
-    void requestingAChangeAnswers503AndLeavesNoTokenBehind() throws Exception {
-        var role = roleRepository.findByName("ROLE_STUDENT")
-                .orElseGet(() -> roleRepository.save(Role.builder().name("ROLE_STUDENT").description("Student").build()));
+    @ParameterizedTest
+    @ValueSource(strings = {"ROLE_STUDENT", "ROLE_ADMIN"})
+    void requestingAChangeAnswers503AndLeavesNoTokenBehind(String roleName) throws Exception {
+        var role = roleRepository.findByName(roleName)
+                .orElseGet(() -> roleRepository.save(Role.builder().name(roleName).description(roleName).build()));
         var user = userService.saveUser(UserEntity.builder().firstname("Jane").lastname("Doe").email("disabled@example.com")
                 .password(PASSWORD).role(role).build(), passwordEncoder);
         var login = mockMvc.perform(post("/api/v1/auth").contentType(MediaType.APPLICATION_JSON)

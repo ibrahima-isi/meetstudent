@@ -269,6 +269,20 @@ class UserTokenServiceTest {
     // ---- consume ----
 
     @Test
+    void emailChangeLocksTheOwnerThenTheClaimedAddressBeforeBurningTheLink() throws Exception {
+        var token = storedToken("raw-token-1");
+        token.setPurpose(UserTokenPurpose.EMAIL_CHANGE);
+        token.setEmail("new@example.com");
+
+        service.consume("raw-token-1", UserTokenPurpose.EMAIL_CHANGE);
+
+        var order = inOrder(userRepository, addressLock, repository);
+        order.verify(userRepository).findByIdForUpdate(7);
+        order.verify(addressLock).acquire("new@example.com");
+        order.verify(repository).consumeIfOpen(1, NOW);
+    }
+
+    @Test
     void consumeReturnsTheTokenAndMarksItConsumed() throws Exception {
         var token = storedToken("raw-token-1");
 

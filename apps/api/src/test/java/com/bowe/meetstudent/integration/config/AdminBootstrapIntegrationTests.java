@@ -86,6 +86,22 @@ class AdminBootstrapIntegrationTests {
     }
 
     @Test
+    void bootstrapIdentityCannotBeRemovedOrDemotedThroughLegacyEndpoints() throws Exception {
+        runner(ADMIN_EMAIL, ADMIN_PASSWORD).run(null);
+        var user = userRepository.findByEmailIgnoreCase(ADMIN_EMAIL).orElseThrow();
+        var student = roleRepository.findByName("ROLE_STUDENT")
+                .orElseGet(() -> roleRepository.save(Role.builder().name("ROLE_STUDENT").build()));
+        var auth = com.bowe.meetstudent.TestDataUtil.mockUser(user.getId(), "ROLE_ADMIN");
+        String path = "/api/v1/users/" + user.getId();
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch(path + "/role")
+                .with(auth).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"roleId\":" + student.getId() + "}")).andExpect(status().isForbidden());
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete(path)
+                .with(auth).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"currentPassword\":\"" + ADMIN_PASSWORD + "\"}")).andExpect(status().isForbidden());
+    }
+
+    @Test
     void seededHashReallyIsTheHashOfPassword() {
         assertTrue(passwordEncoder.matches("password", AdminBootstrapRunner.DEFAULT_ADMIN_PASSWORD_HASH));
     }
@@ -129,6 +145,19 @@ class AdminBootstrapIntegrationTests {
         runner(ADMIN_EMAIL, ADMIN_PASSWORD).run(null);
 
         assertTrue(userRepository.findByEmailIgnoreCase(ADMIN_EMAIL).orElseThrow().isEmailVerified());
+    }
+
+    @Test
+    void aVerifiedAddressChangeDoesNotRecreateAnAdministratorOnRestart() throws Exception {
+        runner(ADMIN_EMAIL, ADMIN_PASSWORD).run(null);
+        var owner = userRepository.findByEmailIgnoreCase(ADMIN_EMAIL).orElseThrow();
+        String newAddress = "updated@example.org";
+        owner.setEmail(newAddress);
+        userRepository.saveAndFlush(owner);
+        entityManager.clear();
+        runner(ADMIN_EMAIL, ADMIN_PASSWORD).run(null);
+        assertFalse(userRepository.existsByEmailIgnoreCase(ADMIN_EMAIL));
+        login(newAddress, ADMIN_PASSWORD, 200);
     }
 
     @Test

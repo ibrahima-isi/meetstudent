@@ -15,11 +15,18 @@ public final class EmailTemplates {
     private EmailTemplates() {
     }
 
-    private static IllegalArgumentException notAnAccountEmail() {
-        return new IllegalArgumentException("Not an account email: contact messages use ContactEmailTemplates");
+    private static IllegalArgumentException notAnActionLink() {
+        return new IllegalArgumentException("Not an account action link");
     }
 
     public static EmailMessage build(AccountEmailRequested event, String frontendBaseUrl, Duration ttl) {
+        if (event.type() == EmailType.EMAIL_CHANGED) {
+            // The old mailbox may no longer be trusted. Do not interpolate profile data or build a link.
+            var subject = "Votre adresse e-mail MeetStudent a été modifiée";
+            var text = "L’adresse e-mail de votre compte MeetStudent a été modifiée. "
+                    + "Si vous n’êtes pas à l’origine de ce changement, contactez immédiatement l’équipe MeetStudent.";
+            return new EmailMessage(event.type(), event.userId(), event.to(), subject, text, "<p>" + text + "</p>");
+        }
         var lang = normalizeLang(event.lang());
         var english = "en".equals(lang);
         var type = event.type();
@@ -33,7 +40,7 @@ public final class EmailTemplates {
             case EMAIL_VERIFICATION -> english ? "Confirm your MeetStudent email address" : "Confirmez votre adresse e-mail MeetStudent";
             case EMAIL_CHANGE -> english ? "Confirm your new MeetStudent email address" : "Confirmez votre nouvelle adresse e-mail MeetStudent";
             case PASSWORD_RESET -> english ? "Reset your MeetStudent password" : "Réinitialisez votre mot de passe MeetStudent";
-            case CONTACT_MESSAGE, MAIL_TEST, EXPERT_REQUEST_RECEIVED, EXPERT_APPROVED, EXPERT_REJECTED -> throw notAnAccountEmail();
+            default -> throw notAnActionLink();
         };
         var text = (english ? englishText(type) : frenchText(type)).formatted(greeting(name, english, false), validity, link);
         var html = (english ? englishHtml(type) : frenchHtml(type)).formatted(greeting(name, english, true), validity,
@@ -46,7 +53,7 @@ public final class EmailTemplates {
             case EMAIL_VERIFICATION -> FR_VERIFY_TEXT;
             case EMAIL_CHANGE -> FR_CHANGE_TEXT;
             case PASSWORD_RESET -> FR_RESET_TEXT;
-            case CONTACT_MESSAGE, MAIL_TEST, EXPERT_REQUEST_RECEIVED, EXPERT_APPROVED, EXPERT_REJECTED -> throw notAnAccountEmail();
+            default -> throw notAnActionLink();
         };
     }
 
@@ -55,7 +62,7 @@ public final class EmailTemplates {
             case EMAIL_VERIFICATION -> EN_VERIFY_TEXT;
             case EMAIL_CHANGE -> EN_CHANGE_TEXT;
             case PASSWORD_RESET -> EN_RESET_TEXT;
-            case CONTACT_MESSAGE, MAIL_TEST, EXPERT_REQUEST_RECEIVED, EXPERT_APPROVED, EXPERT_REJECTED -> throw notAnAccountEmail();
+            default -> throw notAnActionLink();
         };
     }
 
@@ -64,7 +71,7 @@ public final class EmailTemplates {
             case EMAIL_VERIFICATION -> FR_VERIFY_HTML;
             case EMAIL_CHANGE -> FR_CHANGE_HTML;
             case PASSWORD_RESET -> FR_RESET_HTML;
-            case CONTACT_MESSAGE, MAIL_TEST, EXPERT_REQUEST_RECEIVED, EXPERT_APPROVED, EXPERT_REJECTED -> throw notAnAccountEmail();
+            default -> throw notAnActionLink();
         };
     }
 
@@ -73,7 +80,7 @@ public final class EmailTemplates {
             case EMAIL_VERIFICATION -> EN_VERIFY_HTML;
             case EMAIL_CHANGE -> EN_CHANGE_HTML;
             case PASSWORD_RESET -> EN_RESET_HTML;
-            case CONTACT_MESSAGE, MAIL_TEST, EXPERT_REQUEST_RECEIVED, EXPERT_APPROVED, EXPERT_REJECTED -> throw notAnAccountEmail();
+            default -> throw notAnActionLink();
         };
     }
 

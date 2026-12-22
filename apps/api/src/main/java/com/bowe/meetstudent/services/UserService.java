@@ -97,6 +97,9 @@ public class UserService {
         boolean wasExpert = user.getRole() != null && EXPERT_ROLE.equals(user.getRole().getName());
         boolean isExpert = EXPERT_ROLE.equals(newRole.getName());
         boolean roleChanged = user.getRole() == null || !java.util.Objects.equals(user.getRole().getId(), newRole.getId());
+        if (roleChanged && user.isBootstrapAdmin()) {
+            throw new AccessDeniedException("Cannot demote the bootstrap administrator.");
+        }
         user.setRole(newRole);
         if (roleChanged) {
             // A new role must not ride on tokens issued under the old one (ADR 0001): revoke access and refresh sessions.
@@ -148,6 +151,9 @@ public class UserService {
                 && (currentPassword == null || !currentPasswordMatches(user, currentPassword, encoder))) {
             throw new FieldValidationException("currentPassword", "Mot de passe actuel incorrect ou manquant");
         }
+        if (user.isBootstrapAdmin()) {
+            throw new AccessDeniedException("Cannot remove the bootstrap administrator.");
+        }
         deleteAccountData(user);
     }
 
@@ -182,27 +188,46 @@ public class UserService {
 
     @Transactional
     public UserEntity patch(Integer id, UserEntity updates, PasswordEncoder encoder) {
-        return patch(id, updates, encoder, false, null, false);
+        return patch(id, updates, encoder, false, null, false, false);
     }
 
     @Transactional
     public UserEntity patchAsAdmin(Integer id, UserEntity updates, PasswordEncoder encoder) {
-        return patch(id, updates, encoder, true, null, false);
+        return patch(id, updates, encoder, true, null, false, false);
     }
 
     @Transactional
     public UserEntity patch(Integer id, UserEntity updates, PasswordEncoder encoder,
                             String currentPassword, boolean administratorEditingAnotherUser) {
-        return patch(id, updates, encoder, false, currentPassword, administratorEditingAnotherUser);
+        return patch(id, updates, encoder, false, currentPassword, administratorEditingAnotherUser, false);
+    }
+
+    @Transactional
+    public void changeStaffPassword(Integer id, String current, String password, String confirmation, PasswordEncoder encoder) {
+        if (!password.equals(confirmation)) {
+            throw new FieldValidationException("confirmPassword", "Les mots de passe ne correspondent pas.");
+        }
+        if (current.equals(password)) {
+            throw new FieldValidationException("newPassword", "Choisissez un mot de passe différent.");
+        }
+        patch(id, UserEntity.builder().password(password).build(), encoder, false, current, false, true);
     }
 
     private UserEntity patch(Integer id, UserEntity updates, PasswordEncoder encoder, boolean allowRoleUpdate,
-                             String currentPassword, boolean administratorEditingAnotherUser) {
+                             String currentPassword, boolean administratorEditingAnotherUser, boolean staffPasswordConfirmed) {
         return userRepository.findByIdForUpdate(id).map(existing -> {
+            if (administratorEditingAnotherUser && existing.getRole() != null
+                    && "ROLE_ADMIN".equals(existing.getRole().getName())) {
+                throw new AccessDeniedException("Staff profiles are self-service only.");
+            }
             if (updates.getPassword() != null && !updates.getPassword().isEmpty()
                     && !administratorEditingAnotherUser
                     && (currentPassword == null || !currentPasswordMatches(existing, currentPassword, encoder))) {
                 throw new FieldValidationException("currentPassword", "Mot de passe actuel incorrect ou manquant");
+            }
+            if (!staffPasswordConfirmed && existing.getRole() != null && "ROLE_ADMIN".equals(existing.getRole().getName())
+                    && updates.getPassword() != null && !updates.getPassword().isEmpty()) {
+                throw new FieldValidationException("password", "Utilisez Mon profil pour changer votre mot de passe.");
             }
             // The address changes only through EmailChangeService (current password + a link to the new address).
             if (updates.getEmail() != null && !updates.getEmail().equalsIgnoreCase(existing.getEmail())) {

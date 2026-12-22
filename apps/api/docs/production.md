@@ -246,7 +246,7 @@ prints emails, one-time links included, to the log. Production must always set `
 cannot be edited. Under the `prod` profile `AdminBootstrapRunner` runs on every boot and:
 
 1. refuses to start unless `ADMIN_EMAIL` is set and `ADMIN_PASSWORD` is at least 12 characters;
-2. preserves an existing `ROLE_ADMIN` account at `ADMIN_EMAIL`, including its current password;
+2. skips provisioning when a bootstrap account is already marked, otherwise preserves an existing `ROLE_ADMIN` account at `ADMIN_EMAIL`, including its current password;
    refuses startup if that address belongs to a non-admin account;
 3. if no account has that address, reuses only the untouched seeded admin (default address,
    `ROLE_ADMIN` and exact published seed hash), or creates a new admin, using the configured password;
@@ -258,9 +258,12 @@ cannot be edited. Under the `prod` profile `AdminBootstrapRunner` runs on every 
 existing admin password: passwords changed through the account profile or email reset survive
 restarts. Use the authenticated password-change workflow or the emailed password-reset workflow
 for rotation; both revoke existing sessions. Keep the bootstrap variables configured for startup
-validation. Changing `ADMIN_EMAIL` to an unused address creates a new admin; it does not rename an
-existing admin whose seed password was already replaced. Remove or demote the previous admin
-explicitly when appropriate. An address belonging to a student or expert is never promoted.
+validation. On the first boot after V46, the configured administrator is marked in
+`users.bootstrap_admin`. Subsequent starts preserve that identity even when the sign-in email
+changes. Legacy user routes cannot delete or demote this account. Changing the bootstrap variables no longer provisions another account. An address
+belonging to a student or expert is never promoted. Use the back-office profile to change the
+sign-in email, then sign in again after verification. Do not roll back to a pre-V46 API with
+an outdated bootstrap address, as that version may recreate the original account.
 
 In `dev`/`docker`, neither variable remains valid for local seeded development; setting both enables
 the same safe initialization and seed neutralization, while setting only one aborts startup.

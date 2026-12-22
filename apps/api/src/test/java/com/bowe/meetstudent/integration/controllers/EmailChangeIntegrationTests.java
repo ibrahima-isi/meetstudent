@@ -2,10 +2,13 @@ package com.bowe.meetstudent.integration.controllers;
 
 import com.bowe.meetstudent.entities.Role;
 import com.bowe.meetstudent.entities.UserEntity;
+import com.bowe.meetstudent.exceptions.ConflictException;
+import com.bowe.meetstudent.exceptions.InvalidActionTokenException;
 import com.bowe.meetstudent.repositories.RefreshTokenRepository;
 import com.bowe.meetstudent.repositories.RoleRepository;
 import com.bowe.meetstudent.repositories.UserRepository;
 import com.bowe.meetstudent.repositories.UserTokenRepository;
+import com.bowe.meetstudent.services.EmailChangeService;
 import com.bowe.meetstudent.services.UserService;
 import com.bowe.meetstudent.support.CapturingEmailSender;
 import com.bowe.meetstudent.support.CapturingMailConfig;
@@ -13,6 +16,8 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -22,10 +27,16 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.springframework.transaction.support.TransactionTemplate;
 
+import java.time.Instant;
 import java.util.UUID;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
@@ -55,21 +66,21 @@ class EmailChangeIntegrationTests {
     @Autowired private RefreshTokenRepository refreshTokenRepository;
     @Autowired private RoleRepository roleRepository;
     @Autowired private UserService userService;
+    @Autowired private EmailChangeService emailChanges;
+    @Autowired private TransactionTemplate transactions;
     @Autowired private PasswordEncoder passwordEncoder;
 
     @Autowired private com.bowe.meetstudent.security.JwtProperties jwtProperties;
 
-    private Role studentRole;
-
     @BeforeEach
     void setUp() {
         mailbox.clear();
-        studentRole = roleRepository.findByName("ROLE_STUDENT")
-                .orElseGet(() -> roleRepository.save(Role.builder().name("ROLE_STUDENT").description("Student").build()));
+        role("ROLE_STUDENT"); // Also needed by tests that register through the public endpoint.
     }
 
     @AfterEach
     void cleanUp() {
+        mailbox.clear();
         userTokenRepository.deleteAll();
         refreshTokenRepository.deleteAll();
         userRepository.deleteAll();
@@ -82,8 +93,17 @@ class EmailChangeIntegrationTests {
     }
 
     private UserEntity user(String email) {
+        return user(email, "ROLE_STUDENT");
+    }
+
+    private Role role(String roleName) {
+        return roleRepository.findByName(roleName)
+                .orElseGet(() -> roleRepository.save(Role.builder().name(roleName).description(roleName).build()));
+    }
+
+    private UserEntity user(String email, String roleName) {
         return userService.saveUser(UserEntity.builder().firstname("Jane").lastname("Doe").email(email)
-                .password(PASSWORD).role(studentRole).emailVerified(true).build(), passwordEncoder);
+                .password(PASSWORD).role(role(roleName)).emailVerified(true).build(), passwordEncoder);
     }
 
     private String bearer(String email) throws Exception {
@@ -180,11 +200,10 @@ class EmailChangeIntegrationTests {
                 .andExpect(status().isOk()).andExpect(jsonPath("$.email").value(newEmail));
     }
 
-    @org.junit.jupiter.params.ParameterizedTest
-    @org.junit.jupiter.params.provider.ValueSource(strings = {"ROLE_STUDENT", "ROLE_EXPERT", "ROLE_ADMIN"})
+    @ParameterizedTest
+    @ValueSource(strings = {"ROLE_STUDENT", "ROLE_EXPERT", "ROLE_ADMIN"})
     void legacySessionsRemainCompatibleUntilEmailConfirmationForEveryRole(String roleName) throws Exception {
-        var role = roleRepository.findByName(roleName)
-                .orElseGet(() -> roleRepository.save(Role.builder().name(roleName).build()));
+        var role = role(roleName);
         var oldEmail = uniqueEmail();
         var newEmail = uniqueEmail();
         var user = userService.saveUser(UserEntity.builder().email(oldEmail).password(PASSWORD).role(role).build(), passwordEncoder);
@@ -248,10 +267,11 @@ class EmailChangeIntegrationTests {
         assertThat(mailbox.last().text()).contains("http://localhost:4200/en/verify-email#token=");
     }
 
-    @Test
-    void aWrongCurrentPasswordIsRefusedAndNothingIsSent() throws Exception {
+    @ParameterizedTest
+    @ValueSource(strings = {"ROLE_STUDENT", "ROLE_ADMIN"})
+    void aWrongCurrentPasswordIsRefusedAndNothingIsSent(String role) throws Exception {
         var oldEmail = uniqueEmail();
-        var user = user(oldEmail);
+        var user = user(oldEmail, role);
         var auth = bearer(oldEmail);
 
         mockMvc.perform(requestChange(user.getId(), auth, uniqueEmail(), "not-the-password", null))
@@ -263,11 +283,12 @@ class EmailChangeIntegrationTests {
         pendingIs(user.getId(), auth, null);
     }
 
-    @Test
-    void anAddressAlreadyUsedByAnotherAccountIsRefusedWhateverItsCase() throws Exception {
+    @ParameterizedTest
+    @ValueSource(strings = {"ROLE_STUDENT", "ROLE_ADMIN"})
+    void anAddressAlreadyUsedByAnotherAccountIsRefusedWhateverItsCase(String role) throws Exception {
         var oldEmail = uniqueEmail();
         var taken = uniqueEmail();
-        var user = user(oldEmail);
+        var user = user(oldEmail, role);
         user(taken);
 
         mockMvc.perform(requestChange(user.getId(), bearer(oldEmail), taken.toUpperCase(), PASSWORD, null))
@@ -321,6 +342,117 @@ class EmailChangeIntegrationTests {
     // ---- confirming ----
 
     @Test
+    void staffConfirmationNotifiesThePreviousAddressOnceWithoutDisclosingCredentialsOrTheNewAddress() throws Exception {
+        var oldEmail = uniqueEmail();
+        var newEmail = uniqueEmail();
+        var admin = user(oldEmail, "ROLE_ADMIN");
+        var auth = bearer(oldEmail);
+
+        mockMvc.perform(requestChange(admin.getId(), auth, newEmail, PASSWORD, "fr")).andExpect(status().isAccepted());
+        pendingIs(admin.getId(), auth, newEmail);
+        assertThat(mailbox.all()).hasSize(1);
+        assertThat(mailbox.last().to()).isEqualTo(newEmail);
+        assertThat(mailbox.last().text()).contains("/fr/verify-email#token=", "&type=change");
+        var token = CapturingEmailSender.extractToken(mailbox.last());
+
+        mockMvc.perform(confirm(token)).andExpect(status().isNoContent());
+        assertThat(mailbox.all()).hasSize(2);
+        var notice = mailbox.last();
+        assertThat(notice.to()).isEqualTo(oldEmail);
+        assertThat(notice.replyTo()).isNull();
+        assertThat(notice.subject()).contains("MeetStudent");
+        assertThat(notice.text()).contains("contactez");
+        assertThat(notice.html()).contains("contactez");
+        assertThat(notice.subject() + notice.text() + notice.html())
+                .doesNotContain(newEmail, token, PASSWORD, "http", "href=", "token=");
+        mockMvc.perform(confirm(token)).andExpect(status().isBadRequest()).andExpect(jsonPath("$.token").value(INVALID));
+        assertThat(mailbox.all()).hasSize(2);
+    }
+
+    @Test
+    void returningToThePreviousAddressDoesNotReviveItsPasswordResetLinks() throws Exception {
+        var admin = user(uniqueEmail(), "ROLE_ADMIN");
+        mockMvc.perform(post("/api/v1/auth/password-reset/request").contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(java.util.Map.of("email", admin.getEmail()))))
+                .andExpect(status().isAccepted());
+        var reset = CapturingEmailSender.extractToken(mailbox.last());
+        for (var address : java.util.List.of(uniqueEmail(), admin.getEmail())) {
+            emailChanges.request(admin.getId(), address, PASSWORD, "fr");
+            emailChanges.confirm(CapturingEmailSender.extractToken(mailbox.last()));
+        }
+
+        mockMvc.perform(post("/api/v1/auth/password-reset/confirm").contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(java.util.Map.of("token", reset,
+                                "password", "Another-pass-123", "confirmedPassword", "Another-pass-123"))))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.token").value(INVALID));
+    }
+
+    @Test
+    void anExpiredStaffLinkDoesNotChangeTheAccountOrNotifyTheOldAddress() throws Exception {
+        var admin = user(uniqueEmail(), "ROLE_ADMIN");
+        var auth = bearer(admin.getEmail());
+        mockMvc.perform(requestChange(admin.getId(), auth, uniqueEmail(), PASSWORD, "fr")).andExpect(status().isAccepted());
+        var token = CapturingEmailSender.extractToken(mailbox.last());
+        var saved = userTokenRepository.findAll().getFirst();
+        saved.setExpiresAt(Instant.EPOCH);
+        userTokenRepository.save(saved);
+
+        mockMvc.perform(confirm(token)).andExpect(status().isBadRequest()).andExpect(jsonPath("$.token").value(INVALID));
+        pendingIs(admin.getId(), auth, null);
+        assertThat(mailbox.all()).hasSize(1);
+        assertThat(userRepository.findById(admin.getId()).orElseThrow().getEmail()).isEqualTo(admin.getEmail());
+    }
+
+    @Test
+    void staffNoticeWaitsForCommitAndSenderFailureCannotUndoTheChange() throws Exception {
+        var admin = user(uniqueEmail(), "ROLE_ADMIN");
+        var newEmail = uniqueEmail();
+        emailChanges.request(admin.getId(), newEmail, PASSWORD, "fr");
+        var token = CapturingEmailSender.extractToken(mailbox.last());
+        mailbox.clear();
+
+        transactions.executeWithoutResult(status -> {
+            emailChanges.confirm(token);
+            assertThat(mailbox.all()).isEmpty();
+            status.setRollbackOnly();
+        });
+        assertThat(mailbox.all()).isEmpty();
+        assertThat(userRepository.findById(admin.getId()).orElseThrow().getEmail()).isEqualTo(admin.getEmail());
+
+        mailbox.throwOnSend(new IllegalStateException("SMTP unavailable"));
+        mockMvc.perform(confirm(token)).andExpect(status().isNoContent());
+        assertThat(mailbox.all()).hasSize(1);
+        assertThat(mailbox.last().to()).isEqualTo(admin.getEmail());
+        assertThat(userRepository.findById(admin.getId()).orElseThrow().getEmail()).isEqualTo(newEmail);
+    }
+
+    @Test
+    void concurrentConfirmationsCannotClaimCaseVariantsOfTheSameAddress() {
+        var first = user(uniqueEmail(), "ROLE_ADMIN");
+        var second = user(uniqueEmail(), "ROLE_ADMIN");
+        var target = uniqueEmail();
+        emailChanges.request(first.getId(), target, PASSWORD, "fr");
+        var firstToken = CapturingEmailSender.extractToken(mailbox.last());
+        emailChanges.request(second.getId(), target.toUpperCase(), PASSWORD, "fr");
+        var secondToken = CapturingEmailSender.extractToken(mailbox.last());
+        mailbox.clear();
+
+        try (var pool = Executors.newSingleThreadExecutor()) {
+            var other = transactions.execute(status -> {
+                emailChanges.confirm(firstToken);
+                var attempt = pool.submit(() -> emailChanges.confirm(secondToken));
+                // The second claim must wait until the first commits before checking availability.
+                assertThatThrownBy(() -> attempt.get(1, TimeUnit.SECONDS)).isInstanceOf(TimeoutException.class);
+                return attempt;
+            });
+            assertThatThrownBy(() -> other.get(5, TimeUnit.SECONDS)).hasCauseInstanceOf(InvalidActionTokenException.class);
+        }
+        assertThat(userRepository.findByEmailIgnoreCase(target).orElseThrow().getId()).isEqualTo(first.getId());
+        assertThat(mailbox.all()).hasSize(1);
+        assertThat(mailbox.last().to()).isEqualTo(first.getEmail());
+    }
+
+    @Test
     void openingTheLinkSwapsTheAddressVerifiedAndTheOldOneStopsWorking() throws Exception {
         var oldEmail = uniqueEmail();
         var newEmail = uniqueEmail();
@@ -331,6 +463,7 @@ class EmailChangeIntegrationTests {
 
         mockMvc.perform(confirm(token)).andExpect(status().isNoContent());
 
+        assertThat(mailbox.all()).hasSize(1); // No staff notice for a student.
         var saved = userRepository.findById(user.getId()).orElseThrow();
         assertThat(saved.getEmail()).isEqualTo(newEmail);
         assertThat(saved.isEmailVerified()).isTrue();
@@ -367,11 +500,12 @@ class EmailChangeIntegrationTests {
         mockMvc.perform(confirm(verificationToken)).andExpect(status().isBadRequest()).andExpect(jsonPath("$.token").value(INVALID));
     }
 
-    @Test
-    void ifSomeoneElseTookTheAddressMeanwhileTheLinkIsRefusedAndNothingChanges() throws Exception {
+    @ParameterizedTest
+    @ValueSource(strings = {"ROLE_STUDENT", "ROLE_ADMIN"})
+    void ifSomeoneElseTookTheAddressMeanwhileTheLinkIsRefusedAndNothingChanges(String role) throws Exception {
         var oldEmail = uniqueEmail();
         var newEmail = uniqueEmail();
-        var user = user(oldEmail);
+        var user = user(oldEmail, role);
         mockMvc.perform(requestChange(user.getId(), bearer(oldEmail), newEmail, PASSWORD, null)).andExpect(status().isAccepted());
         var token = CapturingEmailSender.extractToken(mailbox.last());
         user(newEmail);
@@ -379,6 +513,7 @@ class EmailChangeIntegrationTests {
         mockMvc.perform(confirm(token)).andExpect(status().isBadRequest()).andExpect(jsonPath("$.token").value(INVALID));
 
         assertThat(userRepository.findById(user.getId()).orElseThrow().getEmail()).isEqualTo(oldEmail);
+        assertThat(mailbox.all()).hasSize(1);
     }
 
     @Test
@@ -428,6 +563,29 @@ class EmailChangeIntegrationTests {
 
         pendingIs(user.getId(), auth, null);
         mockMvc.perform(confirm(token)).andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void aConcurrentResendCannotRestoreAnAddressBeingCancelled() {
+        var admin = user(uniqueEmail(), "ROLE_ADMIN");
+        var id = admin.getId();
+        emailChanges.request(id, uniqueEmail(), PASSWORD, "fr");
+        var saved = userTokenRepository.findAll().getFirst();
+        saved.setIssuedAt(saved.getIssuedAt().minusSeconds(120)); // Outside the resend cooldown.
+        userTokenRepository.save(saved);
+        mailbox.clear();
+
+        try (var pool = Executors.newSingleThreadExecutor()) {
+            var resend = transactions.execute(status -> {
+                emailChanges.cancel(id);
+                var attempt = pool.submit(() -> emailChanges.resend(id, "fr"));
+                assertThatThrownBy(() -> attempt.get(1, TimeUnit.SECONDS)).isInstanceOf(TimeoutException.class);
+                return attempt;
+            });
+            assertThatThrownBy(() -> resend.get(5, TimeUnit.SECONDS)).hasCauseInstanceOf(ConflictException.class);
+        }
+        assertThat(emailChanges.pending(id)).isEmpty();
+        assertThat(mailbox.all()).isEmpty();
     }
 
     @Test
