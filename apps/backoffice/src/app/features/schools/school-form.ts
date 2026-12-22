@@ -1,3 +1,4 @@
+import { LanguageService } from '@services/language.service';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, computed, inject, input, output, signal, WritableSignal } from '@angular/core';
 import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
@@ -8,20 +9,20 @@ import { MediaService, validateImage } from '@services/media.service';
 import { SchoolService } from '@services/school.service';
 import { TagService } from '@services/tag.service';
 import { Alert } from '@shared/components/alert/alert';
-import { fieldErrorsFrom, messageFrom } from '@shared/utils/http-errors';
+import { fieldErrorsFrom, messageFrom, validationMessage } from '@shared/utils/http-errors';
 
 type SlotName = 'logo' | 'cover';
 
 interface ImageSlot {
   file: File | null;
   previewUrl: string | null;
-  error: string;
+  error: (() => string) | null;
   removalId: number | null;
   /** Set once the file was uploaded, so a retry after a failed save does not upload it again. */
   uploadedId: number | null;
 }
 
-const emptySlot = (): ImageSlot => ({ file: null, previewUrl: null, error: '', removalId: null, uploadedId: null });
+const emptySlot = (): ImageSlot => ({ file: null, previewUrl: null, error: null, removalId: null, uploadedId: null });
 
 const CATEGORY: Record<SlotName, SchoolMediaCategory> = { logo: 'SCHOOL_LOGO', cover: 'SCHOOL_COVER' };
 
@@ -43,7 +44,7 @@ class UploadFailed {
 
 interface Field {
   name: 'name' | 'code' | 'location' | 'city' | 'country';
-  label: string;
+  label: () => string;
   /** Tailwind column span on the md+ grid. */
   span: string;
 }
@@ -57,7 +58,7 @@ type ControlName = Field['name'] | 'description';
   template: `
     <form [formGroup]="form" (ngSubmit)="submit()" novalidate class="max-w-3xl space-y-6">
       <h2 class="text-xl font-semibold text-foreground">
-        {{ school() ? "Modifier l'école" : 'Nouvelle école' }}
+        {{ school() ? lang.t("Modifier l'école", 'Edit school') : lang.t('Nouvelle école', 'New school') }}
       </h2>
 
       <app-alert [message]="error()" />
@@ -65,7 +66,7 @@ type ControlName = Field['name'] | 'description';
       <div class="grid gap-4 md:grid-cols-6">
         @for (f of fields; track f.name) {
           <div [class]="'space-y-1 ' + f.span">
-            <label [for]="f.name" class="text-sm font-medium text-foreground">{{ f.label }}</label>
+            <label [for]="f.name" class="text-sm font-medium text-foreground">{{ f.label() }}</label>
             <input
               [id]="f.name"
               type="text"
@@ -89,7 +90,7 @@ type ControlName = Field['name'] | 'description';
             class="field-input"
           ></textarea>
           <p id="description-hint" class="flex justify-between gap-3 text-xs text-muted-foreground" data-hint>
-            <span>Facultatif. Laisser vide efface la description.</span>
+            <span>{{ lang.t('Facultatif. Laisser vide efface la description.', 'Optional. Leave blank to clear the description.') }}</span>
             <span data-count="description">{{ form.controls.description.value.length }} / 2000</span>
           </p>
           @if (errorOf('description'); as message) {
@@ -101,9 +102,9 @@ type ControlName = Field['name'] | 'description';
       <fieldset class="space-y-2">
         <legend class="text-sm font-medium text-foreground">Tags</legend>
         @if (tagsLoading()) {
-          <p class="text-sm text-muted-foreground">Chargement des tags…</p>
+          <p class="text-sm text-muted-foreground">{{ lang.t('Chargement des tags…', 'Loading tags…') }}</p>
         } @else if (!knownTags().length) {
-          <p class="text-sm text-muted-foreground">Aucun tag disponible.</p>
+          <p class="text-sm text-muted-foreground">{{ lang.t('Aucun tag disponible.', 'No tags available.') }}</p>
         }
         <div class="flex flex-wrap gap-2">
           @for (tag of knownTags(); track tag.id) {
@@ -119,7 +120,7 @@ type ControlName = Field['name'] | 'description';
         @for (slot of slotNames; track slot) {
           <div class="space-y-2">
             <label [for]="slot + '-file'" class="text-sm font-medium text-foreground">
-              {{ slot === 'logo' ? 'Logo' : 'Image de couverture' }}
+              {{ slot === 'logo' ? 'Logo' : lang.t('Image de couverture', 'Cover image') }}
             </label>
             @if (preview(slot); as src) {
               <img
@@ -138,7 +139,7 @@ type ControlName = Field['name'] | 'description';
               (change)="onFile(slot, $event)"
               class="block w-full text-sm text-muted-foreground file:mr-3 file:rounded-md file:border file:border-border-strong file:bg-card file:px-3 file:py-1.5 file:text-sm file:font-medium hover:file:bg-accent"
             />
-            <p class="text-xs text-muted-foreground">JPEG, PNG ou WebP, 10 Mo maximum.</p>
+            <p class="text-xs text-muted-foreground">{{ lang.t('JPEG, PNG ou WebP, 10 Mo maximum.', 'JPEG, PNG or WebP, up to 10 MB.') }}</p>
             @if (canRemove(slot)) {
               <button
                 type="button"
@@ -146,11 +147,11 @@ type ControlName = Field['name'] | 'description';
                 (click)="removeImage(slot, fileInput)"
                 class="btn btn-secondary h-8 px-3 text-xs"
               >
-                {{ slot === 'logo' ? 'Retirer le logo' : 'Retirer la couverture' }}
+                {{ slot === 'logo' ? lang.t('Retirer le logo', 'Remove logo') : lang.t('Retirer la couverture', 'Remove cover image') }}
               </button>
             }
             @if (slots[slot]().error; as message) {
-              <p class="text-xs text-destructive" [attr.data-error]="slot">{{ message }}</p>
+              <p class="text-xs text-destructive" [attr.data-error]="slot">{{ message() }}</p>
             }
           </div>
         }
@@ -162,7 +163,7 @@ type ControlName = Field['name'] | 'description';
           [disabled]="saving()"
           class="btn btn-primary"
         >
-          {{ saving() ? 'Enregistrement…' : 'Enregistrer' }}
+          {{ saving() ? lang.t('Enregistrement…', 'Saving…') : lang.t('Enregistrer', 'Save') }}
         </button>
         <button
           type="button"
@@ -170,13 +171,14 @@ type ControlName = Field['name'] | 'description';
           (click)="cancelled.emit()"
           class="btn btn-secondary"
         >
-          Annuler
+          {{ lang.t('Annuler', 'Cancel') }}
         </button>
       </div>
     </form>
   `,
 })
 export class SchoolForm implements OnInit, OnDestroy {
+  readonly lang = inject(LanguageService);
   private readonly schools = inject(SchoolService);
   private readonly tagService = inject(TagService);
   private readonly media = inject(MediaService);
@@ -187,11 +189,11 @@ export class SchoolForm implements OnInit, OnDestroy {
   readonly cancelled = output<void>();
 
   readonly fields: Field[] = [
-    { name: 'name', label: 'Nom *', span: 'md:col-span-4' },
-    { name: 'code', label: 'Code (5 caractères max., unique)', span: 'md:col-span-2' },
-    { name: 'location', label: 'Adresse', span: 'md:col-span-6' },
-    { name: 'city', label: 'Ville', span: 'md:col-span-3' },
-    { name: 'country', label: 'Pays', span: 'md:col-span-3' },
+    { name: 'name', label: () => this.lang.t('Nom *', 'Name *'), span: 'md:col-span-4' },
+    { name: 'code', label: () => this.lang.t('Code (5 caractères max., unique)', 'Code (unique, up to 5 characters)'), span: 'md:col-span-2' },
+    { name: 'location', label: () => this.lang.t('Adresse', 'Street address'), span: 'md:col-span-6' },
+    { name: 'city', label: () => this.lang.t('Ville', 'City'), span: 'md:col-span-3' },
+    { name: 'country', label: () => this.lang.t('Pays', 'Country'), span: 'md:col-span-3' },
   ];
   readonly slotNames: SlotName[] = ['logo', 'cover'];
 
@@ -206,7 +208,7 @@ export class SchoolForm implements OnInit, OnDestroy {
   });
 
   readonly saving = signal(false);
-  readonly error = signal('');
+  readonly error = this.lang.message();
   readonly tagsLoading = signal(true);
   private readonly loadedTags = signal<Tag[]>([]);
   private readonly selectedTagIds = signal<number[]>([]);
@@ -245,7 +247,7 @@ export class SchoolForm implements OnInit, OnDestroy {
       },
       error: () => {
         this.tagsLoading.set(false);
-        this.error.set('Impossible de charger la liste des tags.');
+        this.error.set('Impossible de charger la liste des tags.', 'Could not load tags.');
       },
     });
   }
@@ -296,8 +298,8 @@ export class SchoolForm implements OnInit, OnDestroy {
       this.slots[slot].set({ ...emptySlot(), removalId });
       return;
     }
-    const error = validateImage(file);
-    if (error) {
+    const error = () => validateImage(file, this.lang);
+    if (error()) {
       input.value = '';
       this.slots[slot].set({ ...emptySlot(), error });
       return;
@@ -309,10 +311,13 @@ export class SchoolForm implements OnInit, OnDestroy {
     const control = this.form.controls[name];
     if (!control.touched || !control.errors) return '';
     const errors = control.errors;
-    if (typeof errors['server'] === 'string') return errors['server'];
-    if (errors['required']) return name === 'name' ? 'Le nom est obligatoire.' : 'Ce champ est obligatoire.';
-    if (errors['maxlength']) return `${errors['maxlength'].requiredLength} caractères maximum.`;
-    return 'Valeur invalide.';
+    if (typeof errors['server'] === 'string') return validationMessage(name, errors['server'], this.lang);
+    if (errors['required']) return name === 'name' ? this.lang.t('Le nom est obligatoire.', 'Name is required.') : this.lang.t('Ce champ est obligatoire.', 'This field is required.');
+    if (errors['maxlength']) {
+      const max = errors['maxlength'].requiredLength;
+      return this.lang.t(`${max} caractères maximum.`, `Up to ${max} characters.`);
+    }
+    return this.lang.t('Valeur invalide.', 'Invalid value.');
   }
 
   submit() {
@@ -379,30 +384,33 @@ export class SchoolForm implements OnInit, OnDestroy {
 
   private showError(err: unknown) {
     if (err instanceof UploadFailed) {
-      this.error.set(messageFrom(err.cause, "L'envoi de l'image a échoué."));
+      this.error.set(() => messageFrom(err.cause, this.lang.t("L'envoi de l'image a échoué.", 'Could not upload the image.'), this.lang));
       return;
     }
     if (err instanceof HttpErrorResponse && err.status === 409 &&
         (this.slots.logo().removalId !== null || this.slots.cover().removalId !== null)) {
-      this.error.set("Conflit lors de l’enregistrement. Vérifiez le code de l’école ou rechargez la fiche pour vérifier les images.");
+      this.error.set(
+        'Conflit lors de l’enregistrement. Vérifiez le code de l’école ou rechargez la fiche pour vérifier les images.',
+        'Could not save due to a conflict. Check the school code or reload the form to review the images.',
+      );
       return;
     }
     const fields = fieldErrorsFrom(err);
     if (!fields) {
-      this.error.set(messageFrom(err, "L'enregistrement a échoué."));
+      this.error.set(() => messageFrom(err, this.lang.t("L'enregistrement a échoué.", 'Could not save changes.'), this.lang));
       return;
     }
-    const unmapped: string[] = [];
+    let unmapped = false;
     for (const [key, message] of Object.entries(fields)) {
       const control = this.form.get(FIELD_ALIASES[key] ?? key);
       if (control) {
         control.setErrors({ server: message });
         control.markAsTouched();
       } else {
-        unmapped.push(message);
+        unmapped = true;
       }
     }
-    this.error.set(unmapped.join(' '));
+    if (unmapped) this.error.set('Une valeur est invalide.', 'A value is invalid.');
   }
 
   private revoke(url: string | null) {

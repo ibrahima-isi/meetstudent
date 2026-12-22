@@ -1,3 +1,4 @@
+import { LanguageService } from '@services/language.service';
 import { NamePicker } from '@shared/components/name-picker';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, signal } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -24,7 +25,7 @@ type AccreditationLink = CourseAccreditation | ProgramAccreditation;
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <fieldset class="space-y-3">
-      <legend class="text-sm font-medium text-foreground">Accréditations{{ kind() === 'course' ? ' du cours' : '' }}</legend>
+      <legend class="text-sm font-medium text-foreground">{{ kind() === 'course' ? lang.t('Accréditations du cours', 'Course accreditations') : lang.t('Accréditations', 'Accreditations') }}</legend>
       <app-alert [message]="error()" />
       @if (notice()) {
         <div role="status" data-notice class="rounded-md border border-emerald-300 bg-emerald-50 px-3 py-2 text-sm text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-200">
@@ -47,23 +48,23 @@ type AccreditationLink = CourseAccreditation | ProgramAccreditation;
                 (click)="unlink(link)"
                 class="btn btn-secondary border-destructive text-destructive hover:bg-destructive/10 h-8 px-3 text-xs"
               >
-                Retirer
+                {{ lang.t('Retirer', 'Remove') }}
               </button>
             </li>
           }
         </ul>
       } @else if (!loading()) {
-        <p class="text-sm text-muted-foreground">Aucune accréditation associée.</p>
+        <p class="text-sm text-muted-foreground">{{ lang.t('Aucune accréditation associée.', 'No accreditations linked.') }}</p>
       }
 
       <div [formGroup]="form" class="flex flex-wrap items-end gap-3" (keydown.enter)="onEnter($event)">
         <div class="min-w-0 max-w-full space-y-1">
-          <label [attr.for]="fieldId('accreditation')" class="block text-sm text-foreground">Accréditation</label>
+          <label [attr.for]="fieldId('accreditation')" class="block text-sm text-foreground">{{ lang.t('Accréditation', 'Accreditation') }}</label>
           <app-name-picker [fieldId]="fieldId('accreditation')" formControlName="accreditationId"
-            [options]="available()" placeholder="Choisir…" noResults="Aucun résultat" [mandatory]="true" />
+            [options]="available()" [placeholder]="lang.t('Choisir…', 'Select…')" [noResults]="lang.t('Aucun résultat', 'No results')" [mandatory]="true" />
         </div>
         <div class="space-y-1">
-          <label [attr.for]="fieldId('startsAt')" class="block text-sm text-foreground">Début (année)</label>
+          <label [attr.for]="fieldId('startsAt')" class="block text-sm text-foreground">{{ lang.t('Début (année)', 'Start year') }}</label>
           <input
             [id]="fieldId('startsAt')"
             type="text"
@@ -74,7 +75,7 @@ type AccreditationLink = CourseAccreditation | ProgramAccreditation;
           />
         </div>
         <div class="space-y-1">
-          <label [attr.for]="fieldId('endsAt')" class="block text-sm text-foreground">Fin (année)</label>
+          <label [attr.for]="fieldId('endsAt')" class="block text-sm text-foreground">{{ lang.t('Fin (année)', 'End year') }}</label>
           <input
             [id]="fieldId('endsAt')"
             type="text"
@@ -91,7 +92,7 @@ type AccreditationLink = CourseAccreditation | ProgramAccreditation;
           (click)="link()"
           class="btn btn-secondary disabled:opacity-60"
         >
-          Associer
+          {{ lang.t('Associer', 'Link') }}
         </button>
       </div>
       @if (linkError()) {
@@ -101,6 +102,7 @@ type AccreditationLink = CourseAccreditation | ProgramAccreditation;
   `,
 })
 export class AccreditationLinks implements OnInit {
+  readonly lang = inject(LanguageService);
   private readonly courses = inject(CourseService);
   private readonly programs = inject(ProgramService);
   private readonly accreditations = inject(AccreditationService);
@@ -118,9 +120,9 @@ export class AccreditationLinks implements OnInit {
   private readonly known = signal<Accreditation[]>([]);
   readonly loading = signal(true);
   readonly busy = signal(false);
-  readonly error = signal('');
-  readonly notice = signal('');
-  readonly linkError = signal('');
+  readonly error = this.lang.message();
+  readonly notice = this.lang.message();
+  readonly linkError = this.lang.message();
 
   readonly available = computed(() => {
     const taken = new Set(this.links().map((l) => l.accreditationId));
@@ -128,7 +130,7 @@ export class AccreditationLinks implements OnInit {
   });
 
   ngOnInit() {
-    const failed = () => this.error.set('Impossible de charger les accréditations.');
+    const failed = () => this.error.set('Impossible de charger les accréditations.', 'Could not load accreditations.');
     this.loadLinks().subscribe({
       next: (links) => {
         this.links.set(links);
@@ -149,7 +151,7 @@ export class AccreditationLinks implements OnInit {
   }
 
   nameOf(link: AccreditationLink): string {
-    return link.accreditation?.name ?? this.known().find((a) => a.id === link.accreditationId)?.name ?? `n° ${link.accreditationId}`;
+    return link.accreditation?.name ?? this.known().find((a) => a.id === link.accreditationId)?.name ?? this.lang.t(`n° ${link.accreditationId}`, `#${link.accreditationId}`);
   }
 
   private remember(accreditation: Accreditation) {
@@ -165,9 +167,8 @@ export class AccreditationLinks implements OnInit {
   link() {
     if (this.busy()) return;
     const { accreditationId, startsAt, endsAt } = this.form.getRawValue();
-    const problem = this.validate(accreditationId, startsAt.trim(), endsAt.trim());
-    this.linkError.set(problem);
-    if (problem) return;
+    this.linkError.set(() => this.validate(accreditationId, startsAt.trim(), endsAt.trim()));
+    if (this.linkError()) return;
 
     this.busy.set(true);
     this.error.set('');
@@ -180,9 +181,12 @@ export class AccreditationLinks implements OnInit {
       },
       error: (err: unknown) => {
         this.busy.set(false);
-        this.error.set(err instanceof HttpErrorResponse && err.status === 409
-          ? `Cette accréditation est déjà associée au ${this.kind() === 'course' ? 'cours' : 'programme'}.`
-          : "L'association a échoué.");
+        this.error.set(() => err instanceof HttpErrorResponse && err.status === 409
+          ? this.lang.t(
+              `Cette accréditation est déjà associée au ${this.kind() === 'course' ? 'cours' : 'programme'}.`,
+              `This accreditation is already linked to the ${this.kind()}.`,
+            )
+          : this.lang.t("L'association a échoué.", 'Could not link this accreditation.'));
       },
     });
   }
@@ -196,13 +200,13 @@ export class AccreditationLinks implements OnInit {
       next: () => {
         this.busy.set(false);
         this.links.update((list) => list.filter((l) => l.accreditationId !== link.accreditationId));
-        this.notice.set('Lien retiré. L’accréditation reste disponible.');
+        this.notice.set('Lien retiré. L’accréditation reste disponible.', 'Link removed. The accreditation is still available.');
       },
       error: (err: unknown) => {
         this.busy.set(false);
-        this.error.set(err instanceof HttpErrorResponse && err.status === 404
-          ? 'Association introuvable. Actualisez la page puis réessayez.'
-          : "La suppression de l'association a échoué.");
+        this.error.set(() => err instanceof HttpErrorResponse && err.status === 404
+          ? this.lang.t('Association introuvable. Actualisez la page puis réessayez.', 'Link not found. Refresh the page and try again.')
+          : this.lang.t("La suppression de l'association a échoué.", 'Could not remove the link.'));
       },
     });
   }
@@ -238,9 +242,9 @@ export class AccreditationLinks implements OnInit {
   }
 
   private validate(accreditationId: string, startsAt: string, endsAt: string): string {
-    if (!accreditationId) return 'Choisissez une accréditation.';
-    if (!YEAR.test(startsAt) || !YEAR.test(endsAt)) return 'Indiquez les années de début et de fin (4 chiffres).';
-    if (Number(endsAt) < Number(startsAt)) return 'La fin doit être après (ou égale à) le début.';
+    if (!accreditationId) return this.lang.t('Choisissez une accréditation.', 'Select an accreditation.');
+    if (!YEAR.test(startsAt) || !YEAR.test(endsAt)) return this.lang.t('Indiquez les années de début et de fin (4 chiffres).', 'Enter four digits for each year.');
+    if (Number(endsAt) < Number(startsAt)) return this.lang.t('La fin doit être après (ou égale à) le début.', 'The end year cannot be earlier than the start year.');
     return '';
   }
 }

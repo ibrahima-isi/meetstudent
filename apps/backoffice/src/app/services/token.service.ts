@@ -128,6 +128,10 @@ export class TokenService {
   readonly token = computed(() => this.session()?.token ?? null);
   readonly refreshToken = computed(() => this.session()?.refreshToken ?? null);
   readonly user = computed(() => this.session()?.user ?? null);
+  readonly displayName = computed(() => {
+    const user = this.user();
+    return [user?.firstname, user?.lastname].filter(Boolean).join(' ').trim();
+  });
 
   readonly declined = signal(false);
   private pendingAccount: string | null = null;

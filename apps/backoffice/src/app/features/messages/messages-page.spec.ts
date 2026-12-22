@@ -1,3 +1,4 @@
+import { LanguageService } from '@services/language.service';
 import { fullAdminProvider } from '@services/session.fixture';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideZonelessChangeDetection } from '@angular/core';
@@ -60,6 +61,22 @@ describe('MessagesPage', () => {
   });
 
   afterEach(() => backend.verify());
+
+  it('translates delivery status and dates without translating the subject or message', () => {
+    load([msg(1, { mailStatus: 'FAILED', mailAttempts: 2 })]);
+    const lang = TestBed.inject(LanguageService);
+    try {
+      lang.setLocale('en');
+      settle();
+      expect(q('[data-mail-status]')!.textContent).toContain('2 attempts');
+      expect(q('time')!.textContent).toContain('March');
+      expect(q('[data-resend]')!.getAttribute('aria-label')).toContain('Resend email');
+      expect(q('[data-message]')!.textContent).toContain('Sujet 1');
+      expect(q('[data-body]')!.textContent).toBe('Texte 1');
+    } finally {
+      lang.setLocale('fr');
+    }
+  });
 
   it('has a title, shows loading, then the first page', () => {
     expect(q('h1')!.textContent).toContain('Messages');

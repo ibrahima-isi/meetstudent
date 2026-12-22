@@ -4,16 +4,16 @@ import { Staff, StaffPermission, permissionGroups } from '@models/staff';
 import { TokenService } from './token.service';
 
 const navigation = [
-  { path: '/moderation', label: 'Modération', permission: 'MODERATION_VIEW' },
-  { path: '/schools', label: 'Écoles', permission: 'CATALOGUE_VIEW' },
-  { path: '/programs', label: 'Filières', permission: 'CATALOGUE_VIEW' },
-  { path: '/courses', label: 'Cours', permission: 'CATALOGUE_CREATE' },
-  { path: '/tags', label: 'Tags et accréditations', permission: 'CATALOGUE_VIEW' },
-  { path: '/experts', label: 'Experts', permission: 'EXPERTS_VIEW' },
-  { path: '/messages', label: 'Messages', permission: 'MESSAGES_VIEW' },
-  { path: '/forum', label: 'Forum', permission: 'MODERATION_VIEW' },
-  { path: '/settings', label: 'Paramètres', permission: 'SETTINGS_VIEW' },
-  { path: '/staff', label: 'Utilisateurs', permission: 'STAFF_VIEW' },
+  { path: '/moderation', label: 'Modération', english: 'Moderation', permission: 'MODERATION_VIEW' },
+  { path: '/schools', label: 'Écoles', english: 'Schools', permission: 'CATALOGUE_VIEW' },
+  { path: '/programs', label: 'Filières', english: 'Programs', permission: 'CATALOGUE_VIEW' },
+  { path: '/courses', label: 'Cours', english: 'Courses', permission: 'CATALOGUE_CREATE' },
+  { path: '/tags', label: 'Tags et accréditations', english: 'Tags and accreditations', permission: 'CATALOGUE_VIEW' },
+  { path: '/experts', label: 'Experts', english: 'Experts', permission: 'EXPERTS_VIEW' },
+  { path: '/messages', label: 'Messages', english: 'Messages', permission: 'MESSAGES_VIEW' },
+  { path: '/forum', label: 'Forum', english: 'Forum', permission: 'MODERATION_VIEW' },
+  { path: '/settings', label: 'Paramètres', english: 'Settings', permission: 'SETTINGS_VIEW' },
+  { path: '/staff', label: 'Utilisateurs', english: 'Users', permission: 'STAFF_VIEW' },
 ] as const;
 
 @Injectable({ providedIn: 'root' })

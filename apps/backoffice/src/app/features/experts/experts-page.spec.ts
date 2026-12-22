@@ -1,3 +1,4 @@
+import { LanguageService } from '@services/language.service';
 import { fullAdminProvider } from '@services/session.fixture';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideZonelessChangeDetection } from '@angular/core';
@@ -61,6 +62,21 @@ describe('ExpertsPage', () => {
   });
 
   afterEach(() => backend.verify());
+
+  it('switches the queue, dates and action labels without changing expert data', () => {
+    load('PENDING', [expert(1)]);
+    const lang = TestBed.inject(LanguageService);
+    try {
+      lang.setLocale('en');
+      settle();
+      expect(all('[role="tab"]').map((t) => t.textContent!.trim())).toEqual(['Pending', 'Approved', 'Rejected']);
+      expect(q('time')!.textContent).toContain('March');
+      expect(q('[data-approve]')!.getAttribute('aria-label')).toBe('Approve Prénom1 Nom1');
+      expect(q('[data-expert]')!.textContent).toContain('Maths 1');
+    } finally {
+      lang.setLocale('fr');
+    }
+  });
 
   it('has a title, loads the pending experts first and shows name, email, specialty and date', () => {
     expect(q('h1')!.textContent).toContain('Experts');

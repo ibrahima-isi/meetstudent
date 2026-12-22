@@ -80,15 +80,32 @@ describe('Signed-in profile', () => {
     sessionStorage.clear();
   });
 
+  it('translates all sections in place without submitting or losing edits', async () => {
+    await open();
+    change('firstname', 'Écoles');
+    change('newEmail', 'invalid');
+    submit('email');
+    click('button[lang="en"]');
+    expect(root().querySelector('main h1')?.textContent).toContain('My profile');
+    expect(root().textContent).toContain('First name');
+    expect(root().textContent).toContain('New email address');
+    expect(root().textContent).toContain('Confirm password');
+    expect(root().textContent).toContain('Enter a valid email address.');
+    expect(field('firstname').value).toBe('Écoles');
+    expect(field('newEmail').value).toBe('invalid');
+    click('button[lang="fr"]');
+    expect(root().textContent).toContain('Prénom');
+  });
+
   it('protects the route and sends no profile request before login', async () => {
     tokens.clear();
     await RouterTestingHarness.create('/profile');
     expect(TestBed.inject(Router).url).toContain('/login?returnUrl=%2Fprofile');
   });
 
-  it('loads the current account, saves only the names and updates the header without rewriting credentials', async () => {
+  it('loads the current account, saves only the names and updates the sidebar without rewriting credentials', async () => {
     await open();
-    expect(root().querySelector('header a[href="/profile"]')?.textContent).toContain('Mon profil');
+    expect(root().querySelector('aside a[href="/profile"]')?.textContent).toContain('Mon profil');
     expect(field('firstname').value).toBe('Awa');
     expect(field('lastname').value).toBe('Diop');
     expect(root().textContent).toContain(identity.email);
@@ -100,7 +117,7 @@ describe('Signed-in profile', () => {
     publish({ token: 'rotated', refreshToken: 'rotated-refresh' });
     patch.flush({ ...identity, firstname: 'Mariama' });
     harness.detectChanges();
-    expect(root().querySelector('header')?.textContent).toContain('Mariama Diop');
+    expect(root().querySelector('aside')?.textContent).toContain('Mariama Diop');
     expect(root().querySelector('[role=status]')?.textContent).toContain('enregistr');
     expect(stored()?.token).toBe('rotated');
     expect(stored()?.refreshToken).toBe('rotated-refresh');
@@ -126,7 +143,7 @@ describe('Signed-in profile', () => {
     submit('identity');
     http.expectOne({ url: profile, method: 'PATCH' }).flush(identity);
     harness.detectChanges();
-    expect(root().querySelector('header')?.textContent).toContain('Awa Diop');
+    expect(root().querySelector('aside')?.textContent).toContain('Awa Diop');
   });
 
   it('offers a retry if the profile cannot be read and catches blank names', async () => {
@@ -142,6 +159,20 @@ describe('Signed-in profile', () => {
     change('lastname', '   ');
     submit('identity');
     expect(field('lastname').getAttribute('aria-invalid')).toBe('true');
+  });
+
+  it('uses the selected language when requesting or resending confirmation', async () => {
+    await open();
+    click('button[lang="en"]');
+    const request = requestEmail();
+    expect(request.request.body.lang).toBe('en');
+    request.flush({});
+    harness.detectChanges();
+    click('[data-resend]');
+    const resend = http.expectOne(r => r.url === email + '/resend');
+    expect(resend.request.params.get('lang')).toBe('en');
+    resend.flush({});
+    http.expectOne(email).flush({ pendingEmail: newEmail });
   });
 
   it('keeps the sign-in address until confirmation and supports resending and cancellation', async () => {
@@ -267,7 +298,7 @@ describe('Signed-in profile', () => {
     harness.detectChanges();
     expect(field('lastname').value).toBe('Draft');
     expect(field('lastname').getAttribute('aria-invalid')).toBe('true');
-    expect(root().querySelector('header')?.textContent).toContain('Awa Diop');
+    expect(root().querySelector('aside')?.textContent).toContain('Awa Diop');
   });
 
   it('does not silently overwrite a pending request when its lookup fails', async () => {

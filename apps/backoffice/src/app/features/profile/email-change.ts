@@ -1,3 +1,4 @@
+import { LanguageService } from '@services/language.service';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, inject, input, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -13,48 +14,53 @@ import { credentialError, tooLong } from './credentials';
   imports: [ReactiveFormsModule, Alert],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <section aria-labelledby="email-title" class="space-y-4 rounded-xl border border-border bg-card p-4 sm:p-6">
+    <section aria-labelledby="email-title" class="space-y-4 rounded-2xl border border-border bg-card p-5 shadow-xs sm:p-6">
       <div>
-        <h2 id="email-title" class="text-lg font-semibold">Adresse e-mail</h2>
-        <p class="mt-1 text-sm text-muted-foreground">
-          Votre adresse de connexion reste <strong class="wrap-anywhere text-foreground">{{ profile().email }}</strong>
-          jusqu’à la confirmation du changement sur le site public.
-          Vous devrez alors vous reconnecter sur tous vos appareils avec la nouvelle adresse.
+        <h2 id="email-title" class="flex items-center gap-2.5 text-lg font-semibold tracking-tight">
+          <span class="grid size-9 shrink-0 place-items-center rounded-xl bg-brand-soft text-brand-soft-foreground">
+            <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/></svg>
+          </span>
+          {{ lang.t('Adresse e-mail', 'Email address') }}
+        </h2>
+        <p class="mt-3 text-sm leading-relaxed text-muted-foreground">
+          {{ lang.t('Votre adresse de connexion reste', 'Your sign-in address will remain') }} <strong class="wrap-anywhere text-foreground">{{ profile().email }}</strong>
+          {{ lang.t('jusqu’à la confirmation du changement sur le site public.', 'until you confirm the change on the public website.') }}
+          {{ lang.t('Vous devrez alors vous reconnecter sur tous vos appareils avec la nouvelle adresse.', 'You will then need to sign in again on all devices with your new address.') }}
         </p>
       </div>
       @if (busy() === 'load') {
-        <p role="status" class="text-sm text-muted-foreground">Vérification des demandes en cours…</p>
+        <p role="status" class="text-sm text-muted-foreground">{{ lang.t('Vérification des demandes en cours…', 'Checking pending requests…') }}</p>
       } @else if (pending() === undefined) {
-        <button class="btn btn-secondary" type="button" (click)="load()">Réessayer</button>
+        <button class="btn btn-secondary" type="button" (click)="load()">{{ lang.t('Réessayer', 'Retry') }}</button>
       } @else if (pending(); as address) {
         <div class="space-y-2 rounded-lg bg-brand-soft p-4 text-sm text-brand-soft-foreground">
-          <p>En attente de confirmation pour <strong class="wrap-anywhere">{{ address }}</strong></p>
-          <p>Utilisez le dernier lien reçu. Si le lien a expiré ou a déjà été utilisé, vérifiez votre adresse de connexion avant de renouveler la demande.</p>
+          <p>{{ lang.t('En attente de confirmation pour', 'Awaiting confirmation for') }} <strong class="wrap-anywhere">{{ address }}</strong></p>
+          <p>{{ lang.t('Utilisez le dernier lien reçu. Si le lien a expiré ou a déjà été utilisé, vérifiez votre adresse de connexion avant de renouveler la demande.', 'Use the most recent link. If it has expired or has already been used, check your sign-in address before trying again.') }}</p>
         </div>
         <div class="flex flex-wrap gap-3">
           <button class="btn btn-primary" type="button" data-resend [disabled]="!!busy()" (click)="resend()">
-            {{ busy() === 'resend' ? 'Envoi…' : 'Renvoyer le lien' }}
+            {{ busy() === 'resend' ? lang.t('Envoi…', 'Sending…') : lang.t('Renvoyer le lien', 'Resend link') }}
           </button>
           <button class="btn btn-secondary" type="button" data-cancel [disabled]="!!busy()" (click)="cancel()">
-            {{ busy() === 'cancel' ? 'Annulation…' : 'Annuler la demande' }}
+            {{ busy() === 'cancel' ? lang.t('Annulation…', 'Cancelling…') : lang.t('Annuler la demande', 'Cancel request') }}
           </button>
         </div>
       } @else {
         <form id="email-form" aria-labelledby="email-title" [formGroup]="form" (ngSubmit)="request()" (input)="clearFeedback()" class="space-y-4">
           <div class="grid gap-4 sm:grid-cols-2">
             <div class="min-w-0 space-y-1">
-              <label class="text-sm font-medium" for="newEmail">Nouvelle adresse e-mail</label>
+              <label class="text-sm font-medium" for="newEmail">{{ lang.t('Nouvelle adresse e-mail', 'New email address') }}</label>
               <input id="newEmail" type="email" class="field-input" autocomplete="email" formControlName="newEmail"
                 required maxlength="255" [readOnly]="!!busy()" aria-describedby="email-error" />
             </div>
             <div class="min-w-0 space-y-1">
-              <label class="text-sm font-medium" for="emailPassword">Mot de passe actuel</label>
+              <label class="text-sm font-medium" for="emailPassword">{{ lang.t('Mot de passe actuel', 'Current password') }}</label>
               <input id="emailPassword" type="password" class="field-input" autocomplete="current-password"
                 formControlName="currentPassword" required [readOnly]="!!busy()" aria-describedby="email-error" />
             </div>
           </div>
           <button type="submit" class="btn btn-primary" [disabled]="!!busy()">
-            {{ busy() ? 'Envoi…' : 'Envoyer le lien' }}
+            {{ busy() ? lang.t('Envoi…', 'Sending…') : lang.t('Envoyer le lien', 'Send link') }}
           </button>
         </form>
       }
@@ -66,6 +72,7 @@ import { credentialError, tooLong } from './credentials';
   `,
 })
 export class EmailChange implements OnInit {
+  readonly lang = inject(LanguageService);
   readonly profile = input.required<Profile>();
   private readonly service = inject(ProfileService);
   private readonly destroyRef = inject(DestroyRef);
@@ -76,8 +83,8 @@ export class EmailChange implements OnInit {
   // undefined means the pending state could not be read. Never silently replace a pending request.
   readonly pending = signal<string | null | undefined>(undefined);
   readonly busy = signal<'load' | 'send' | 'resend' | 'cancel' | null>(null);
-  readonly error = signal('');
-  readonly notice = signal('');
+  readonly error = this.lang.message();
+  readonly notice = this.lang.message();
 
   ngOnInit() {
     this.load();
@@ -95,12 +102,12 @@ export class EmailChange implements OnInit {
     this.service.pendingEmail(this.profile().id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: result => {
         this.pending.set(result.pendingEmail ?? null);
-        if (resent && result.pendingEmail) this.notice.set('Nouvel envoi demandé. Le lien précédent est désactivé.');
+        if (resent && result.pendingEmail) this.notice.set('Nouvel envoi demandé. Le lien précédent est désactivé.', 'New link requested. The previous link is no longer valid.');
         this.busy.set(null);
       },
       error: () => {
         this.busy.set(null);
-        this.error.set('Impossible de vérifier les demandes en cours.');
+        this.error.set('Impossible de vérifier les demandes en cours.', 'Unable to check pending requests.');
       },
     });
   }
@@ -108,12 +115,12 @@ export class EmailChange implements OnInit {
   request() {
     if (this.busy()) return;
     const { newEmail, currentPassword } = this.form.getRawValue();
-    if (this.form.controls.newEmail.invalid) return this.error.set('Saisissez une adresse e-mail valide.');
+    if (this.form.controls.newEmail.invalid) return this.error.set('Saisissez une adresse e-mail valide.', 'Enter a valid email address.');
     if (newEmail.toLowerCase() === this.profile().email.toLowerCase()) {
-      return this.error.set('Cette adresse est déjà votre adresse de connexion.');
+      return this.error.set('Cette adresse est déjà votre adresse de connexion.', 'You already use this email address to sign in.');
     }
     if (!currentPassword.trim() || tooLong(currentPassword)) {
-      return this.error.set('Saisissez votre mot de passe actuel (72 octets maximum).');
+      return this.error.set('Saisissez votre mot de passe actuel (72 octets maximum).', 'Enter your current password (up to 72 bytes).');
     }
     this.form.controls.currentPassword.reset();
     this.run('send', this.service.changeEmail(this.profile().id, newEmail, currentPassword), newEmail);
@@ -138,18 +145,21 @@ export class EmailChange implements OnInit {
         this.busy.set(null);
         this.form.reset();
         this.pending.set(pending);
-        this.notice.set(action === 'cancel' ? 'Demande annulée. Le lien est désactivé.'
-          : 'Demande enregistrée. Consultez votre nouvelle boîte de réception.');
+        if (action === 'cancel') {
+          this.notice.set('Demande annulée. Le lien est désactivé.', 'Request cancelled. The link is no longer valid.');
+        } else {
+          this.notice.set('Demande enregistrée. Consultez votre nouvelle boîte de réception.', 'Request received. Check your new inbox.');
+        }
       },
       error: err => {
         this.busy.set(null);
         if (err instanceof HttpErrorResponse && err.status === 409) {
           this.pending.set(null);
-          this.error.set('Cette demande n’est plus active. Faites une nouvelle demande.');
+          this.error.set('Cette demande n’est plus active. Faites une nouvelle demande.', 'This request is no longer active. Submit a new request.');
         } else if (err instanceof HttpErrorResponse && err.status === 503 && action !== 'cancel') {
-          this.error.set('L’envoi d’e-mails est indisponible. Réessayez plus tard.');
+          this.error.set('L’envoi d’e-mails est indisponible. Réessayez plus tard.', 'Email delivery is unavailable. Try again later.');
         } else {
-          this.error.set(credentialError(err));
+          this.error.set(...credentialError(err));
         }
       },
     });

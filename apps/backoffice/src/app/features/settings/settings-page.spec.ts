@@ -1,3 +1,4 @@
+import { LanguageService } from '@services/language.service';
 import { fullAdminProvider } from '@services/session.fixture';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideZonelessChangeDetection } from '@angular/core';
@@ -47,6 +48,28 @@ describe('SettingsPage', () => {
   });
 
   afterEach(() => backend.verify());
+
+  it('translates validation and an existing mail result without resetting edits', () => {
+    load();
+    type('#settings-aboutFr', 'Brouillon');
+    type('#settings-contactEmail', '');
+    submit();
+    q('[data-mail-test]')!.click();
+    backend.expectOne(`${api}/admin/mail/test`).flush({ status: 'SENT' });
+    settle();
+    const lang = TestBed.inject(LanguageService);
+    try {
+      lang.setLocale('en');
+      settle();
+      expect(q('h1')!.textContent).toContain('Site settings');
+      expect(q('[data-error="contactEmail"]')!.textContent).toContain('required');
+      expect(q('[data-mail-test-result]')!.textContent).toContain('Test email sent');
+      expect(q<HTMLTextAreaElement>('#settings-aboutFr')!.value).toBe('Brouillon');
+      expect(q<HTMLTextAreaElement>('#settings-aboutFr')!.lang).toBe('fr');
+    } finally {
+      lang.setLocale('fr');
+    }
+  });
 
   it('is titled "Paramètres du site" and shows a loading state, then the current values', () => {
     expect(q('h1')?.textContent).toContain('Paramètres du site');
@@ -111,7 +134,11 @@ describe('SettingsPage', () => {
     backend.expectOne(url).flush({ contactEmail: 'contactEmail must be a valid email address' }, { status: 400, statusText: 'Bad Request' });
     settle();
 
-    expect(q('[data-error=contactEmail]')?.textContent).toContain('must be a valid email address');
+    expect(q('[data-error=contactEmail]')?.textContent).toContain('adresse e-mail valide');
+    TestBed.inject(LanguageService).setLocale('en');
+    settle();
+    expect(q('[data-error=contactEmail]')?.textContent).toContain('valid email address');
+    TestBed.inject(LanguageService).setLocale('fr');
     expect(q('[role=status]')).toBeNull();
   });
 
@@ -341,7 +368,7 @@ describe('SettingsPage', () => {
         .flush({ facebookUrl: 'facebookUrl must be a valid https URL' }, { status: 400, statusText: 'Bad Request' });
       settle();
 
-      expect(q('[data-error=facebookUrl]')?.textContent).toContain('must be a valid https URL');
+      expect(q('[data-error=facebookUrl]')?.textContent).toContain('URL complète en https');
       expect(q('[role=status]')).toBeNull();
     });
   });

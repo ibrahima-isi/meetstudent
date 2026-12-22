@@ -1,3 +1,4 @@
+import { LanguageService } from '@services/language.service';
 import { fullAdminProvider } from '@services/session.fixture';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideZonelessChangeDetection } from '@angular/core';
@@ -69,6 +70,23 @@ describe('ForumPage', () => {
   });
 
   afterEach(() => backend.verify());
+
+  it('switches action names and deletion warnings while preserving reported text', () => {
+    load('OPEN', [reply(1)]);
+    const lang = TestBed.inject(LanguageService);
+    try {
+      lang.setLocale('en');
+      settle();
+      expect(q('[data-hide]')!.getAttribute('aria-label')).toContain('Hide the reply');
+      expect(q('[data-reported-excerpt]')!.textContent).toBe('Texte 1');
+      click('[data-delete]');
+      expect(q('[data-delete-warning]')!.textContent).toContain('this reply');
+    } finally {
+      lang.setLocale('fr');
+    }
+    settle();
+    expect(q('[data-delete-warning]')!.textContent).toContain('cette réponse');
+  });
 
   it('has a title, loads the open reports first and shows target, reason, reporter and date', () => {
     expect(q('h1')!.textContent).toContain('Forum');

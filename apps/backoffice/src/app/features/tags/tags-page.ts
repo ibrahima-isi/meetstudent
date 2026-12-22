@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
+import { LanguageService } from '@services/language.service';
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { AccreditationsSection } from './accreditations-section';
 import { TagsSection } from './tags-section';
 
@@ -9,7 +10,7 @@ type Tab = 'tags' | 'accreditations';
   imports: [TagsSection, AccreditationsSection],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <h1 class="mb-4 text-2xl font-semibold text-foreground">Tags et accréditations</h1>
+    <h1 class="mb-4 text-2xl font-semibold text-foreground">{{ lang.t('Tags et accréditations', 'Tags and accreditations') }}</h1>
 
     <div role="tablist" class="mb-4 flex gap-1 border-b border-border">
       @for (t of tabs; track t.id) {
@@ -22,7 +23,7 @@ type Tab = 'tags' | 'accreditations';
           class="-mb-px border-b-2 px-4 py-2 text-sm font-medium"
           [class]="tab() === t.id ? 'border-brand text-brand' : 'border-transparent text-muted-foreground hover:text-foreground'"
         >
-          {{ t.label }}
+          {{ t.label() }}
         </button>
       }
     </div>
@@ -35,9 +36,10 @@ type Tab = 'tags' | 'accreditations';
   `,
 })
 export class TagsPage {
-  readonly tabs: { id: Tab; label: string }[] = [
-    { id: 'tags', label: 'Tags' },
-    { id: 'accreditations', label: 'Accréditations' },
+  readonly lang = inject(LanguageService);
+  readonly tabs: { id: Tab; label: () => string }[] = [
+    { id: 'tags', label: () => 'Tags' },
+    { id: 'accreditations', label: () => this.lang.t('Accréditations', 'Accreditations') },
   ];
   readonly tab = signal<Tab>('tags');
 }

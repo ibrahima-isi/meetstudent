@@ -1,3 +1,4 @@
+import { LanguageService } from '@services/language.service';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideZonelessChangeDetection } from '@angular/core';
 import { provideHttpClient } from '@angular/common/http';
@@ -29,6 +30,23 @@ describe('TagsPage', () => {
   });
 
   afterEach(() => backend.verify());
+
+  it('translates the tabs and keeps the original tag names without fetching again', () => {
+    backend.expectOne(`${api}/tags`).flush([{ id: 1, name: 'École publique' }]);
+    fixture.detectChanges();
+    expect(q('h1')?.textContent).toContain('Tags et accréditations');
+    const lang = TestBed.inject(LanguageService);
+    try {
+      lang.setLocale('en');
+      fixture.detectChanges();
+      expect(q('h1')?.textContent).toContain('Tags and accreditations');
+      expect(q('[data-tab=accreditations]')?.textContent).toContain('Accreditations');
+      expect(q('tbody')?.textContent).toContain('École publique');
+      expect(q('th')?.textContent).toContain('Name');
+    } finally {
+      lang.setLocale('fr');
+    }
+  });
 
   it('opens on the Tags tab and loads only the tags', () => {
     backend.expectOne(`${api}/tags`).flush([{ id: 1, name: 'PUBLIC' }]);

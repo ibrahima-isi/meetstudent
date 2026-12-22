@@ -1,6 +1,6 @@
 # MeetStudent backoffice
 
-Light ADMIN-only back office (Angular 20, plain SPA, no SSR, UI in French). `apps/web` serves students and experts; only `ROLE_ADMIN` accounts can sign in here.
+Light ADMIN-only back office (Angular 20, plain SPA, no SSR, UI in French and English). `apps/web` serves students and experts; only `ROLE_ADMIN` accounts can sign in here.
 
 ## Commands (run from `apps/backoffice`)
 
@@ -13,6 +13,10 @@ npm run build   # static files in dist/backoffice/browser
 ```
 
 If `ng serve` of `apps/web` is also running, pass another port: `npm start -- --port 4300`.
+
+## Language and profile
+
+The login form and header offer French (default) and English. The switch updates the UI in place, including the document language and recovery links. Only the locale is saved under `meetstudent:backoffice:language`. Translation uses local labels. User content stays in its original language. My profile is at the bottom of the sidebar, including in the mobile menu and for staff without module permissions.
 
 ## API URL
 
@@ -28,7 +32,7 @@ It is fetched at bootstrap; if it is missing or invalid the build-time default a
 
 ## Password recovery
 
-The login page links to the public web app's French recovery journey (`/fr/forgot-password`), shared by all roles. `webUrl` in `config.json` selects that app's root URL; it must be an absolute HTTP(S) URL without credentials, query or fragment. The development default is `http://localhost:4200`. Docker renders `BO_WEB_URL` into the runtime config; production Compose sets it to `https://${DOMAIN}`, independently of the backoffice's `BO_DOMAIN`. Custom deployments must set it to their public web URL. The shared recovery pages also support English under `/en`.
+The login page links to the public web app's recovery journey in the selected language (`/fr/forgot-password` or `/en/forgot-password`), shared by all roles. `webUrl` in `config.json` selects that app's root URL; it must be an absolute HTTP(S) URL without credentials, query or fragment. The development default is `http://localhost:4200`. Docker renders `BO_WEB_URL` into the runtime config; production Compose sets it to `https://${DOMAIN}`, independently of the backoffice's `BO_DOMAIN`. Custom deployments must set it to their public web URL.
 
 ## Deploying
 

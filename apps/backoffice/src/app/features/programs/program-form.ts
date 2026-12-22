@@ -1,3 +1,4 @@
+import { LanguageService } from '@services/language.service';
 import { StaffAccess } from '@services/staff-access.service';
 import { NamePicker } from '@shared/components/name-picker';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, output, signal } from '@angular/core';
@@ -11,7 +12,7 @@ import { ProgramService } from '@services/program.service';
 import { Alert } from '@shared/components/alert/alert';
 import { ImageField } from '@shared/components/image-field/image-field';
 import { applyFieldErrors, notBlank } from '@shared/utils/form-errors';
-import { fieldErrorsFrom, messageFrom } from '@shared/utils/http-errors';
+import { fieldErrorsFrom, messageFrom, validationMessage } from '@shared/utils/http-errors';
 import { ProgramAccreditations } from './program-accreditations';
 
 /** Empty, or a positive whole number of years. */
@@ -25,14 +26,6 @@ const optionalCount = (control: AbstractControl<string>): ValidationErrors | nul
 /** Empty, or an amount of 0 or more with at most 2 decimals (the API stores cents). */
 const optionalAmount = (control: AbstractControl<string>): ValidationErrors | null =>
   /^(\d{1,8}([.,]\d{1,2})?)?$/.test(control.value.trim()) ? null : { amount: true };
-
-const LEVEL_LABELS: Record<ProgramLevel, string> = {
-  BTS_DUT: 'BTS/DUT',
-  LICENCE: 'Licence',
-  MASTER: 'Master',
-  DOCTORAT: 'Doctorat',
-  AUTRE: 'Autre',
-};
 
 /** An upload that failed, as opposed to the program save itself. */
 class UploadFailed {
@@ -55,13 +48,13 @@ type FieldName =
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <form [formGroup]="form" (ngSubmit)="submit()" novalidate class="max-w-3xl space-y-6">
-      <h2 class="text-xl font-semibold text-foreground">{{ program() ? 'Modifier la filière' : 'Nouvelle filière' }}</h2>
+      <h2 class="text-xl font-semibold text-foreground">{{ program() ? lang.t('Modifier la filière', 'Edit program') : lang.t('Nouvelle filière', 'New program') }}</h2>
 
       <app-alert [message]="error()" />
 
       <div class="grid gap-4 md:grid-cols-6">
         <div class="space-y-1 md:col-span-4">
-          <label for="name" class="text-sm font-medium text-foreground">Nom *</label>
+          <label for="name" class="text-sm font-medium text-foreground">{{ lang.t('Nom *', 'Name *') }}</label>
           <input
             id="name"
             type="text"
@@ -74,7 +67,7 @@ type FieldName =
           }
         </div>
         <div class="space-y-1 md:col-span-2">
-          <label for="code" class="text-sm font-medium text-foreground">Code (5 caractères max., unique)</label>
+          <label for="code" class="text-sm font-medium text-foreground">{{ lang.t('Code (5 caractères max., unique)', 'Code (unique, up to 5 characters)') }}</label>
           <input
             id="code"
             type="text"
@@ -87,7 +80,7 @@ type FieldName =
           }
         </div>
         <div class="space-y-1 md:col-span-2">
-          <label for="duration" class="text-sm font-medium text-foreground">Durée (années)</label>
+          <label for="duration" class="text-sm font-medium text-foreground">{{ lang.t('Durée (années)', 'Duration (years)') }}</label>
           <input
             id="duration"
             type="text"
@@ -101,12 +94,12 @@ type FieldName =
           }
         </div>
         <div class="space-y-1 md:col-span-4">
-          <label for="schoolId" class="text-sm font-medium text-foreground">École</label>
+          <label for="schoolId" class="text-sm font-medium text-foreground">{{ lang.t('École', 'School') }}</label>
           @if (schoolState() === 'loading') {
-            <p role="status" class="text-sm text-muted-foreground">Chargement des écoles…</p>
+            <p role="status" class="text-sm text-muted-foreground">{{ lang.t('Chargement des écoles…', 'Loading schools…') }}</p>
           } @else if (schoolState() === 'ready') {
             <app-name-picker fieldId="schoolId" formControlName="schoolId" [options]="knownSchools()"
-              placeholder="Aucune" noResults="Aucun résultat" [invalid]="errorOf('schoolId') ? true : null" />
+              [placeholder]="lang.t('Aucune', 'None')" [noResults]="lang.t('Aucun résultat', 'No results')" [invalid]="errorOf('schoolId') ? true : null" />
           }
           @if (errorOf('schoolId'); as message) {
             <p class="text-xs text-destructive" data-error="schoolId">{{ message }}</p>
@@ -116,7 +109,7 @@ type FieldName =
 
       <div class="grid gap-4 md:grid-cols-6">
         <div class="space-y-1 md:col-span-6">
-          <label for="description" class="text-sm font-medium text-foreground">Description (1000 caractères max.)</label>
+          <label for="description" class="text-sm font-medium text-foreground">{{ lang.t('Description (1000 caractères max.)', 'Description (up to 1,000 characters)') }}</label>
           <textarea
             id="description"
             rows="4"
@@ -124,26 +117,26 @@ type FieldName =
             [attr.aria-invalid]="errorOf('description') ? 'true' : null"
             class="field-input"
           ></textarea>
-          <p class="text-xs text-muted-foreground" data-hint>Laisser vide efface la description.</p>
+          <p class="text-xs text-muted-foreground" data-hint>{{ lang.t('Laisser vide efface la description.', 'Leave blank to clear the description.') }}</p>
           @if (errorOf('description'); as message) {
             <p class="text-xs text-destructive" data-error="description">{{ message }}</p>
           }
         </div>
         <div class="space-y-1 md:col-span-2">
-          <label for="level" class="text-sm font-medium text-foreground">Niveau</label>
+          <label for="level" class="text-sm font-medium text-foreground">{{ lang.t('Niveau', 'Level') }}</label>
           <select id="level" formControlName="level" class="field-input">
-            <option value="">Non précisé</option>
+            <option value="">{{ lang.t('Non précisé', 'Not specified') }}</option>
             @for (level of levels; track level) {
-              <option [value]="level">{{ levelLabels[level] }}</option>
+              <option [value]="level">{{ levelLabels()[level] }}</option>
             }
           </select>
-          <p class="text-xs text-muted-foreground" data-hint>Laisser vide conserve la valeur actuelle.</p>
+          <p class="text-xs text-muted-foreground" data-hint>{{ lang.t('Laisser vide conserve la valeur actuelle.', 'Leave blank to keep the current value.') }}</p>
           @if (errorOf('level'); as message) {
             <p class="text-xs text-destructive" data-error="level">{{ message }}</p>
           }
         </div>
         <div class="space-y-1 md:col-span-2">
-          <label for="availableSeats" class="text-sm font-medium text-foreground">Places disponibles</label>
+          <label for="availableSeats" class="text-sm font-medium text-foreground">{{ lang.t('Places disponibles', 'Available seats') }}</label>
           <input
             id="availableSeats"
             type="text"
@@ -152,13 +145,13 @@ type FieldName =
             [attr.aria-invalid]="errorOf('availableSeats') ? 'true' : null"
             class="field-input"
           />
-          <p class="text-xs text-muted-foreground" data-hint>Laisser vide conserve la valeur actuelle.</p>
+          <p class="text-xs text-muted-foreground" data-hint>{{ lang.t('Laisser vide conserve la valeur actuelle.', 'Leave blank to keep the current value.') }}</p>
           @if (errorOf('availableSeats'); as message) {
             <p class="text-xs text-destructive" data-error="availableSeats">{{ message }}</p>
           }
         </div>
         <div class="space-y-1 md:col-span-2">
-          <label for="annualFee" class="text-sm font-medium text-foreground">Frais annuels (€)</label>
+          <label for="annualFee" class="text-sm font-medium text-foreground">{{ lang.t('Frais annuels (€)', 'Annual fee (€)') }}</label>
           <input
             id="annualFee"
             type="text"
@@ -167,7 +160,7 @@ type FieldName =
             [attr.aria-invalid]="errorOf('annualFee') ? 'true' : null"
             class="field-input"
           />
-          <p class="text-xs text-muted-foreground" data-hint>Laisser vide conserve la valeur actuelle.</p>
+          <p class="text-xs text-muted-foreground" data-hint>{{ lang.t('Laisser vide conserve la valeur actuelle.', 'Leave blank to keep the current value.') }}</p>
           @if (errorOf('annualFee'); as message) {
             <p class="text-xs text-destructive" data-error="annualFee">{{ message }}</p>
           }
@@ -185,7 +178,7 @@ type FieldName =
       @if (access.has('CATALOGUE_EDIT') && program(); as existing) {
         <app-program-accreditations [programId]="existing.id" />
       } @else if (access.has('CATALOGUE_EDIT')) {
-        <p class="text-sm text-muted-foreground">Enregistrez la filière pour lui associer des accréditations.</p>
+        <p class="text-sm text-muted-foreground">{{ lang.t('Enregistrez la filière pour lui associer des accréditations.', 'Save the program to link accreditations.') }}</p>
       }
 
       <div class="flex gap-3">
@@ -194,7 +187,7 @@ type FieldName =
           [disabled]="saving()"
           class="btn btn-primary"
         >
-          {{ saving() ? 'Enregistrement…' : 'Enregistrer' }}
+          {{ saving() ? lang.t('Enregistrement…', 'Saving…') : lang.t('Enregistrer', 'Save') }}
         </button>
         <button
           type="button"
@@ -202,13 +195,14 @@ type FieldName =
           (click)="cancelled.emit()"
           class="btn btn-secondary"
         >
-          Annuler
+          {{ lang.t('Annuler', 'Cancel') }}
         </button>
       </div>
     </form>
   `,
 })
 export class ProgramForm implements OnInit {
+  readonly lang = inject(LanguageService);
   protected readonly access = inject(StaffAccess);
   private readonly programs = inject(ProgramService);
   private readonly media = inject(MediaService);
@@ -233,16 +227,22 @@ export class ProgramForm implements OnInit {
   });
 
   readonly levels = PROGRAM_LEVELS;
-  readonly levelLabels = LEVEL_LABELS;
+  readonly levelLabels = computed<Record<ProgramLevel, string>>(() => ({
+    BTS_DUT: 'BTS/DUT',
+    LICENCE: this.lang.t('Licence', 'Bachelor’s degree'),
+    MASTER: this.lang.t('Master', 'Master’s degree'),
+    DOCTORAT: this.lang.t('Doctorat', 'Doctorate'),
+    AUTRE: this.lang.t('Autre', 'Other'),
+  }));
 
   readonly saving = signal(false);
-  readonly error = signal('');
+  readonly error = this.lang.message();
 
   /** The listed schools, plus the program's own so that the select never silently drops it. */
   readonly knownSchools = computed<Pick<School, 'id' | 'name'>[]>(() => {
     const known: Pick<School, 'id' | 'name'>[] = [...this.schools()];
     const id = this.program()?.schoolId;
-    if (id && !known.some((s) => s.id === id)) known.push({ id, name: `École n° ${id}` });
+    if (id && !known.some((s) => s.id === id)) known.push({ id, name: this.lang.t(`École n° ${id}`, `School #${id}`) });
     return known;
   });
 
@@ -277,13 +277,16 @@ export class ProgramForm implements OnInit {
     const control = this.form.controls[name];
     if (!control.touched || !control.errors) return '';
     const errors = control.errors;
-    if (typeof errors['server'] === 'string') return errors['server'];
-    if (errors['required']) return 'Le nom est obligatoire.';
-    if (errors['maxlength']) return `${errors['maxlength'].requiredLength} caractères maximum.`;
-    if (errors['count']) return 'Indiquez un nombre entier (0 ou plus).';
-    if (errors['amount']) return 'Indiquez un montant en euros (0 ou plus, 2 décimales max.).';
-    if (errors['years']) return "Indiquez un nombre entier d'années (1 ou plus).";
-    return 'Valeur invalide.';
+    if (typeof errors['server'] === 'string') return validationMessage(name, errors['server'], this.lang);
+    if (errors['required']) return this.lang.t('Le nom est obligatoire.', 'Name is required.');
+    if (errors['maxlength']) {
+      const max = errors['maxlength'].requiredLength;
+      return this.lang.t(`${max} caractères maximum.`, `Up to ${max} characters.`);
+    }
+    if (errors['count']) return this.lang.t('Indiquez un nombre entier (0 ou plus).', 'Enter a whole number of 0 or more.');
+    if (errors['amount']) return this.lang.t('Indiquez un montant en euros (0 ou plus, 2 décimales max.).', 'Enter an amount in euros of 0 or more, with up to two decimal places.');
+    if (errors['years']) return this.lang.t("Indiquez un nombre entier d'années (1 ou plus).", 'Enter a whole number of years, at least 1.');
+    return this.lang.t('Valeur invalide.', 'Invalid value.');
   }
 
   submit() {
@@ -347,15 +350,20 @@ export class ProgramForm implements OnInit {
 
   private showError(err: unknown) {
     if (err instanceof UploadFailed) {
-      this.error.set(messageFrom(err.cause, "L'envoi de l'image a échoué."));
+      this.error.set(() => messageFrom(err.cause, this.lang.t("L'envoi de l'image a échoué.", 'Could not upload the image.'), this.lang));
       return;
     }
     const fields = fieldErrorsFrom(err);
-    this.error.set(
-      fields ? applyFieldErrors(this.form, fields)
-        : err instanceof HttpErrorResponse && err.status === 409
-          ? 'Enregistrement impossible : ce code existe déjà.'
-          : messageFrom(err, "L'enregistrement a échoué."),
+    if (fields) {
+      if (applyFieldErrors(this.form, fields)) {
+        this.error.set('Une valeur est invalide.', 'A value is invalid.');
+      }
+      return;
+    }
+    this.error.set(() =>
+      err instanceof HttpErrorResponse && err.status === 409
+          ? this.lang.t('Enregistrement impossible : ce code existe déjà.', 'Could not save. This code is already in use.')
+          : messageFrom(err, this.lang.t("L'enregistrement a échoué.", 'Could not save changes.'), this.lang),
     );
   }
 }

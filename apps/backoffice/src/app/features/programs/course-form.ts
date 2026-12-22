@@ -1,3 +1,4 @@
+import { LanguageService } from '@services/language.service';
 import { ChangeDetectionStrategy, Component, OnInit, inject, input, output, signal } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { FormBuilder, FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -10,7 +11,7 @@ import { ImageField } from '@shared/components/image-field/image-field';
 import { CourseProgramPicker } from './course-program-picker';
 import { CourseAccreditations } from './course-accreditations';
 import { applyFieldErrors, notBlank } from '@shared/utils/form-errors';
-import { fieldErrorsFrom, messageFrom } from '@shared/utils/http-errors';
+import { fieldErrorsFrom, messageFrom, validationMessage } from '@shared/utils/http-errors';
 
 /** An upload that failed, as opposed to the course save itself. */
 class UploadFailed {
@@ -24,7 +25,7 @@ class UploadFailed {
   template: `
     <form [formGroup]="form" (ngSubmit)="submit()" novalidate class="max-w-2xl space-y-6">
       @if (programId() != null) {
-        <h2 class="text-xl font-semibold text-foreground">{{ course() ? 'Modifier le cours' : 'Nouveau cours' }}</h2>
+        <h2 class="text-xl font-semibold text-foreground">{{ course() ? lang.t('Modifier le cours', 'Edit course') : lang.t('Nouveau cours', 'New course') }}</h2>
       } @else {
         <app-course-program-picker [control]="form.controls.programId" [error]="errorOf('programId')" [saving]="saving()" />
       }
@@ -33,7 +34,7 @@ class UploadFailed {
 
       <div class="grid gap-4 md:grid-cols-6">
         <div class="space-y-1 md:col-span-4">
-          <label for="name" class="text-sm font-medium text-foreground">Nom *</label>
+          <label for="name" class="text-sm font-medium text-foreground">{{ lang.t('Nom *', 'Name *') }}</label>
           <input
             id="name"
             type="text"
@@ -55,7 +56,7 @@ class UploadFailed {
             [attr.aria-invalid]="errorOf('code') ? 'true' : null"
             class="field-input "
           />
-          <p id="code-help" class="text-xs text-muted-foreground">Unique, 5 caractères max.</p>
+          <p id="code-help" class="text-xs text-muted-foreground">{{ lang.t('Unique, 5 caractères max.', 'Unique, up to 5 characters.') }}</p>
           @if (errorOf('code'); as message) {
             <p class="text-xs text-destructive" data-error="code">{{ message }}</p>
           }
@@ -66,7 +67,7 @@ class UploadFailed {
         @for (field of scheduleFields; track field.key) {
           <div class="space-y-1">
             <label [for]="field.key" class="text-sm font-medium text-foreground">
-              {{ field.label }}{{ required(field.key) ? ' *' : '' }}
+              {{ field.label() }}{{ required(field.key) ? ' *' : '' }}
             </label>
             <input
               [id]="field.key"
@@ -86,7 +87,7 @@ class UploadFailed {
       </div>
 
       <div class="space-y-1">
-        <label for="description" class="text-sm font-medium text-foreground">Description (1000 caractères max.)</label>
+        <label for="description" class="text-sm font-medium text-foreground">{{ lang.t('Description (1000 caractères max.)', 'Description (up to 1,000 characters)') }}</label>
         <textarea
           id="description"
           rows="5"
@@ -94,7 +95,7 @@ class UploadFailed {
           [attr.aria-invalid]="errorOf('description') ? 'true' : null"
           class="field-input"
         ></textarea>
-        <p class="text-xs text-muted-foreground">Laisser vide efface la description.</p>
+        <p class="text-xs text-muted-foreground">{{ lang.t('Laisser vide efface la description.', 'Leave blank to clear the description.') }}</p>
         @if (errorOf('description'); as message) {
           <p class="text-xs text-destructive" data-error="description">{{ message }}</p>
         }
@@ -117,7 +118,7 @@ class UploadFailed {
           [disabled]="saving()"
           class="btn btn-primary"
         >
-          {{ saving() ? 'Enregistrement…' : 'Enregistrer' }}
+          {{ saving() ? lang.t('Enregistrement…', 'Saving…') : lang.t('Enregistrer', 'Save') }}
         </button>
         <button
           type="button"
@@ -126,13 +127,14 @@ class UploadFailed {
           (click)="cancelled.emit()"
           class="btn btn-secondary"
         >
-          Annuler
+          {{ lang.t('Annuler', 'Cancel') }}
         </button>
       </div>
     </form>
   `,
 })
 export class CourseForm implements OnInit {
+  readonly lang = inject(LanguageService);
   private readonly courses = inject(CourseService);
   private readonly media = inject(MediaService);
 
@@ -143,8 +145,8 @@ export class CourseForm implements OnInit {
   readonly cancelled = output<void>();
 
   readonly scheduleFields = [
-    { key: 'durationHours', label: 'Durée (heures)' },
-    { key: 'semester', label: 'Semestre' },
+    { key: 'durationHours', label: () => this.lang.t('Durée (heures)', 'Duration (hours)') },
+    { key: 'semester', label: () => this.lang.t('Semestre', 'Semester') },
   ] as const;
 
   /** Limits mirror the columns of the `courses` table. */
@@ -158,7 +160,7 @@ export class CourseForm implements OnInit {
   });
 
   readonly saving = signal(false);
-  readonly error = signal('');
+  readonly error = this.lang.message();
 
   private photo: File | null = null;
   /** Set once the photo was uploaded, so a retry after a failed save does not upload it again. */
@@ -191,12 +193,15 @@ export class CourseForm implements OnInit {
     const control = this.form.controls[name];
     if (!control.touched || !control.errors) return '';
     const errors = control.errors;
-    if (typeof errors['server'] === 'string') return errors['server'];
-    if (name === 'programId') return 'Sélectionnez une école puis une filière.';
-    if (errors['required']) return name === 'name' ? 'Le nom est obligatoire.' : 'Ce champ est obligatoire.';
-    if (errors['pattern'] || errors['max']) return 'Saisissez un nombre entier entre 1 et 2 147 483 647.';
-    if (errors['maxlength']) return `${errors['maxlength'].requiredLength} caractères maximum.`;
-    return 'Valeur invalide.';
+    if (typeof errors['server'] === 'string') return validationMessage(name, errors['server'], this.lang);
+    if (name === 'programId') return this.lang.t('Sélectionnez une école puis une filière.', 'Select a school, then a program.');
+    if (errors['required']) return name === 'name' ? this.lang.t('Le nom est obligatoire.', 'Name is required.') : this.lang.t('Ce champ est obligatoire.', 'This field is required.');
+    if (errors['pattern'] || errors['max']) return this.lang.t('Saisissez un nombre entier entre 1 et 2 147 483 647.', 'Enter a whole number between 1 and 2,147,483,647.');
+    if (errors['maxlength']) {
+      const max = errors['maxlength'].requiredLength;
+      return this.lang.t(`${max} caractères maximum.`, `Up to ${max} characters.`);
+    }
+    return this.lang.t('Valeur invalide.', 'Invalid value.');
   }
 
   submit() {
@@ -253,19 +258,24 @@ export class CourseForm implements OnInit {
 
   private showError(err: unknown) {
     if (err instanceof UploadFailed) {
-      this.error.set(messageFrom(err.cause, "L'envoi de l'image a échoué."));
+      this.error.set(() => messageFrom(err.cause, this.lang.t("L'envoi de l'image a échoué.", 'Could not upload the image.'), this.lang));
       return;
     }
     const fields = fieldErrorsFrom(err);
     if (fields?.['programId']) {
-      this.error.set('Cette filière est indisponible. Vérifiez son rattachement à une école et actualisez la liste.');
+      this.error.set('Cette filière est indisponible. Vérifiez son rattachement à une école et actualisez la liste.', 'This program is unavailable. Check that it is linked to a school and refresh the list.');
       return;
     }
-    this.error.set(
-      fields ? applyFieldErrors(this.form, fields)
-        : err instanceof HttpErrorResponse && err.status === 409
-          ? 'Enregistrement impossible : ce code existe déjà.'
-          : messageFrom(err, "L'enregistrement a échoué."),
+    if (fields) {
+      if (applyFieldErrors(this.form, fields)) {
+        this.error.set('Une valeur est invalide.', 'A value is invalid.');
+      }
+      return;
+    }
+    this.error.set(() =>
+      err instanceof HttpErrorResponse && err.status === 409
+          ? this.lang.t('Enregistrement impossible : ce code existe déjà.', 'Could not save. This code is already in use.')
+          : messageFrom(err, this.lang.t("L'enregistrement a échoué.", 'Could not save changes.'), this.lang),
     );
   }
 }

@@ -1,3 +1,4 @@
+import { LanguageService } from './language.service';
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Router } from '@angular/router';
@@ -24,6 +25,7 @@ function normalizeProfile({ id, email, firstname, lastname }: ProfileResponse): 
 
 @Injectable({ providedIn: 'root' })
 export class ProfileService {
+  private readonly lang = inject(LanguageService);
   private readonly http = inject(HttpClient);
   private readonly api = inject(API_URL);
   private readonly profile = this.api + '/admin/profile';
@@ -62,11 +64,11 @@ export class ProfileService {
   }
 
   changeEmail(id: number, newEmail: string, currentPassword: string) {
-    return this.http.post<void>(this.emailUrl(id), { newEmail, currentPassword, lang: 'fr' });
+    return this.http.post<void>(this.emailUrl(id), { newEmail, currentPassword, lang: this.lang.locale() });
   }
 
   resend(id: number) {
-    return this.http.post<void>(this.emailUrl(id) + '/resend', null, { params: { lang: 'fr' } });
+    return this.http.post<void>(this.emailUrl(id) + '/resend', null, { params: { lang: this.lang.locale() } });
   }
 
   cancel(id: number) {

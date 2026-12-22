@@ -1,3 +1,4 @@
+import { LanguageService } from '@services/language.service';
 import { fullAdminProvider } from '@services/session.fixture';
 import { TestBed, ComponentFixture } from '@angular/core/testing';
 import { provideZonelessChangeDetection } from '@angular/core';
@@ -65,6 +66,24 @@ describe('ModerationPage', () => {
   });
 
   afterEach(() => backend.verify());
+
+  it('translates an open rejection form and its validation message in place', async () => {
+    flushList([media(1)]);
+    await settle();
+    await click('[data-reject]');
+    await click('[data-confirm]');
+    const lang = TestBed.inject(LanguageService);
+    try {
+      lang.setLocale('en');
+      await settle();
+      expect(rows()[0].textContent).toContain('Diploma');
+      expect(rows()[0].textContent).toContain('2 KB');
+      expect(rows()[0].textContent).toContain('Reject this document?');
+      expect(el.querySelector('[data-reason-error]')!.textContent).toContain('required');
+    } finally {
+      lang.setLocale('fr');
+    }
+  });
 
   it('shows a loading state then loads PENDING by default', async () => {
     expect(el.querySelector('[data-loading]')).not.toBeNull();
