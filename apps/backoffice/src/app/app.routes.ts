@@ -13,6 +13,10 @@ export const routes: Routes = [
     children: [
       { path: '', pathMatch: 'full', redirectTo: 'moderation' },
       {
+        path: 'profile',
+        loadComponent: () => import('./features/profile/profile-page').then((m) => m.ProfilePage),
+      },
+      {
         path: 'moderation',
         loadComponent: () => import('./features/moderation/moderation-page').then((m) => m.ModerationPage),
       },

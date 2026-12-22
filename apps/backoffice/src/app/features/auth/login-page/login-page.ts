@@ -3,6 +3,7 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AuthService, NotAdminError } from '@services/auth.service';
+import { TokenService } from '@services/token.service';
 import { WEB_URL } from '@services/api-config';
 import { Alert } from '@shared/components/alert/alert';
 
@@ -24,6 +25,11 @@ const NOT_ADMIN_MESSAGE = 'Accès réservé aux administrateurs.';
           <p class="text-sm text-muted-foreground">Espace d'administration</p>
         </div>
 
+        @if (passwordChanged && !error()) {
+          <p role="status" class="rounded-lg bg-brand-soft p-3 text-sm text-brand-soft-foreground">
+            Mot de passe modifié. Toutes vos sessions sont fermées. Reconnectez-vous avec votre nouveau mot de passe.
+          </p>
+        }
         <app-alert [message]="error()" />
 
         <div class="space-y-1">
@@ -79,6 +85,13 @@ export class LoginPage {
       ? 'Votre session a expiré. Reconnectez-vous pour continuer.'
       : this.query.get('reason') === 'forbidden' ? NOT_ADMIN_MESSAGE : '',
   );
+
+  private readonly tokens = inject(TokenService);
+  readonly passwordChanged = this.tokens.passwordChanged();
+
+  constructor() {
+    this.tokens.passwordChanged.set(false);
+  }
 
   submit() {
     if (this.form.invalid || this.loading()) {
