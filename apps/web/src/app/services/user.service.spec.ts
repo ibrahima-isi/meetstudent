@@ -172,6 +172,17 @@ describe('UserService', () => {
       expect((result as User | null)?.expertStatus).toBe('APPROVED');
     });
 
+    it('preserves verification if the expert status request started before confirmation', () => {
+      const tokens = TestBed.inject(TokenService);
+      const expert = { id: 5, role: { name: 'ROLE_EXPERT' }, emailVerified: false } as User;
+      tokens.startSession(expert, 'access', 'refresh');
+      service.refreshSessionUser().subscribe();
+      tokens.setUser({ ...expert, emailVerified: true });
+      httpMock.expectOne(`${environment.apiUrl}/users/id/5`).flush({ ...expert, expertStatus: 'APPROVED' });
+      expect(tokens.user()?.emailVerified).toBeTrue();
+      expect(tokens.user()?.expertStatus).toBe('APPROVED');
+    });
+
     it('asks nothing when nobody is signed in', () => {
       let result: User | null | undefined;
 

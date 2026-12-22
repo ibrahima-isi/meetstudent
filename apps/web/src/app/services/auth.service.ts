@@ -142,6 +142,26 @@ export class AuthService {
     return this.http.post(`${this.apiUrl}/email-verification/resend`, {}, { params: new HttpParams().set('lang', lang) });
   }
 
+  /** A link can be confirmed in a browser that does not share this session. */
+  refreshPendingVerification(): Observable<User> {
+    const account = this.tokenService.user();
+    if (!this.tokenService.isAuthenticated() || account?.id === undefined || account.emailVerified !== false) {
+      return EMPTY;
+    }
+    const session = this.tokenService.sessionId();
+    return this.http.get<User>(`${this.usersUrl}/id/${account.id}`).pipe(
+      tap(fresh => {
+        const current = this.tokenService.user();
+        if (fresh.emailVerified !== true || fresh.id !== account.id || fresh.email !== account.email ||
+            !this.tokenService.isAuthenticated() || this.tokenService.sessionId() !== session ||
+            !current || current.id !== account.id || current.email !== account.email || current.emailVerified !== false) return;
+        // Only promote this address. An older response must not replace newer edits.
+        this.tokenService.setUser({ ...current, emailVerified: true });
+      }),
+      catchError(() => EMPTY),
+    );
+  }
+
   /** Reloads the signed-in user into the cache, to pick up `emailVerified`. */
   refreshCurrentUser(): Observable<User> {
     const id = this.tokenService.user()?.id;

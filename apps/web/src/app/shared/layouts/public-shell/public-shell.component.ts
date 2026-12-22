@@ -1,5 +1,8 @@
 import { DOCUMENT } from '@angular/common';
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { afterNextRender, ChangeDetectionStrategy, Component, DestroyRef, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { fromEvent, startWith, switchMap } from 'rxjs';
+import { AuthService } from '@services/auth.service';
 import { RouterOutlet } from '@angular/router';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { DockNavbarComponent } from '@shared/components/dock-navbar/dock-navbar.component';
@@ -31,6 +34,18 @@ import { SiteFooterComponent } from '../../../features/public/landing-page/secti
 })
 export class PublicShellComponent {
   private readonly document = inject(DOCUMENT);
+
+  constructor() {
+    const auth = inject(AuthService);
+    const destroyRef = inject(DestroyRef);
+    afterNextRender(() => {
+      fromEvent(window, 'focus').pipe(
+        startWith(null),
+        switchMap(() => auth.refreshPendingVerification()),
+        takeUntilDestroyed(destroyRef),
+      ).subscribe();
+    });
+  }
 
   /** `<base href="/">` would turn a bare `#main` into a full page load; focus the landmark instead. */
   protected focusMain(event: Event): void {

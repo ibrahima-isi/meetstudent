@@ -22,7 +22,9 @@ const DISMISSED_KEY = 'email_verification_banner_dismissed';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ng-container *transloco="let t">
-      @if (visible()) {
+      @if (visible() && feedback() === 'alreadyVerified') {
+        <p role="status" class="sr-only">{{ t('emailBanner.alreadyVerified') }}</p>
+      } @else if (visible()) {
         <section
           data-testid="email-verification-banner"
           [attr.aria-label]="t('emailBanner.title')"
@@ -39,11 +41,9 @@ const DISMISSED_KEY = 'email_verification_banner_dismissed';
                 }
               </p>
             </div>
-            @if (feedback() !== 'alreadyVerified') {
-              <button type="button" (click)="resend()" [disabled]="pending()" class="btn btn-primary">
-                {{ t(pending() ? 'emailBanner.resending' : 'emailBanner.resend') }}
-              </button>
-            }
+            <button type="button" (click)="resend()" [disabled]="pending()" class="btn btn-primary">
+              {{ t(pending() ? 'emailBanner.resending' : 'emailBanner.resend') }}
+            </button>
             <button type="button" (click)="dismiss()" class="btn btn-ghost" [attr.aria-label]="t('emailBanner.dismiss')">
               <lucide-icon [img]="X" class="w-5 h-5" aria-hidden="true"></lucide-icon>
               <span class="sr-only">{{ t('emailBanner.dismiss') }}</span>

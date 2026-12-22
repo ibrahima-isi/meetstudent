@@ -29,13 +29,13 @@ type Field = 'newEmail' | 'currentPassword';
         <div class="flex flex-wrap items-center gap-3 text-foreground">
           <lucide-icon [img]="Mail" class="w-5 h-5 shrink-0 text-muted-foreground" aria-hidden="true"></lucide-icon>
           <span class="min-w-0 break-all">{{ email() }}</span>
-          @if (verified()) {
+          @if (verified() === true) {
             <span class="rounded-full bg-green-100 px-2.5 py-0.5 text-sm font-medium text-green-800 dark:bg-green-950/60 dark:text-green-200">{{ t('profile.emailSection.verified') }}</span>
-          } @else {
+          } @else if (verified() === false) {
             <span class="rounded-full bg-amber-100 px-2.5 py-0.5 text-sm font-medium text-amber-900 dark:bg-amber-950/60 dark:text-amber-200">{{ t('profile.emailSection.unverified') }}</span>
           }
         </div>
-        @if (!verified()) {
+        @if (verified() === false) {
           <p class="mt-2 text-muted-foreground">{{ t('profile.emailSection.unverifiedHint') }}</p>
           @if (emailEnabled()) {
             <button type="button" (click)="resendVerification()" [disabled]="busy()" class="btn btn-secondary mt-3">
@@ -121,8 +121,7 @@ export class ProfileEmailSectionComponent {
   protected readonly Mail = Mail;
 
   protected readonly email = computed(() => this.tokens.user()?.email ?? '');
-  /** An older payload without the flag counts as confirmed, like the banner. */
-  protected readonly verified = computed(() => this.tokens.user()?.emailVerified !== false);
+  protected readonly verified = computed(() => this.tokens.user()?.emailVerified);
   /** `null` until the server has answered; mail off means the address cannot be changed. */
   protected readonly emailEnabled = signal<boolean | null>(null);
   protected readonly pending = signal<string | null>(null);
