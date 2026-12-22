@@ -9,7 +9,7 @@ import com.bowe.meetstudent.entities.Role;
 import com.bowe.meetstudent.mappers.implementations.SchoolMapper;
 import com.bowe.meetstudent.services.SchoolService;
 import com.bowe.meetstudent.services.UserService;
-import com.bowe.meetstudent.services.RoleService;
+import com.bowe.meetstudent.repositories.RoleRepository;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -47,7 +47,7 @@ class SchoolRateControllerIntegrationTests {
     private UserService userService;
 
     @Autowired
-    private RoleService roleService;
+    private RoleRepository roles;
 
     @Autowired
     private PasswordEncoder passwordEncoder;
@@ -59,8 +59,8 @@ class SchoolRateControllerIntegrationTests {
     }
 
     private UserEntity createUser(String roleName, String email) {
-        Role role = roleService.findRoleByName(roleName).orElseGet(() -> 
-            roleService.createRole(Role.builder().name(roleName).build())
+        Role role = roles.findByName(roleName).orElseGet(() ->
+            roles.save(Role.builder().name(roleName).build())
         );
         return userService.saveUser(UserEntity.builder()
                 .firstname("Test")

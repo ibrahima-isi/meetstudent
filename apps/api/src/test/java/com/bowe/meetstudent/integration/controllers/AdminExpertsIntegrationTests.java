@@ -284,7 +284,13 @@ class AdminExpertsIntegrationTests {
         mvc.perform(get(URL).header("Authorization", bearer)).andExpect(status().isOk());
         changeRole(other.getId(), "ROLE_ADMIN"); // same role: nothing is revoked
         mvc.perform(get(URL).header("Authorization", bearer)).andExpect(status().isOk());
-        changeRole(other.getId(), "ROLE_STUDENT");
+        var manager = user("ROLE_ADMIN", "manager@example.com", null);
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch(
+                        "/api/v1/admin/staff/" + other.getId())
+                .with(TestDataUtil.mockUser(manager.getId(), "ROLE_ADMIN")).contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {"revision":0,"firstname":"Awa","lastname":"Diop","fullAccess":false,"permissions":[]}
+                        """)).andExpect(status().isOk());
         mvc.perform(get(URL).header("Authorization", bearer)).andExpect(status().isUnauthorized());
     }
 

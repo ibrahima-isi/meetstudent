@@ -73,7 +73,7 @@ public class RefreshTokenService {
                 .orElseThrow(() -> new InvalidRefreshTokenException("User no longer exists"));
         // Authentication loaded this entity before taking the lock: discard that stale snapshot.
         entityManager.refresh(user);
-        if (user.getPasswordVersion() != authenticatedVersion) {
+        if (!StaffAccess.active(user) || user.getPasswordVersion() != authenticatedVersion) {
             throw new InvalidRefreshTokenException("Credentials changed during sign-in");
         }
         var now = clock.instant();
@@ -112,7 +112,7 @@ public class RefreshTokenService {
         }
         RefreshToken token = current.get();
         verifyExpiration(token);
-        if (token.getPasswordVersion() != user.getPasswordVersion()) {
+        if (!StaffAccess.active(user) || token.getPasswordVersion() != user.getPasswordVersion()) {
             refreshTokenRepository.deleteAllByUserId(userId);
             throw new InvalidRefreshTokenException("Refresh token predates a credential change");
         }

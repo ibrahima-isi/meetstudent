@@ -155,12 +155,21 @@ public class UserController {
             @Parameter(description = "Email of the user to retrieve") @PathVariable String email) {
 
         // Only admins can look up arbitrary addresses. For everyone else, read only their own row.
-        var user = isAdmin(principal)
+        var user = isAdmin(principal) && principal.isFullStaffAccess()
                 ? userService.getUserByEmail(email).orElseThrow(() -> new ResourceNotFoundException("User not found"))
                 : userService.getUserById(principal.getId())
                         .filter(owner -> email.equalsIgnoreCase(owner.getEmail()))
                         .orElseThrow(() -> new AccessDeniedException("You can only access or modify your own profile."));
-        return ResponseEntity.ok(userMapper.toDTO(user));
+        var dto = userMapper.toDTO(user);
+        if (principal.getId().equals(user.getId()) && isAdmin(principal) && "ADMIN".equals(user.getRole().getName())) {
+            // Return the canonical back-office role without mutating the managed legacy row.
+            dto.setRole(Role.builder().id(user.getRole().getId()).name("ROLE_ADMIN")
+                    .description(user.getRole().getDescription()).build());
+        }
+        if (isAdmin(principal) && !principal.isFullStaffAccess()) {
+            dto.setGrantedActions(principal.getStaffPermissions());
+        }
+        return ResponseEntity.ok(dto);
     }
 
     @GetMapping(path = "/role/{role}")

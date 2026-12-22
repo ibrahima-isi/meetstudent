@@ -4,6 +4,9 @@ package com.bowe.meetstudent.mail;
 public enum EmailType {
     EMAIL_VERIFICATION,
     PASSWORD_RESET,
+    STAFF_INVITATION,
+    STAFF_PASSWORD_RESET,
+    STAFF_EMAIL_CHANGE,
     EMAIL_CHANGE,
     /** Security notice to the previous address after a staff email change. */
     EMAIL_CHANGED,
@@ -14,5 +17,9 @@ public enum EmailType {
     /** Expert approval flow, sent to the teacher; built by {@link ExpertEmailTemplates}, never by {@link EmailTemplates}. */
     EXPERT_REQUEST_RECEIVED,
     EXPERT_APPROVED,
-    EXPERT_REJECTED
+    EXPERT_REJECTED;
+
+    public boolean isPasswordReset() {
+        return this == PASSWORD_RESET || this == STAFF_PASSWORD_RESET;
+    }
 }

@@ -19,6 +19,21 @@ public final class EmailTemplates {
         return new IllegalArgumentException("Not an account action link");
     }
 
+    static EmailMessage staffInvitation(StaffInvitationRequested event, MailProperties properties) {
+        var ttl = Duration.ofMinutes(properties.getTokens().getResetTtlMinutes());
+        var link = stripTrailingSlash(properties.getFrontendBaseUrl()) + "/fr/reset-password#token=" + event.token();
+        var subject = "Invitation à rejoindre l’équipe MeetStudent";
+        var intro = "Vous avez reçu une invitation à rejoindre l’équipe MeetStudent. "
+                + "Choisissez votre mot de passe pour activer votre compte. Ce lien à usage unique est valable "
+                + formatTtl(ttl, false) + ". Ensuite, connectez-vous au backoffice MeetStudent "
+                + "avec cette adresse e-mail et votre nouveau mot de passe.";
+        var footer = "Si vous n’attendiez pas cette invitation, ignorez ce message.";
+        var text = intro + "\n\n" + link + "\n\n" + footer;
+        var html = "<p>" + intro + "</p><p><a href=\"" + HtmlUtils.htmlEscape(link)
+                + "\">Choisir mon mot de passe</a></p><p>" + footer + "</p>";
+        return new EmailMessage(EmailType.STAFF_INVITATION, event.userId(), event.to(), subject, text, html);
+    }
+
     public static EmailMessage build(AccountEmailRequested event, String frontendBaseUrl, Duration ttl) {
         if (event.type() == EmailType.EMAIL_CHANGED) {
             // The old mailbox may no longer be trusted. Do not interpolate profile data or build a link.
@@ -29,7 +44,11 @@ public final class EmailTemplates {
         }
         var lang = normalizeLang(event.lang());
         var english = "en".equals(lang);
-        var type = event.type();
+        var type = switch (event.type()) {
+            case STAFF_PASSWORD_RESET -> EmailType.PASSWORD_RESET;
+            case STAFF_EMAIL_CHANGE -> EmailType.EMAIL_CHANGE;
+            default -> event.type();
+        };
         var path = type == EmailType.PASSWORD_RESET ? "reset-password" : "verify-email";
         // The change link opens the same page as the verification one; the marker tells it which endpoint to call.
         var marker = type == EmailType.EMAIL_CHANGE ? "&type=change" : "";

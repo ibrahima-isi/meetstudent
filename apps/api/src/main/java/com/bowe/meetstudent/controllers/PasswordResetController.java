@@ -38,7 +38,7 @@ public class PasswordResetController {
 
     @PostMapping("/confirm")
     @Operation(summary = "Choose a new password",
-            description = "Public. Consumes the one-time token from the reset email, sets the password and ends every refresh-token session of the account. Access tokens already issued stay valid until they expire.")
+            description = "Consumes a single-use password reset or staff invitation link and sets the password. All prior access and refresh sessions are revoked.")
     @ApiResponse(responseCode = "204", description = "Password changed")
     @ApiResponse(responseCode = "400", description = "{\"password\": \"...\"} too short, {\"confirmedPassword\": \"...\"} different, or {\"token\": \"Lien invalide ou expiré\"} unknown, expired, used or outdated", content = @Content(mediaType = "application/json"))
     public ResponseEntity<Void> confirm(@RequestBody @Validated ResetPasswordRequest request) {

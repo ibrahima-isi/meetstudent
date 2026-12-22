@@ -2,6 +2,7 @@ package com.bowe.meetstudent.entities;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.bowe.meetstudent.entities.enums.ExpertStatus;
+import com.bowe.meetstudent.entities.enums.StaffInvitationState;
 import jakarta.persistence.*;
 import lombok.*;
 import lombok.experimental.SuperBuilder;
@@ -32,6 +33,25 @@ public class UserEntity extends AbstractEntity {
     @org.hibernate.annotations.ColumnDefault("false")
     @Column(name = "bootstrap_admin", nullable = false)
     private boolean bootstrapAdmin;
+
+    @JsonIgnore
+    @Column(name = "staff_permissions", length = 1024)
+    private String staffPermissions;
+
+    @JsonIgnore
+    @org.hibernate.annotations.ColumnDefault("0")
+    @Column(name = "staff_revision", nullable = false)
+    private int staffRevision;
+
+    @JsonIgnore
+    @org.hibernate.annotations.ColumnDefault("false")
+    @Column(name = "staff_disabled", nullable = false)
+    private boolean staffDisabled;
+
+    @JsonIgnore
+    @Enumerated(EnumType.STRING)
+    @Column(name = "staff_invitation", length = 16)
+    private StaffInvitationState staffInvitation;
 
     @Column(length = 100)
     @ToString.Include

@@ -109,6 +109,7 @@ public class TestDataUtil {
         com.bowe.meetstudent.security.UserPrincipal principal = com.bowe.meetstudent.security.UserPrincipal.builder()
                 .id(userId)
                 .username("testUser")
+                .fullStaffAccess("ROLE_ADMIN".equals(role))
                 .authorities(List.of(new org.springframework.security.core.authority.SimpleGrantedAuthority(role)))
                 .build();
         com.bowe.meetstudent.security.UserPrincipalAuthenticationToken auth = new com.bowe.meetstudent.security.UserPrincipalAuthenticationToken(principal);

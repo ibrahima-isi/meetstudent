@@ -1,5 +1,6 @@
 package com.bowe.meetstudent.unit.services;
 
+import com.bowe.meetstudent.entities.Role;
 import com.bowe.meetstudent.entities.UserEntity;
 import com.bowe.meetstudent.entities.UserToken;
 import com.bowe.meetstudent.entities.enums.UserTokenPurpose;
@@ -14,6 +15,7 @@ import com.bowe.meetstudent.repositories.UserRepository;
 import com.bowe.meetstudent.services.PasswordResetService;
 import com.bowe.meetstudent.services.RefreshTokenService;
 import com.bowe.meetstudent.services.UserTokenService;
+import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -26,11 +28,13 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 
 import java.time.Duration;
 import java.util.List;
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -41,6 +45,7 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 class PasswordResetServiceTest {
 
+    @Mock private EntityManager entityManager;
     @Mock private UserRepository userRepository;
     @Mock private UserTokenService userTokenService;
     @Mock private RefreshTokenService refreshTokenService;
@@ -54,7 +59,7 @@ class PasswordResetServiceTest {
     @BeforeEach
     void setUp() {
         service = new PasswordResetService(userRepository, userTokenService, refreshTokenService, encoder,
-                emailSender, new MailProperties(), events);
+                emailSender, new MailProperties(), events, entityManager);
         user = UserEntity.builder().email("jane@example.com").firstname("Jane").password(encoder.encode("old-password")).build();
         user.setId(7);
     }
@@ -89,6 +94,22 @@ class PasswordResetServiceTest {
         assertEquals("Jane", event.firstName());
         assertEquals(7, event.userId());
         assertEquals("raw-token", event.token());
+    }
+
+    @Test
+    void staffDisabledWhileWaitingForTheAccountLockGetsNoResetLink() {
+        user.setRole(Role.builder().name("ROLE_ADMIN").build());
+        when(userRepository.findAllByEmailIgnoreCaseOrderByIdAsc(user.getEmail())).thenReturn(List.of(user));
+        when(userRepository.findByIdForUpdate(7)).thenReturn(Optional.of(user));
+        when(emailSender.isEnabled()).thenReturn(true);
+        doAnswer(call -> {
+            user.setStaffDisabled(true);
+            return null;
+        }).when(entityManager).refresh(user);
+
+        service.request(user.getEmail(), "fr");
+
+        verifyNoInteractions(userTokenService, events);
     }
 
     @Test
@@ -150,7 +171,7 @@ class PasswordResetServiceTest {
 
     @Test
     void confirmStoresTheHashOfTheNewPasswordWithATargetedUpdate() {
-        when(userTokenService.consume("raw", UserTokenPurpose.PASSWORD_RESET)).thenReturn(tokenFor(user));
+        when(userTokenService.consumePasswordLink("raw")).thenReturn(tokenFor(user));
 
         service.confirm("raw", "brand-new-pass", "brand-new-pass");
 
@@ -164,7 +185,7 @@ class PasswordResetServiceTest {
 
     @Test
     void confirmEndsSessionsBurnsOtherResetTokensAndVerifiesTheAddress() {
-        when(userTokenService.consume("raw", UserTokenPurpose.PASSWORD_RESET)).thenReturn(tokenFor(user));
+        when(userTokenService.consumePasswordLink("raw")).thenReturn(tokenFor(user));
 
         service.confirm("raw", "brand-new-pass", "brand-new-pass");
 
@@ -175,12 +196,12 @@ class PasswordResetServiceTest {
 
     @Test
     void confirmConsumesTheTokenBeforeWritingAnything() {
-        when(userTokenService.consume("raw", UserTokenPurpose.PASSWORD_RESET)).thenReturn(tokenFor(user));
+        when(userTokenService.consumePasswordLink("raw")).thenReturn(tokenFor(user));
 
         service.confirm("raw", "brand-new-pass", "brand-new-pass");
 
         InOrder order = inOrder(userTokenService, userRepository);
-        order.verify(userTokenService).consume("raw", UserTokenPurpose.PASSWORD_RESET);
+        order.verify(userTokenService).consumePasswordLink("raw");
         order.verify(userRepository).updatePasswordAndRevokeSessions(eq(7), anyString());
     }
 
@@ -217,7 +238,7 @@ class PasswordResetServiceTest {
 
     @Test
     void anUnusableTokenIsInvalidAndChangesNothing() {
-        when(userTokenService.consume("bad", UserTokenPurpose.PASSWORD_RESET)).thenThrow(new InvalidActionTokenException());
+        when(userTokenService.consumePasswordLink("bad")).thenThrow(new InvalidActionTokenException());
 
         assertThrows(InvalidActionTokenException.class, () -> service.confirm("bad", "brand-new-pass", "brand-new-pass"));
 

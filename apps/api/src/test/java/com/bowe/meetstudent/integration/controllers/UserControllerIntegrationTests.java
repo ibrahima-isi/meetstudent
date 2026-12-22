@@ -595,7 +595,7 @@ class UserControllerIntegrationTests {
     }
 
     @Test
-    void administratorNeedsPasswordForSelfButCanDeleteAnotherAccountWithoutIt() throws Exception {
+    void administratorCanDeletePublicUsersButNotRemoveStaff() throws Exception {
         var dto = TestDataUtil.createUserDto();
         dto.setRole(ensureRole("ROLE_ADMIN"));
         var admin = userService.saveUser(userMapper.toEntity(dto), passwordEncoder);
@@ -615,7 +615,7 @@ class UserControllerIntegrationTests {
         mockMvc.perform(MockMvcRequestBuilders.delete("/api/v1/users/" + admin.getId()).with(auth)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(java.util.Map.of("currentPassword", dto.getPassword()))))
-                .andExpect(MockMvcResultMatchers.status().isNoContent());
+                .andExpect(MockMvcResultMatchers.status().isForbidden());
     }
 
     @Test
@@ -703,7 +703,7 @@ class UserControllerIntegrationTests {
         for (var action : actions.entrySet()) {
             var endpoint = switch (action.getKey()) {
                 case EMAIL_VERIFICATION -> "email-verification";
-                case PASSWORD_RESET -> "password-reset";
+                case PASSWORD_RESET, STAFF_INVITATION -> "password-reset";
                 case EMAIL_CHANGE -> "email-change";
             };
             mockMvc.perform(MockMvcRequestBuilders.post("/api/v1/auth/" + endpoint + "/confirm")

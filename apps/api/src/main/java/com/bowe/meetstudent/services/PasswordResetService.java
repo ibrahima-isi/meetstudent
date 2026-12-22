@@ -1,5 +1,6 @@
 package com.bowe.meetstudent.services;
 
+import com.bowe.meetstudent.entities.enums.StaffInvitationState;
 import com.bowe.meetstudent.entities.enums.UserTokenPurpose;
 import com.bowe.meetstudent.exceptions.FieldValidationException;
 import com.bowe.meetstudent.exceptions.InvalidActionTokenException;
@@ -9,6 +10,7 @@ import com.bowe.meetstudent.mail.EmailSender;
 import com.bowe.meetstudent.mail.EmailType;
 import com.bowe.meetstudent.mail.MailProperties;
 import com.bowe.meetstudent.repositories.UserRepository;
+import jakarta.persistence.EntityManager;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
@@ -42,6 +44,7 @@ public class PasswordResetService {
     private final EmailSender emailSender;
     private final MailProperties properties;
     private final ApplicationEventPublisher events;
+    private final EntityManager entityManager;
 
     /**
      * Sends a reset link when the address belongs to an account and the limits allow it; otherwise does
@@ -58,14 +61,24 @@ public class PasswordResetService {
             return;
         }
         var user = users.get(0);
-        if (user.getPassword() == null && !user.isEmailVerified()) {
+        if (StaffAccess.adminRole(user.getRole())) {
+            // Re-read after the owner lock so a concurrent deactivation cannot issue a new link.
+            if (userRepository.findByIdForUpdate(user.getId()).isEmpty()) {
+                dummyWork();
+                return;
+            }
+            entityManager.refresh(user);
+        }
+        if (!StaffAccess.active(user) || !email.equalsIgnoreCase(user.getEmail())
+                || (user.getPassword() == null && !user.isEmailVerified())) {
             dummyWork();
             return;
         }
         try {
             var raw = userTokenService.issue(user, UserTokenPurpose.PASSWORD_RESET,
                     Duration.ofMinutes(properties.getTokens().getResetTtlMinutes()));
-            events.publishEvent(new AccountEmailRequested(EmailType.PASSWORD_RESET, user.getId(), user.getEmail(),
+            var type = StaffAccess.adminRole(user.getRole()) ? EmailType.STAFF_PASSWORD_RESET : EmailType.PASSWORD_RESET;
+            events.publishEvent(new AccountEmailRequested(type, user.getId(), user.getEmail(),
                     user.getFirstname(), normalizeLang(lang), raw));
         } catch (TooManyRequestsException ex) {
             log.info("Password reset email skipped (rate limit) userId={}", user.getId());
@@ -80,7 +93,7 @@ public class PasswordResetService {
      */
     @Transactional
     public void confirm(String rawToken, String password, String confirmedPassword) {
-        if (password == null || password.length() < MIN_PASSWORD_LENGTH) {
+        if (password == null || password.isBlank() || password.length() < MIN_PASSWORD_LENGTH) {
             throw new FieldValidationException("password", "Le mot de passe doit contenir au moins 8 caractères");
         }
         if (password.getBytes(StandardCharsets.UTF_8).length > MAX_PASSWORD_BYTES) {
@@ -89,10 +102,21 @@ public class PasswordResetService {
         if (!password.equals(confirmedPassword)) {
             throw new FieldValidationException("confirmedPassword", "Les mots de passe ne correspondent pas");
         }
-        var token = userTokenService.consume(rawToken, UserTokenPurpose.PASSWORD_RESET);
-        var userId = token.getUser().getId();
-        if (token.getUser().getPassword() == null) {
-            if (!token.getUser().isEmailVerified()) {
+        var token = userTokenService.consumePasswordLink(rawToken);
+        var user = token.getUser();
+        var userId = user.getId();
+        if (token.getPurpose() == UserTokenPurpose.STAFF_INVITATION) {
+            if (!StaffAccess.adminRole(user.getRole()) || user.isStaffDisabled()
+                    || user.getStaffInvitation() != StaffInvitationState.PENDING) {
+                throw new InvalidActionTokenException();
+            }
+            user.setStaffInvitation(null);
+            // Flush the activation before the bulk credential update to avoid overwriting the new password.
+            userRepository.flush();
+        } else if (!StaffAccess.active(user)) {
+            throw new InvalidActionTokenException();
+        } else if (user.getPassword() == null) {
+            if (!user.isEmailVerified()) {
                 throw new InvalidActionTokenException();
             }
             userRepository.suspendSocialLogins(userId);
