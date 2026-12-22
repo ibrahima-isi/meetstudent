@@ -148,23 +148,30 @@ public class ProgramController {
     }
 
     @GetMapping
-    @Operation(summary = "Get all programs (paginated)", description = "Provides a paginated list of all programs, including their average ratings. Can be sorted by rating (most/less). Without ?sort= results are ordered by name, then id; an explicit ?sort= on id, name, code, duration, level, annualFee or availableSeats replaces that order and any other property answers 400. With ?sortRate= the rate comes first and that order only breaks ties.")
+    @Operation(summary = "Get all programs (paginated)", description = """
+            Programs include their average rating. With sortRate=most, the response also includes reviewCount.
+            The default order is name then id. An explicit sort on id, name, code, duration, level, annualFee or
+            availableSeats replaces that order. Other properties return 400. With sortRate, these fields break ties.
+            """)
     @ApiResponse(responseCode = "200", description = "List of programs retrieved")
     public Page<ProgramDTO> getPrograms(
-            @Parameter(description = "Sort by rate: 'most' for highest rated, 'less' for lowest rated") 
+            @Parameter(description = "'most' orders by review count then average rating, both descending. 'less' orders by average rating ascending.")
             @RequestParam(required = false) String sortRate,
             @ParameterObject @SortDefault(sort = {"name", "id"}) Pageable pageable) {
         SORTABLE.check(pageable);
 
-        Page<Program> programPage;
         if ("most".equalsIgnoreCase(sortRate)) {
-            programPage = programService.findAllOrderByRateDesc(pageable);
-        } else if ("less".equalsIgnoreCase(sortRate)) {
-            programPage = programService.findAllOrderByRateAsc(pageable);
-        } else {
-            programPage = programService.findAll(pageable);
+            return programService.findRankedPrograms(pageable).map(row -> {
+                ProgramDTO dto = programMapper.toDTO(row.program());
+                dto.setAverageRate(row.averageRate());
+                dto.setReviewCount(row.reviewCount());
+                return dto;
+            });
         }
 
+        Page<Program> programPage = "less".equalsIgnoreCase(sortRate)
+                ? programService.findAllOrderByRateAsc(pageable)
+                : programService.findAll(pageable);
         return programPage.map(this::toRatedDto);
     }
 

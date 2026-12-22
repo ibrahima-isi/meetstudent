@@ -1,6 +1,7 @@
 package com.bowe.meetstudent.services;
 
 import com.bowe.meetstudent.dto.ProgramLevelCount;
+import com.bowe.meetstudent.dto.RankedProgram;
 import com.bowe.meetstudent.entities.Program;
 import com.bowe.meetstudent.exceptions.ConflictException;
 import com.bowe.meetstudent.repositories.ProgramRepository;
@@ -86,8 +87,8 @@ public class ProgramService {
         });
     }
 
-    public Page<Program> findAllOrderByRateDesc(Pageable pageable) {
-        return programRepository.findAllByOrderByAverageRateDesc(pageable);
+    public Page<RankedProgram> findRankedPrograms(Pageable pageable) {
+        return programRepository.findRankedPrograms(pageable);
     }
 
     public Page<Program> findAllOrderByRateAsc(Pageable pageable) {

@@ -1,6 +1,7 @@
 package com.bowe.meetstudent.repositories;
 
 import com.bowe.meetstudent.dto.ProgramLevelCount;
+import com.bowe.meetstudent.dto.RankedProgram;
 import com.bowe.meetstudent.entities.Program;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -43,8 +44,13 @@ public interface ProgramRepository extends JpaRepository<Program, Integer> {
             """)
     List<ProgramLevelCount> countByLevel(@Param("name") String name);
 
-    @Query("SELECT p FROM Program p LEFT JOIN p.programRates r GROUP BY p.id ORDER BY AVG(r.note) DESC NULLS LAST")
-    Page<Program> findAllByOrderByAverageRateDesc(Pageable pageable);
+    @Query(value = """
+            SELECT new com.bowe.meetstudent.dto.RankedProgram(p, COUNT(r.note), AVG(r.note))
+            FROM Program p LEFT JOIN p.programRates r
+            GROUP BY p.id
+            ORDER BY COUNT(r.note) DESC, AVG(r.note) DESC NULLS LAST
+            """, countQuery = "SELECT COUNT(p) FROM Program p")
+    Page<RankedProgram> findRankedPrograms(Pageable pageable);
 
     @Query("SELECT p FROM Program p LEFT JOIN p.programRates r GROUP BY p.id ORDER BY AVG(r.note) ASC NULLS LAST")
     Page<Program> findAllByOrderByAverageRateAsc(Pageable pageable);
