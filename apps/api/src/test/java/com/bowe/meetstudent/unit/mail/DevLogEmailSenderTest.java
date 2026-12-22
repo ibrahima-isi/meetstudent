@@ -8,6 +8,8 @@ import com.bowe.meetstudent.mail.EmailMessage;
 import com.bowe.meetstudent.mail.EmailType;
 import com.bowe.meetstudent.mail.SendOutcome;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.slf4j.LoggerFactory;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -39,6 +41,23 @@ class DevLogEmailSenderTest {
             assertThat(all).contains("CONTACT_MESSAGE", "EMAIL_CHANGED")
                     .doesNotContain("previous@example.com")
                     .doesNotContain("visitor@example.org").doesNotContain("private body").doesNotContain("private subject");
+        } finally {
+            logger.detachAppender(logs);
+        }
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = EmailType.class, names = {"STAFF_INVITATION", "STAFF_PASSWORD_RESET", "STAFF_EMAIL_CHANGE"})
+    void staffActionLinksAreNeverAvailableInDevelopmentLogs(EmailType type) {
+        var logger = (Logger) LoggerFactory.getLogger(DevLogEmailSender.class);
+        var logs = new ListAppender<ILoggingEvent>();
+        logs.start();
+        logger.addAppender(logs);
+        try {
+            var message = new EmailMessage(type, 3, "staff@example.test", "Private", "#token=secret", "<p/>");
+            assertThat(new DevLogEmailSender().send(message)).isEqualTo(SendOutcome.LOGGED);
+            assertThat(logs.list).singleElement().satisfies(event -> assertThat(event.getFormattedMessage())
+                    .contains(type.name()).doesNotContain("staff@example.test", "Private", "secret", "#token="));
         } finally {
             logger.detachAppender(logs);
         }

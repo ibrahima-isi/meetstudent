@@ -97,8 +97,8 @@ public class UserService {
         boolean wasExpert = user.getRole() != null && EXPERT_ROLE.equals(user.getRole().getName());
         boolean isExpert = EXPERT_ROLE.equals(newRole.getName());
         boolean roleChanged = user.getRole() == null || !java.util.Objects.equals(user.getRole().getId(), newRole.getId());
-        if (roleChanged && user.isBootstrapAdmin()) {
-            throw new AccessDeniedException("Cannot demote the bootstrap administrator.");
+        if (roleChanged && (StaffAccess.adminRole(user.getRole()) || StaffAccess.adminRole(newRole))) {
+            throw new AccessDeniedException("Manage staff access through the staff module.");
         }
         user.setRole(newRole);
         if (roleChanged) {
@@ -151,8 +151,8 @@ public class UserService {
                 && (currentPassword == null || !currentPasswordMatches(user, currentPassword, encoder))) {
             throw new FieldValidationException("currentPassword", "Mot de passe actuel incorrect ou manquant");
         }
-        if (user.isBootstrapAdmin()) {
-            throw new AccessDeniedException("Cannot remove the bootstrap administrator.");
+        if (StaffAccess.adminRole(user.getRole())) {
+            throw new AccessDeniedException("Staff accounts must be deactivated through the staff module.");
         }
         deleteAccountData(user);
     }
@@ -216,8 +216,11 @@ public class UserService {
     private UserEntity patch(Integer id, UserEntity updates, PasswordEncoder encoder, boolean allowRoleUpdate,
                              String currentPassword, boolean administratorEditingAnotherUser, boolean staffPasswordConfirmed) {
         return userRepository.findByIdForUpdate(id).map(existing -> {
-            if (administratorEditingAnotherUser && existing.getRole() != null
-                    && "ROLE_ADMIN".equals(existing.getRole().getName())) {
+            if (!allowRoleUpdate) StaffAccess.checkProfileWrite(existing);
+            if (StaffAccess.adminRole(existing.getRole()) && (updates.getFirstname() != null || updates.getLastname() != null)) {
+                existing.setStaffRevision(Math.incrementExact(existing.getStaffRevision()));
+            }
+            if (administratorEditingAnotherUser && StaffAccess.adminRole(existing.getRole())) {
                 throw new AccessDeniedException("Staff profiles are self-service only.");
             }
             if (updates.getPassword() != null && !updates.getPassword().isEmpty()
@@ -225,7 +228,7 @@ public class UserService {
                     && (currentPassword == null || !currentPasswordMatches(existing, currentPassword, encoder))) {
                 throw new FieldValidationException("currentPassword", "Mot de passe actuel incorrect ou manquant");
             }
-            if (!staffPasswordConfirmed && existing.getRole() != null && "ROLE_ADMIN".equals(existing.getRole().getName())
+            if (!staffPasswordConfirmed && StaffAccess.adminRole(existing.getRole())
                     && updates.getPassword() != null && !updates.getPassword().isEmpty()) {
                 throw new FieldValidationException("password", "Utilisez Mon profil pour changer votre mot de passe.");
             }

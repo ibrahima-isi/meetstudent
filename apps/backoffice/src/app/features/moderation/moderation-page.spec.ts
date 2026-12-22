@@ -1,3 +1,4 @@
+import { fullAdminProvider } from '@services/session.fixture';
 import { TestBed, ComponentFixture } from '@angular/core/testing';
 import { provideZonelessChangeDetection } from '@angular/core';
 import { provideHttpClient } from '@angular/common/http';
@@ -51,7 +52,7 @@ describe('ModerationPage', () => {
   beforeEach(() => {
     TestBed.configureTestingModule({
       providers: [
-        provideZonelessChangeDetection(),
+        provideZonelessChangeDetection(), fullAdminProvider,
         provideHttpClient(),
         provideHttpClientTesting(),
         { provide: API_URL, useValue: api },

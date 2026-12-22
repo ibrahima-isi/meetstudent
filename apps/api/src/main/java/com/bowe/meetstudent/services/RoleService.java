@@ -20,6 +20,9 @@ public class RoleService {
     private final UserRepository userRepository;
 
     public Role createRole(Role role) {
+        if (role.getId() != null || StaffAccess.adminRole(role)) {
+            throw new ConflictException("Cannot create a staff role or replace a role by ID");
+        }
         return roleRepository.save(role);
     }
 
@@ -44,6 +47,9 @@ public class RoleService {
         Role role = roleRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Role not found with id: " + id));
 
+        if (StaffAccess.adminRole(role) || StaffAccess.adminRole(roleDetails)) {
+            throw new ConflictException("The staff role is reserved");
+        }
         role.setName(roleDetails.getName());
         role.setDescription(roleDetails.getDescription());
 
@@ -54,7 +60,7 @@ public class RoleService {
     public void deleteRole(Integer id) {
         Role role = roleRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Role not found"));
-        if (userRepository.existsByRole(role)) {
+        if (StaffAccess.adminRole(role) || userRepository.existsByRole(role)) {
             throw new ConflictException("This role is still assigned to users");
         }
         roleRepository.delete(role);

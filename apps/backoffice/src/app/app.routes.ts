@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { adminGuard } from '@guards/admin.guard';
+import { adminGuard, staffGuard } from '@guards/admin.guard';
 
 export const routes: Routes = [
   {
@@ -9,6 +9,7 @@ export const routes: Routes = [
   {
     path: '',
     canActivate: [adminGuard],
+    canActivateChild: [staffGuard],
     loadComponent: () => import('./features/shell/shell').then((m) => m.Shell),
     children: [
       { path: '', pathMatch: 'full', redirectTo: 'moderation' },
@@ -47,6 +48,10 @@ export const routes: Routes = [
       {
         path: 'forum',
         loadComponent: () => import('./features/forum/forum-page').then((m) => m.ForumPage),
+      },
+      {
+        path: 'staff',
+        loadComponent: () => import('./features/staff/staff-page').then((m) => m.StaffPage),
       },
       {
         path: 'settings',

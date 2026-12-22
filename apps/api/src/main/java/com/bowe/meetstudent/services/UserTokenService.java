@@ -20,6 +20,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.Base64;
 import java.util.HexFormat;
+import java.util.Set;
 
 /**
  * Issues and consumes single-use account tokens (email verification, password reset).
@@ -97,6 +98,16 @@ public class UserTokenService {
      */
     @Transactional
     public UserToken consume(String rawToken, UserTokenPurpose purpose) {
+        return consumeAllowed(rawToken, Set.of(purpose));
+    }
+
+    /** Both links open the password page. Only the database decides which operation the link authorizes. */
+    @Transactional
+    public UserToken consumePasswordLink(String rawToken) {
+        return consumeAllowed(rawToken, Set.of(UserTokenPurpose.PASSWORD_RESET, UserTokenPurpose.STAFF_INVITATION));
+    }
+
+    private UserToken consumeAllowed(String rawToken, Set<UserTokenPurpose> allowed) {
         if (rawToken == null || rawToken.isBlank() || rawToken.length() > MAX_RAW_LENGTH) {
             throw new InvalidActionTokenException();
         }
@@ -105,8 +116,9 @@ public class UserTokenService {
         userRepository.findByIdForUpdate(ownerId).orElseThrow(InvalidActionTokenException::new);
         // Read only after the owner lock: a password change may have consumed it while we waited.
         var token = repository.findByTokenHash(tokenHash)
-                .filter(t -> t.getPurpose() == purpose)
+                .filter(t -> allowed.contains(t.getPurpose()))
                 .orElseThrow(InvalidActionTokenException::new);
+        var purpose = token.getPurpose();
         if (token.getUser() == null) { // account deleted: the row only remains as cap evidence
             throw new InvalidActionTokenException();
         }

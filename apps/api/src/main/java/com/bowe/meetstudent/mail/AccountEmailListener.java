@@ -26,7 +26,7 @@ public class AccountEmailListener {
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
     public void onAccountEmailRequested(AccountEmailRequested event) {
         try {
-            var ttl = event.type() == EmailType.PASSWORD_RESET
+            var ttl = event.type().isPasswordReset()
                     ? Duration.ofMinutes(properties.getTokens().getResetTtlMinutes())
                     : Duration.ofHours(properties.getTokens().getVerifyTtlHours());
             emailSender.send(EmailTemplates.build(event, properties.getFrontendBaseUrl(), ttl));

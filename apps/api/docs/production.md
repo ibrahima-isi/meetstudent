@@ -240,6 +240,14 @@ Without `SPRING_PROFILES_ACTIVE` the API falls back to the `dev` profile, whose 
 prints emails, one-time links included, to the log. Production must always set `SPRING_PROFILES_ACTIVE=prod`
 (`compose.prod.yml` does); the prod profile refuses to start with dev-log on.
 
+## Staff rollout and rollback
+
+V47 preserves existing administrators as full administrators. Deploy the API and back office together and wait for all old API instances to stop before issuing invitations. Use the existing SMTP and FRONTEND_BASE_URL settings. The reset-link lifetime also governs invitations.
+
+Do not route traffic to a pre-V47 API after creating, restricting or disabling staff. Older APIs interpret every staff role as full access and ignore the disabled flag. Prefer a forward fix. If rollback is unavoidable, keep the application offline until the staff records and sessions are reconciled with a compatible version. Never clear staff_permissions as a way of denying access. A null value grants full access to an administrator.
+
+V48 records staff operations in staff_audit using actor ID, target ID, UTC timestamp, action and permission snapshots. FULL denotes full access and an empty string denotes profile-only access. Keep audit access restricted.
+
 ## Admin bootstrap
 
 `V2__data.sql` seeds `admin@meetstudent.com` with the password `password`, and applied migrations

@@ -1,3 +1,4 @@
+import { StaffAccess } from '@services/staff-access.service';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { Subscription } from 'rxjs';
 import { Alert } from '@shared/components/alert/alert';
@@ -111,7 +112,7 @@ const STATUS_CLASSES: Record<VerificationStatus, string> = {
                   >
                     {{ viewingId() === item.id ? 'Ouverture…' : 'Voir' }}
                   </button>
-                  @if (status() === 'PENDING' && confirming()?.id !== item.id) {
+                  @if (access.has('MODERATION_EDIT') && status() === 'PENDING' && confirming()?.id !== item.id) {
                     <button
                       type="button"
                       data-approve
@@ -132,7 +133,7 @@ const STATUS_CLASSES: Record<VerificationStatus, string> = {
                 </div>
               </div>
 
-              @if (confirming(); as c) {
+              @if (access.has('MODERATION_EDIT') && confirming(); as c) {
                 @if (c.id === item.id) {
                   <div class="mt-3 space-y-2 rounded-md bg-muted p-3">
                     <p class="text-sm font-medium text-foreground">
@@ -207,6 +208,7 @@ const STATUS_CLASSES: Record<VerificationStatus, string> = {
   `,
 })
 export class ModerationPage {
+  protected readonly access = inject(StaffAccess);
   private readonly media = inject(MediaService);
   private readonly destroyRef = inject(DestroyRef);
   private listing?: Subscription;

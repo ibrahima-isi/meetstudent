@@ -19,6 +19,9 @@ import java.util.Optional;
  */
 @Repository
 public interface UserRepository extends JpaRepository<UserEntity, Integer> {
+    @Query("select u from UserEntity u join fetch u.role r where r.name in ('ROLE_ADMIN', 'ADMIN') order by u.id")
+    List<UserEntity> findStaff();
+
     Optional<UserEntity> findByBootstrapAdminTrue();
 
     boolean existsByRole(com.bowe.meetstudent.entities.Role role);
@@ -58,7 +61,8 @@ public interface UserRepository extends JpaRepository<UserEntity, Integer> {
 
     /** Atomically confirms the new address and revokes credentials, without overwriting profile fields. */
     @Modifying
-    @Query("update UserEntity u set u.email = :email, u.emailVerified = true, u.passwordVersion = u.passwordVersion + 1 where u.id = :id")
+    @Query("update UserEntity u set u.email = :email, u.emailVerified = true, "
+            + "u.staffRevision = u.staffRevision + 1, u.passwordVersion = u.passwordVersion + 1 where u.id = :id")
     int changeEmailAndRevokeSessions(@Param("id") Integer id, @Param("email") String email);
 
     /**

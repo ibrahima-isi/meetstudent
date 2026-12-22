@@ -1,3 +1,4 @@
+import { StaffAccess } from '@services/staff-access.service';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Accreditation } from '@models/accreditation';
@@ -14,18 +15,20 @@ const PAGE_SIZE = 10;
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="space-y-4">
-      @if (creating()) {
+      @if (creating() && access.has('CATALOGUE_CREATE')) {
         <app-accreditation-form (saved)="onSaved()" (cancelled)="creating.set(false)" />
       } @else {
         <div>
-          <button
-            type="button"
-            data-new
-            (click)="startCreate()"
-            class="btn btn-primary"
-          >
-            Nouvelle accréditation
-          </button>
+          @if (access.has('CATALOGUE_CREATE')) {
+            <button
+              type="button"
+              data-new
+              (click)="startCreate()"
+              class="btn btn-primary"
+            >
+              Nouvelle accréditation
+            </button>
+          }
         </div>
       }
 
@@ -62,7 +65,7 @@ const PAGE_SIZE = 10;
             </thead>
             <tbody class="divide-y divide-border">
               @for (item of items(); track item.id) {
-                @if (editingId() === item.id) {
+                @if (editingId() === item.id && access.has('CATALOGUE_EDIT')) {
                   <tr data-editing>
                     <td colspan="4" class="p-3">
                       <app-accreditation-form [accreditation]="item" (saved)="onSaved()" (cancelled)="editingId.set(null)" />
@@ -74,7 +77,7 @@ const PAGE_SIZE = 10;
                     <td class="px-4 py-2 text-muted-foreground">{{ item.code }}</td>
                     <td class="px-4 py-2 text-muted-foreground">{{ item.description }}</td>
                     <td class="whitespace-nowrap px-4 py-2 text-right">
-                      @if (pendingDeleteId() === item.id) {
+                      @if (access.has('CATALOGUE_DELETE') && pendingDeleteId() === item.id) {
                         <div class="flex flex-col items-end gap-1">
                           <span class="max-w-xs whitespace-normal text-xs text-foreground">
                             Supprimer cette accréditation ? Si elle est associée à des programmes, la suppression sera refusée : retirez-la d'abord de ces programmes.
@@ -100,22 +103,26 @@ const PAGE_SIZE = 10;
                           </span>
                         </div>
                       } @else {
-                        <button
-                          type="button"
-                          data-edit
-                          (click)="startEdit(item)"
-                          class="btn btn-secondary h-8 px-3 text-xs"
-                        >
-                          Modifier
-                        </button>
-                        <button
-                          type="button"
-                          data-delete
-                          (click)="pendingDeleteId.set(item.id)"
-                          class="ml-1 btn btn-secondary border-destructive text-destructive hover:bg-destructive/10 h-8 px-3 text-xs"
-                        >
-                          Supprimer
-                        </button>
+                        @if (access.has('CATALOGUE_EDIT')) {
+                          <button
+                            type="button"
+                            data-edit
+                            (click)="startEdit(item)"
+                            class="btn btn-secondary h-8 px-3 text-xs"
+                          >
+                            Modifier
+                          </button>
+                        }
+                        @if (access.has('CATALOGUE_DELETE')) {
+                          <button
+                            type="button"
+                            data-delete
+                            (click)="pendingDeleteId.set(item.id)"
+                            class="ml-1 btn btn-secondary border-destructive text-destructive hover:bg-destructive/10 h-8 px-3 text-xs"
+                          >
+                            Supprimer
+                          </button>
+                        }
                       }
                     </td>
                   </tr>
@@ -157,6 +164,7 @@ const PAGE_SIZE = 10;
   `,
 })
 export class AccreditationsSection {
+  protected readonly access = inject(StaffAccess);
   private readonly service = inject(AccreditationService);
 
   readonly items = signal<Accreditation[]>([]);

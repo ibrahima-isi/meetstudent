@@ -1,3 +1,4 @@
+import { StaffAccess } from '@services/staff-access.service';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { SiteSettings } from '@models/site-settings';
@@ -83,6 +84,7 @@ const MAIL_TEST_MESSAGES: Record<Exclude<MailTestStatus, 'COOLDOWN'>, string> = 
         <div class="space-y-1">
           <label for="settings-contactEmail" class="text-sm font-medium text-foreground">Adresse e-mail de contact</label>
           <input
+            [readOnly]="!access.has('SETTINGS_EDIT')"
             id="settings-contactEmail"
             type="email"
             formControlName="contactEmail"
@@ -99,6 +101,7 @@ const MAIL_TEST_MESSAGES: Record<Exclude<MailTestStatus, 'COOLDOWN'>, string> = 
           <div class="space-y-1">
             <label [for]="'settings-' + f.name" class="text-sm font-medium text-foreground">{{ f.label }}</label>
             <textarea
+              [readOnly]="!access.has('SETTINGS_EDIT')"
               [id]="'settings-' + f.name"
               rows="9"
               [formControlName]="f.name"
@@ -123,6 +126,7 @@ const MAIL_TEST_MESSAGES: Record<Exclude<MailTestStatus, 'COOLDOWN'>, string> = 
             <div class="space-y-1">
               <label [for]="'settings-' + l.name" class="text-sm font-medium text-foreground">{{ l.label }}</label>
               <input
+                [readOnly]="!access.has('SETTINGS_EDIT')"
                 [id]="'settings-' + l.name"
                 type="url"
                 inputmode="url"
@@ -141,55 +145,60 @@ const MAIL_TEST_MESSAGES: Record<Exclude<MailTestStatus, 'COOLDOWN'>, string> = 
           }
         </fieldset>
 
-        <div class="flex items-center gap-3">
-          <button
-            type="submit"
-            [disabled]="saving()"
-            class="btn btn-primary"
-          >
-            Enregistrer
-          </button>
-          @if (notice()) {
-            <p role="status" class="text-sm text-foreground">{{ notice() }}</p>
-          }
-        </div>
+        @if (access.has('SETTINGS_EDIT')) {
+          <div class="flex items-center gap-3">
+            <button
+              type="submit"
+              [disabled]="saving()"
+              class="btn btn-primary"
+            >
+              Enregistrer
+            </button>
+            @if (notice()) {
+              <p role="status" class="text-sm text-foreground">{{ notice() }}</p>
+            }
+          </div>
+        }
       </form>
     }
 
-    <section data-mail-test-section aria-labelledby="mail-test-title" class="mt-6 max-w-3xl space-y-3 rounded-lg border border-border bg-card p-4">
-      <h2 id="mail-test-title" class="text-base font-semibold text-foreground">Tester l'envoi d'e-mails</h2>
-      <p class="text-sm text-muted-foreground">
-        Envoie un e-mail de test à votre propre adresse (celle du compte connecté) pour vérifier la configuration SMTP du serveur.
-      </p>
-      <div class="flex flex-wrap items-center gap-3">
-        <button
-          type="button"
-          data-mail-test
-          [disabled]="mailTesting()"
-          [attr.aria-busy]="mailTesting() ? 'true' : null"
-          (click)="sendMailTest()"
-          class="btn btn-secondary"
-        >
-          Envoyer un e-mail de test
-        </button>
-        @if (mailTesting()) {
-          <span class="text-sm text-muted-foreground">Envoi en cours…</span>
-        }
-      </div>
-      @if (mailTestResult(); as r) {
-        <p
-          data-mail-test-result
-          [attr.role]="r.ok ? 'status' : 'alert'"
-          class="rounded-md border px-3 py-2 text-sm"
-          [class]="r.ok ? 'border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-200' : 'border-red-300 bg-red-50 text-red-800 dark:border-red-800 dark:bg-red-950 dark:text-red-200'"
-        >
-          {{ r.text }}
+    @if (access.has('SETTINGS_TEST_MAIL')) {
+      <section data-mail-test-section aria-labelledby="mail-test-title" class="mt-6 max-w-3xl space-y-3 rounded-lg border border-border bg-card p-4">
+        <h2 id="mail-test-title" class="text-base font-semibold text-foreground">Tester l'envoi d'e-mails</h2>
+        <p class="text-sm text-muted-foreground">
+          Envoie un e-mail de test à votre propre adresse (celle du compte connecté) pour vérifier la configuration SMTP du serveur.
         </p>
-      }
-    </section>
+        <div class="flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            data-mail-test
+            [disabled]="mailTesting()"
+            [attr.aria-busy]="mailTesting() ? 'true' : null"
+            (click)="sendMailTest()"
+            class="btn btn-secondary"
+          >
+            Envoyer un e-mail de test
+          </button>
+          @if (mailTesting()) {
+            <span class="text-sm text-muted-foreground">Envoi en cours…</span>
+          }
+        </div>
+        @if (mailTestResult(); as r) {
+          <p
+            data-mail-test-result
+            [attr.role]="r.ok ? 'status' : 'alert'"
+            class="rounded-md border px-3 py-2 text-sm"
+            [class]="r.ok ? 'border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-200' : 'border-red-300 bg-red-50 text-red-800 dark:border-red-800 dark:bg-red-950 dark:text-red-200'"
+          >
+            {{ r.text }}
+          </p>
+        }
+      </section>
+    }
   `,
 })
 export class SettingsPage {
+  protected readonly access = inject(StaffAccess);
   private readonly service = inject(SiteSettingsService);
   private readonly mailTest = inject(MailTestService);
   private readonly fb = inject(FormBuilder).nonNullable;
@@ -258,7 +267,7 @@ export class SettingsPage {
 
   /** Sends a test mail to the signed-in admin; the outcome is shown as fixed French text, never server text. */
   sendMailTest() {
-    if (this.mailTesting()) return;
+    if (!this.access.has('SETTINGS_TEST_MAIL') || this.mailTesting()) return;
     this.mailTesting.set(true);
     this.mailTestResult.set(null);
     this.mailTest.send().subscribe({
@@ -295,7 +304,7 @@ export class SettingsPage {
 
   submit() {
     const current = this.current();
-    if (this.saving() || !current) return;
+    if (!this.access.has('SETTINGS_EDIT') || this.saving() || !current) return;
     this.submitted.set(true);
     this.serverErrors.set({});
     this.error.set('');

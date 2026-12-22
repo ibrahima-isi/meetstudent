@@ -40,6 +40,11 @@ public class UserDTO extends AbstractDTO {
     private Role role;
     private String qualification;
 
+    @com.fasterxml.jackson.annotation.JsonProperty(value = "staffPermissions",
+            access = com.fasterxml.jackson.annotation.JsonProperty.Access.READ_ONLY)
+    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+    private java.util.Set<com.bowe.meetstudent.entities.enums.StaffPermission> grantedActions;
+
     @ToString.Exclude
     private String phone;
     private List<MediaDTO> diplomas;

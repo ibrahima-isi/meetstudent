@@ -33,10 +33,13 @@ describe('Shell (responsive menu)', () => {
       ],
     });
     router = TestBed.inject(Router);
+    TestBed.inject(TokenService).startSession(admin, 'a', 'r');
     fixture = TestBed.createComponent(Shell);
     fixture.detectChanges();
     await fixture.whenStable();
   });
+
+  afterEach(() => TestBed.inject(TokenService).clear());
 
   it('has a hamburger button that is only shown below md and controls the sidebar', () => {
     expect(toggle()).not.toBeNull();
@@ -140,8 +143,6 @@ describe('Shell (responsive menu)', () => {
       expect(navbar().querySelector('[data-logout]')).not.toBeNull();
       expect(el().querySelectorAll('[data-theme-toggle]').length).toBe(1);
     });
-
-    afterEach(() => TestBed.inject(TokenService).clear());
 
     it('shows the signed-in admin identity', () => {
       TestBed.inject(TokenService).startSession({ ...admin, firstname: 'Awa', lastname: 'Diop' }, 'a', 'r');

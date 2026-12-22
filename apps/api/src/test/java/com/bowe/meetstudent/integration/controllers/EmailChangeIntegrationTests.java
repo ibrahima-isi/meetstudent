@@ -352,11 +352,14 @@ class EmailChangeIntegrationTests {
         pendingIs(admin.getId(), auth, newEmail);
         assertThat(mailbox.all()).hasSize(1);
         assertThat(mailbox.last().to()).isEqualTo(newEmail);
+        assertThat(mailbox.last().type().name()).isEqualTo("STAFF_EMAIL_CHANGE");
         assertThat(mailbox.last().text()).contains("/fr/verify-email#token=", "&type=change");
         var token = CapturingEmailSender.extractToken(mailbox.last());
 
         mockMvc.perform(confirm(token)).andExpect(status().isNoContent());
         assertThat(mailbox.all()).hasSize(2);
+        assertThat(userRepository.findById(admin.getId()).orElseThrow().getStaffRevision())
+                .isEqualTo(admin.getStaffRevision() + 1);
         var notice = mailbox.last();
         assertThat(notice.to()).isEqualTo(oldEmail);
         assertThat(notice.replyTo()).isNull();

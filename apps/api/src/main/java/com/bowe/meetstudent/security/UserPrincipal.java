@@ -1,6 +1,8 @@
 package com.bowe.meetstudent.security;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.bowe.meetstudent.entities.enums.StaffPermission;
+import java.util.Set;
 import lombok.Builder;
 import lombok.Getter;
 import org.springframework.security.core.GrantedAuthority;
@@ -25,6 +27,11 @@ public class UserPrincipal implements UserDetails {
     private final Integer passwordVersion;
 
     private final String sessionId;
+
+    private final boolean fullStaffAccess;
+
+    @Builder.Default
+    private final Set<StaffPermission> staffPermissions = Set.of();
 
     @Override
     public boolean isAccountNonExpired() {

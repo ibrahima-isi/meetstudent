@@ -33,6 +33,8 @@ const FILES = [
   'features/profile/email-change.ts',
   'features/profile/password-change.ts',
   'features/settings/settings-page.ts',
+  'features/staff/staff-page.ts',
+  'features/staff/staff-form.ts',
   'features/shell/shell.ts',
   'features/tags/accreditation-form.ts',
   'features/tags/accreditations-section.ts',

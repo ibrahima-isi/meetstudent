@@ -114,6 +114,7 @@ public class EmailChangeService {
         var token = userTokenService.consume(rawToken, UserTokenPurpose.EMAIL_CHANGE);
         var user = token.getUser();
         var userId = user.getId();
+        if (!StaffAccess.active(user)) throw new InvalidActionTokenException();
         var previousEmail = user.getEmail();
         if (userRepository.existsByEmailIgnoreCaseAndIdNot(token.getEmail(), userId)) {
             throw new InvalidActionTokenException();
@@ -127,7 +128,7 @@ public class EmailChangeService {
         userTokenService.consumeOutstanding(userId, UserTokenPurpose.EMAIL_CHANGE);
         userTokenService.consumeOutstanding(userId, UserTokenPurpose.EMAIL_VERIFICATION);
         userTokenService.consumeOutstanding(userId, UserTokenPurpose.PASSWORD_RESET);
-        if (user.getRole() != null && "ROLE_ADMIN".equals(user.getRole().getName())) {
+        if (StaffAccess.adminRole(user.getRole())) {
             events.publishEvent(AccountEmailRequested.emailChanged(userId, previousEmail));
         }
         log.info("Email address changed userId={}", userId);
@@ -138,6 +139,7 @@ public class EmailChangeService {
         userRepository.findByIdForUpdate(user.getId()).orElseThrow(() -> new ResourceNotFoundException("User not found"));
         // The first read may predate a credential change committed while waiting for this lock.
         entityManager.refresh(user);
+        StaffAccess.checkProfileWrite(user);
         if (user.getPasswordVersion() != requestedVersion) {
             throw new ConflictException("Credentials changed; start a new email change request");
         }
@@ -146,7 +148,8 @@ public class EmailChangeService {
     private void send(UserEntity user, String address, String lang) {
         var raw = userTokenService.issue(user, UserTokenPurpose.EMAIL_CHANGE,
                 Duration.ofHours(properties.getTokens().getVerifyTtlHours()), address);
-        events.publishEvent(new AccountEmailRequested(EmailType.EMAIL_CHANGE, user.getId(), address,
+        var type = StaffAccess.adminRole(user.getRole()) ? EmailType.STAFF_EMAIL_CHANGE : EmailType.EMAIL_CHANGE;
+        events.publishEvent(new AccountEmailRequested(type, user.getId(), address,
                 user.getFirstname(), normalizeLang(lang), raw));
     }
 

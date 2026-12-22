@@ -294,6 +294,9 @@ public class MediaService {
         try (var ignored = mediaWriteGate.enterWrite()) {
             Media media = mediaRepository.findById(mediaId)
                     .orElseThrow(() -> new ResourceNotFoundException("Media not found"));
+            if (!media.getCategory().isModerated()) {
+                throw new AccessDeniedException("Only documents are eligible for moderation.");
+            }
             media.setVerificationStatus(status);
             media.setRejectionReason(status == VerificationStatus.REJECTED ? reason : null);
             return mediaRepository.save(media);

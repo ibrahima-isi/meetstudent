@@ -1,3 +1,4 @@
+import { StaffAccess } from '@services/staff-access.service';
 import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
 import { Course } from '@models/course';
 import { Program } from '@models/program';
@@ -12,7 +13,7 @@ import { CourseForm } from './course-form';
   imports: [Alert, CourseForm],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    @if (editing(); as target) {
+    @if (access.has(editing()?.course ? 'CATALOGUE_EDIT' : 'CATALOGUE_CREATE') && editing(); as target) {
       <p class="mb-2 text-sm text-muted-foreground">
         {{ program().schoolName || (program().schoolId ? 'École n° ' + program().schoolId : 'Sans école') }}
         · {{ program().name }}
@@ -26,12 +27,14 @@ import { CourseForm } from './course-form';
           </button>
           <h2 class="text-2xl font-semibold text-foreground">Cours de « {{ program().name }} »</h2>
         </div>
-        @if (program().schoolId) {
-          <button type="button" data-new (click)="editing.set({ course: null })" class="btn btn-primary">
-            Nouveau cours
-          </button>
-        } @else {
-          <p class="text-sm text-muted-foreground">Rattachez la filière à une école avant d’ajouter un cours.</p>
+        @if (access.has('CATALOGUE_CREATE')) {
+          @if (program().schoolId) {
+            <button type="button" data-new (click)="editing.set({ course: null })" class="btn btn-primary">
+              Nouveau cours
+            </button>
+          } @else {
+            <p class="text-sm text-muted-foreground">Rattachez la filière à une école avant d’ajouter un cours.</p>
+          }
         }
       </div>
 
@@ -65,7 +68,7 @@ import { CourseForm } from './course-form';
                     <td class="px-4 py-2 text-muted-foreground">{{ course.semester ? 'Semestre ' + course.semester : '—' }}</td>
                     <td class="px-4 py-2 text-muted-foreground">{{ course.photoMediaId ? 'Oui' : '—' }}</td>
                     <td class="whitespace-nowrap px-4 py-2 text-right">
-                      @if (pendingDeleteId() === course.id) {
+                      @if (access.has('CATALOGUE_DELETE') && pendingDeleteId() === course.id) {
                         <div class="flex flex-col items-end gap-1">
                           <span class="text-xs text-foreground">Supprimer ce cours ?</span>
                           <span class="flex gap-1">
@@ -89,22 +92,26 @@ import { CourseForm } from './course-form';
                           </span>
                         </div>
                       } @else {
-                        <button
-                          type="button"
-                          data-edit
-                          (click)="editing.set({ course })"
-                          class="btn btn-secondary h-8 px-3 text-xs"
-                        >
-                          Modifier
-                        </button>
-                        <button
-                          type="button"
-                          data-delete
-                          (click)="pendingDeleteId.set(course.id)"
-                          class="ml-1 btn btn-secondary border-destructive text-destructive hover:bg-destructive/10 h-8 px-3 text-xs"
-                        >
-                          Supprimer
-                        </button>
+                        @if (access.has('CATALOGUE_EDIT')) {
+                          <button
+                            type="button"
+                            data-edit
+                            (click)="editing.set({ course })"
+                            class="btn btn-secondary h-8 px-3 text-xs"
+                          >
+                            Modifier
+                          </button>
+                        }
+                        @if (access.has('CATALOGUE_DELETE')) {
+                          <button
+                            type="button"
+                            data-delete
+                            (click)="pendingDeleteId.set(course.id)"
+                            class="ml-1 btn btn-secondary border-destructive text-destructive hover:bg-destructive/10 h-8 px-3 text-xs"
+                          >
+                            Supprimer
+                          </button>
+                        }
                       }
                     </td>
                   </tr>
@@ -122,6 +129,7 @@ import { CourseForm } from './course-form';
   `,
 })
 export class ProgramCourses {
+  protected readonly access = inject(StaffAccess);
   private readonly service = inject(CourseService);
 
   readonly program = input.required<Program>();

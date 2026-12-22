@@ -1,3 +1,4 @@
+import { StaffAccess } from '@services/staff-access.service';
 import { NamePicker } from '@shared/components/name-picker';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, output, signal } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -181,9 +182,9 @@ type FieldName =
         (fileChange)="onFile($event)"
       />
 
-      @if (program(); as existing) {
+      @if (access.has('CATALOGUE_EDIT') && program(); as existing) {
         <app-program-accreditations [programId]="existing.id" />
-      } @else {
+      } @else if (access.has('CATALOGUE_EDIT')) {
         <p class="text-sm text-muted-foreground">Enregistrez la filière pour lui associer des accréditations.</p>
       }
 
@@ -208,6 +209,7 @@ type FieldName =
   `,
 })
 export class ProgramForm implements OnInit {
+  protected readonly access = inject(StaffAccess);
   private readonly programs = inject(ProgramService);
   private readonly media = inject(MediaService);
 

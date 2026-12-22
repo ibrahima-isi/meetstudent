@@ -17,7 +17,7 @@ public class ResetPasswordRequest {
     @Size(max = 128, message = "Lien invalide ou expiré")
     private String token;
 
-    @NotEmpty(message = "Le mot de passe doit contenir au moins 8 caractères")
+    @NotBlank(message = "Le mot de passe doit contenir au moins 8 caractères")
     @Size(min = 8, message = "Le mot de passe doit contenir au moins 8 caractères")
     @MaxUtf8Bytes(72)
     private String password;

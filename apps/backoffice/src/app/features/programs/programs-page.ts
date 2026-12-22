@@ -1,3 +1,4 @@
+import { StaffAccess } from '@services/staff-access.service';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { Program } from '@models/program';
@@ -16,7 +17,7 @@ const PAGE_SIZE = 10;
   imports: [ReactiveFormsModule, Alert, ProgramForm, ProgramCourses],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    @if (editing(); as target) {
+    @if (access.has(editing()?.program ? 'CATALOGUE_EDIT' : 'CATALOGUE_CREATE') && editing(); as target) {
       @if (schoolChoices.state() === 'failed') {
         <p class="text-sm text-destructive" role="alert">
           Impossible de charger les écoles.
@@ -30,14 +31,16 @@ const PAGE_SIZE = 10;
     } @else {
       <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
         <h1 class="text-2xl font-semibold text-foreground">Filières</h1>
-        <button
-          type="button"
-          data-new
-          (click)="editing.set({ program: null })"
-          class="btn btn-primary"
-        >
-          Nouvelle filière
-        </button>
+        @if (access.has('CATALOGUE_CREATE')) {
+          <button
+            type="button"
+            data-new
+            (click)="editing.set({ program: null })"
+            class="btn btn-primary"
+          >
+            Nouvelle filière
+          </button>
+        }
       </div>
 
       <form data-search (submit)="$event.preventDefault(); applySearch()" class="mb-4 flex flex-wrap gap-2" role="search">
@@ -125,7 +128,7 @@ const PAGE_SIZE = 10;
                       </button>
                     </td>
                     <td class="whitespace-nowrap px-4 py-2 text-right">
-                      @if (pendingDeleteId() === program.id) {
+                      @if (access.has('CATALOGUE_DELETE') && pendingDeleteId() === program.id) {
                         <div class="flex flex-col items-end gap-1">
                           <span class="text-xs text-foreground">{{ deletePrompt(program) }}</span>
                           <span class="flex gap-1">
@@ -149,22 +152,26 @@ const PAGE_SIZE = 10;
                           </span>
                         </div>
                       } @else {
-                        <button
-                          type="button"
-                          data-edit
-                          (click)="editing.set({ program })"
-                          class="btn btn-secondary h-8 px-3 text-xs"
-                        >
-                          Modifier
-                        </button>
-                        <button
-                          type="button"
-                          data-delete
-                          (click)="pendingDeleteId.set(program.id)"
-                          class="ml-1 btn btn-secondary border-destructive text-destructive hover:bg-destructive/10 h-8 px-3 text-xs"
-                        >
-                          Supprimer
-                        </button>
+                        @if (access.has('CATALOGUE_EDIT')) {
+                          <button
+                            type="button"
+                            data-edit
+                            (click)="editing.set({ program })"
+                            class="btn btn-secondary h-8 px-3 text-xs"
+                          >
+                            Modifier
+                          </button>
+                        }
+                        @if (access.has('CATALOGUE_DELETE')) {
+                          <button
+                            type="button"
+                            data-delete
+                            (click)="pendingDeleteId.set(program.id)"
+                            class="ml-1 btn btn-secondary border-destructive text-destructive hover:bg-destructive/10 h-8 px-3 text-xs"
+                          >
+                            Supprimer
+                          </button>
+                        }
                       }
                     </td>
                   </tr>
@@ -206,6 +213,7 @@ const PAGE_SIZE = 10;
   `,
 })
 export class ProgramsPage {
+  protected readonly access = inject(StaffAccess);
   private readonly service = inject(ProgramService);
   protected readonly schoolChoices = injectSchoolChoices();
   private readonly media = inject(MediaService);

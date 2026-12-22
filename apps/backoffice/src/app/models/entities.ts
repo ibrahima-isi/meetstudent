@@ -1,3 +1,5 @@
+import type { StaffPermission } from './staff';
+
 export interface Role {
   id?: number;
   name: string;
@@ -9,6 +11,7 @@ export interface User {
   lastname: string;
   email: string;
   role: Role;
+  staffPermissions?: StaffPermission[] | null;
 }
 
 export interface LoginResponse {
