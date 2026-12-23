@@ -102,8 +102,34 @@ class ProgramControllerIntegrationTests {
                 .andExpect(MockMvcResultMatchers.status().isOk())
                 .andExpect(MockMvcResultMatchers.jsonPath("$.description").value("Un programme"))
                 .andExpect(MockMvcResultMatchers.jsonPath("$.availableSeats").value(30))
+                .andExpect(MockMvcResultMatchers.jsonPath("$.annualFeeCurrency").value("XOF"))
                 .andExpect(MockMvcResultMatchers.jsonPath("$.annualFee").value(1250.50))
                 .andExpect(MockMvcResultMatchers.jsonPath("$.level").value("MASTER"));
+    }
+
+    @Test
+    void currencyRoundTripsAndPartialUpdatesDoNotConvertTheFee() throws Exception {
+        String body = mockMvc.perform(MockMvcRequestBuilders.post("/api/v1/programs")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"Fees\",\"annualFee\":1250.50,\"annualFeeCurrency\":\"USD\"}")
+                        .with(TestDataUtil.mockUser("ROLE_ADMIN")))
+                .andExpect(MockMvcResultMatchers.status().isCreated())
+                .andExpect(MockMvcResultMatchers.jsonPath("$.annualFeeCurrency").value("USD"))
+                .andReturn().getResponse().getContentAsString();
+        String url = "/api/v1/programs/" + objectMapper.readTree(body).get("id").asInt();
+        mockMvc.perform(MockMvcRequestBuilders.put(url)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"duration\":2}")
+                        .with(TestDataUtil.mockUser("ROLE_ADMIN")))
+                .andExpect(MockMvcResultMatchers.status().isOk())
+                .andExpect(MockMvcResultMatchers.jsonPath("$.annualFeeCurrency").value("USD"));
+        mockMvc.perform(MockMvcRequestBuilders.patch(url)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"annualFeeCurrency\":\"EUR\"}")
+                        .with(TestDataUtil.mockUser("ROLE_ADMIN")))
+                .andExpect(MockMvcResultMatchers.status().isOk());
+        mockMvc.perform(MockMvcRequestBuilders.get(url))
+                .andExpect(MockMvcResultMatchers.status().isOk())
+                .andExpect(MockMvcResultMatchers.jsonPath("$.annualFeeCurrency").value("EUR"))
+                .andExpect(MockMvcResultMatchers.jsonPath("$.annualFee").value(1250.50));
     }
 
     @Test
@@ -172,6 +198,7 @@ class ProgramControllerIntegrationTests {
     void invalidDetailsAnswer400WithAFieldMessage() throws Exception {
         String tooLong = "x".repeat(1001);
         String[][] cases = {
+                {"{\"name\":\"A\",\"annualFeeCurrency\":\"GBP\"}", "annualFeeCurrency"},
                 {"{\"name\":\"A\",\"availableSeats\":-1}", "availableSeats"},
                 {"{\"name\":\"A\",\"annualFee\":-0.01}", "annualFee"},
                 {"{\"name\":\"A\",\"annualFee\":1.234}", "annualFee"},

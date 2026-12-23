@@ -31,6 +31,10 @@ public class Program extends BaseEntity{
     @Column(name = "annual_fee", precision = 10, scale = 2)
     private BigDecimal annualFee;
 
+    @Column(name = "annual_fee_currency", length = 3, nullable = false)
+    @org.hibernate.annotations.ColumnDefault("'XOF'")
+    private String annualFeeCurrency;
+
     @Column(length = 20)
     private String level;
 
@@ -53,6 +57,12 @@ public class Program extends BaseEntity{
 
     @OneToMany(mappedBy = "program", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<Course> courses;
+
+    // Apply the default only on insert: a missing currency on PUT/PATCH must keep the stored one.
+    @PrePersist
+    void defaultFeeCurrency() {
+        if (annualFeeCurrency == null) annualFeeCurrency = "XOF";
+    }
 
     public void addCourse(Course course) {
         if (courses == null) courses = new java.util.ArrayList<>();

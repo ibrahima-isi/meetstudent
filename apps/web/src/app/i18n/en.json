@@ -521,6 +521,7 @@
     },
     "code": "Code",
     "duration": "Duration",
+    "annualFee": "Annual fee",
     "school": "School",
     "notProvided": "Not provided",
     "noResults": "No programme matches this search",

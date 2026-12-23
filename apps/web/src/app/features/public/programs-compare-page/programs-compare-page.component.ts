@@ -10,6 +10,7 @@ import { LocaleService } from '@services/locale.service';
 import { ProgramService } from '@services/program.service';
 import { ErrorStateComponent } from '@shared/components/error-state/error-state.component';
 import { byRatingThenNameThenId, parseIdList } from '@shared/compare-selection';
+import { formatAnnualFee } from '@shared/format-annual-fee';
 import { roundRating } from '@shared/format-rating';
 
 const MIN_PROGRAMS = 2;
@@ -107,6 +108,7 @@ export class ProgramsComparePageComponent {
   }
 
   protected readonly roundRating = roundRating;
+  protected readonly formatAnnualFee = formatAnnualFee;
 
   protected rated(program: Program): boolean {
     return this.rateOf(program) !== null;

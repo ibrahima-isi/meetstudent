@@ -40,6 +40,9 @@ public class ProgramDTO extends BaseDTO {
     @Digits(integer = 8, fraction = 2, message = "annualFee must have at most 8 digits and 2 decimals")
     private BigDecimal annualFee;
 
+    @Pattern(regexp = "XOF|USD|EUR", message = "annualFeeCurrency must be XOF, USD or EUR")
+    private String annualFeeCurrency;
+
     @Pattern(regexp = "BTS_DUT|LICENCE|MASTER|DOCTORAT|AUTRE",
             message = "level must be one of BTS_DUT, LICENCE, MASTER, DOCTORAT, AUTRE")
     private String level;
