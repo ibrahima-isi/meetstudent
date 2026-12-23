@@ -94,6 +94,18 @@
               }
             </tr>
             <tr class="border-b border-border">
+              <th scope="row" class="p-4 text-muted-foreground font-medium">{{ t('programs.annualFee') }}</th>
+              @for (program of programs(); track program.id) {
+                <td class="p-4 text-foreground">
+                  @if (program.annualFee != null) {
+                    <span class="whitespace-nowrap font-semibold tabular-nums">{{ formatAnnualFee(program.annualFee, program.annualFeeCurrency, lang()) }}</span>
+                  } @else {
+                    {{ t('programsCompare.notProvided') }}
+                  }
+                </td>
+              }
+            </tr>
+            <tr class="border-b border-border">
               <th scope="row" class="p-4 text-muted-foreground font-medium">{{ t('programsCompare.rowRate') }}</th>
               @for (program of programs(); track program.id) {
                 <td class="p-4 text-foreground">

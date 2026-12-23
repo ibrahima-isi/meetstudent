@@ -18,6 +18,8 @@ type Fake = {
   code?: string;
   rating?: number;
   duration?: number | null;
+  annualFee?: number | null;
+  annualFeeCurrency?: 'XOF' | 'USD' | 'EUR' | null;
   schoolId?: number;
   schoolName?: string | null;
   schoolCode?: string | null;
@@ -102,6 +104,26 @@ describe('ProgramsComparePageComponent', () => {
     expect(cells('Duration')).toEqual(['3 years', '1 year']);
     expect(cells('Average rating')).toEqual(['4.3', '3']);
     expect(cells('Courses')).toEqual(['1 course', '2 courses']);
+  });
+
+  it('places annual fees after duration and keeps each currency with its ranked programme', async () => {
+    data[1] = of({ id: 1, name: 'Mid', rating: 3, annualFee: 1250.5, annualFeeCurrency: 'USD' });
+    data[2] = of({ id: 2, name: 'Zeta', annualFee: 0, annualFeeCurrency: 'EUR' });
+    data[3] = of({ id: 3, name: 'Top', rating: 4, annualFee: 450000, annualFeeCurrency: 'XOF' });
+    await open('/compare?ids=2,1,3', 'fr');
+
+    expect(columns()).toEqual(['Top', 'Mid', 'Zeta']);
+    expect(row('Durée')?.nextElementSibling).toBe(row('Frais annuels'));
+    expect(cells('Frais annuels')).toEqual(['450 000 FCFA', '1 250,50 USD', '0 €']);
+    expect(getProgram).toHaveBeenCalledTimes(3);
+  });
+
+  it('distinguishes zero from null and omitted annual fees in English', async () => {
+    data[1] = of({ id: 1, name: 'Mid', annualFee: 0 });
+    data[3] = of({ id: 3, name: 'Top', annualFee: null, annualFeeCurrency: 'USD' });
+    await open('/compare?ids=1,2,3');
+
+    expect(cells('Annual fee')).toEqual(['FCFA 0', 'Not provided', 'Not provided']);
   });
 
   it('links the school only when its id exists, and never links the program name', async () => {

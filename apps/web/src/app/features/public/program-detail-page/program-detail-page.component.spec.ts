@@ -25,6 +25,7 @@ describe('ProgramDetailPageComponent', () => {
     description: 'Learn algorithms.\nThen build things.',
     level: 'MASTER',
     annualFee: 1500,
+    annualFeeCurrency: 'EUR',
     availableSeats: 12,
     duration: 2,
     courses: [
@@ -248,14 +249,30 @@ describe('ProgramDetailPageComponent', () => {
     expect(flat(byId('program-seats')?.textContent)).toContain('1 place disponible');
   });
 
-  it('shows only the name for a program without optional fields: no placeholder, no empty block', async () => {
+  it('shows legacy amounts in FCFA without rounding away decimals', async () => {
+    await open('5', { ...full, annualFee: 1250.5, annualFeeCurrency: undefined }, 'fr');
+    expect(flat(byId('program-fee')?.textContent)).toContain('Frais annuels');
+    expect(flat(byId('program-fee')?.textContent)).toContain('1 250,50 FCFA');
+  });
+
+  it('shows a zero fee in US dollars', async () => {
+    await open('5', { ...full, annualFee: 0, annualFeeCurrency: 'USD' });
+    expect(flat(byId('program-fee')?.textContent)).toContain('USD 0');
+  });
+
+  it('labels a missing annual fee in French without inventing a price', async () => {
+    await open('5', { ...full, annualFee: null }, 'fr');
+    expect(flat(byId('program-fee')?.textContent)).toBe('Frais annuels Non renseigné');
+  });
+
+  it('keeps the annual fee visible when other optional fields are missing', async () => {
     await open('5', { id: 5, name: 'Bare' });
 
     expect(byId('program-name')?.textContent).toContain('Bare');
-    for (const id of ['program-description', 'program-level', 'program-fee', 'program-seats', 'program-courses', 'program-school']) {
+    for (const id of ['program-description', 'program-level', 'program-seats', 'program-courses', 'program-school']) {
       expect(byId(id)).withContext(id).toBeNull();
     }
-    expect(text()).not.toContain('Not provided');
+    expect(flat(byId('program-fee')?.textContent)).toBe('Annual fee Not provided');
   });
 
   it('shows 0 seats as full', async () => {

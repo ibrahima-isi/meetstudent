@@ -184,8 +184,8 @@
                     }
                     @if (programme.annualFee != null) {
                       <div data-testid="programme-fee" class="flex items-center gap-2">
-                        <lucide-icon [img]="Euro" class="w-4 h-4 text-indigo-500 dark:text-indigo-400"></lucide-icon>
-                        <span>{{ t('programDetail.feePerYear', { amount: fee(programme.annualFee) }) }}</span>
+                        <lucide-icon [img]="Banknote" class="w-4 h-4 text-indigo-500 dark:text-indigo-400"></lucide-icon>
+                        <span>{{ t('programDetail.feePerYear', { amount: formatAnnualFee(programme.annualFee, programme.annualFeeCurrency, lang()) }) }}</span>
                       </div>
                     }
                   </div>

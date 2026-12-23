@@ -119,6 +119,7 @@ public class ProgramService {
             if (updates.getDescription() != null) existing.setDescription(normalizeDescription(updates.getDescription()));
             if (updates.getAvailableSeats() != null) existing.setAvailableSeats(updates.getAvailableSeats());
             if (updates.getAnnualFee() != null) existing.setAnnualFee(updates.getAnnualFee());
+            if (updates.getAnnualFeeCurrency() != null) existing.setAnnualFeeCurrency(updates.getAnnualFeeCurrency());
             if (updates.getLevel() != null) existing.setLevel(updates.getLevel());
             if (updates.getPhotoMediaId() != null) existing.setPhotoMediaId(updates.getPhotoMediaId());
             if (updates.getSchool() != null) existing.setSchool(updates.getSchool());

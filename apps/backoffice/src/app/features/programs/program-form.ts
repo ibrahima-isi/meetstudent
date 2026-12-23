@@ -3,9 +3,9 @@ import { StaffAccess } from '@services/staff-access.service';
 import { NamePicker } from '@shared/components/name-picker';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, output, signal } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
-import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
+import { AbstractControl, FormBuilder, FormControl, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { Observable, catchError, map, of, switchMap, tap, throwError } from 'rxjs';
-import { PROGRAM_LEVELS, Program, ProgramInput, ProgramLevel } from '@models/program';
+import { FEE_CURRENCIES, FeeCurrency, PROGRAM_LEVELS, Program, ProgramInput, ProgramLevel } from '@models/program';
 import { School } from '@models/school';
 import { MediaService } from '@services/media.service';
 import { ProgramService } from '@services/program.service';
@@ -23,7 +23,7 @@ const optionalYears = (control: AbstractControl<string>): ValidationErrors | nul
 const optionalCount = (control: AbstractControl<string>): ValidationErrors | null =>
   /^(\d{1,6})?$/.test(control.value.trim()) ? null : { count: true };
 
-/** Empty, or an amount of 0 or more with at most 2 decimals (the API stores cents). */
+/** Empty, or an amount of 0 or more with at most 2 decimals. */
 const optionalAmount = (control: AbstractControl<string>): ValidationErrors | null =>
   /^(\d{1,8}([.,]\d{1,2})?)?$/.test(control.value.trim()) ? null : { amount: true };
 
@@ -40,6 +40,7 @@ type FieldName =
   | 'description'
   | 'availableSeats'
   | 'annualFee'
+  | 'annualFeeCurrency'
   | 'level';
 
 @Component({
@@ -107,8 +108,8 @@ type FieldName =
         </div>
       </div>
 
-      <div class="grid gap-4 md:grid-cols-6">
-        <div class="space-y-1 md:col-span-6">
+      <div class="grid gap-4 sm:grid-cols-2">
+        <div class="space-y-1 sm:col-span-2">
           <label for="description" class="text-sm font-medium text-foreground">{{ lang.t('Description (1000 caractères max.)', 'Description (up to 1,000 characters)') }}</label>
           <textarea
             id="description"
@@ -122,7 +123,7 @@ type FieldName =
             <p class="text-xs text-destructive" data-error="description">{{ message }}</p>
           }
         </div>
-        <div class="space-y-1 md:col-span-2">
+        <div class="space-y-1">
           <label for="level" class="text-sm font-medium text-foreground">{{ lang.t('Niveau', 'Level') }}</label>
           <select id="level" formControlName="level" class="field-input">
             <option value="">{{ lang.t('Non précisé', 'Not specified') }}</option>
@@ -135,7 +136,7 @@ type FieldName =
             <p class="text-xs text-destructive" data-error="level">{{ message }}</p>
           }
         </div>
-        <div class="space-y-1 md:col-span-2">
+        <div class="space-y-1">
           <label for="availableSeats" class="text-sm font-medium text-foreground">{{ lang.t('Places disponibles', 'Available seats') }}</label>
           <input
             id="availableSeats"
@@ -150,8 +151,8 @@ type FieldName =
             <p class="text-xs text-destructive" data-error="availableSeats">{{ message }}</p>
           }
         </div>
-        <div class="space-y-1 md:col-span-2">
-          <label for="annualFee" class="text-sm font-medium text-foreground">{{ lang.t('Frais annuels (€)', 'Annual fee (€)') }}</label>
+        <div class="space-y-1">
+          <label for="annualFee" class="text-sm font-medium text-foreground">{{ lang.t('Frais annuels', 'Annual fee') }}</label>
           <input
             id="annualFee"
             type="text"
@@ -163,6 +164,22 @@ type FieldName =
           <p class="text-xs text-muted-foreground" data-hint>{{ lang.t('Laisser vide conserve la valeur actuelle.', 'Leave blank to keep the current value.') }}</p>
           @if (errorOf('annualFee'); as message) {
             <p class="text-xs text-destructive" data-error="annualFee">{{ message }}</p>
+          }
+        </div>
+        <div class="space-y-1">
+          <label for="annualFeeCurrency" class="text-sm font-medium text-foreground">{{ lang.t('Devise', 'Currency') }}</label>
+          <select
+            id="annualFeeCurrency"
+            formControlName="annualFeeCurrency"
+            [attr.aria-invalid]="errorOf('annualFeeCurrency') ? 'true' : null"
+            class="field-input"
+          >
+            @for (currency of currencies; track currency.code) {
+              <option [value]="currency.code">{{ currency.label }}</option>
+            }
+          </select>
+          @if (errorOf('annualFeeCurrency'); as message) {
+            <p class="text-xs text-destructive" data-error="annualFeeCurrency">{{ message }}</p>
           }
         </div>
       </div>
@@ -223,10 +240,12 @@ export class ProgramForm implements OnInit {
     description: ['', Validators.maxLength(1000)],
     availableSeats: ['', optionalCount],
     annualFee: ['', optionalAmount],
+    annualFeeCurrency: new FormControl<FeeCurrency>('XOF', { nonNullable: true }),
     level: [''],
   });
 
   readonly levels = PROGRAM_LEVELS;
+  readonly currencies = FEE_CURRENCIES;
   readonly levelLabels = computed<Record<ProgramLevel, string>>(() => ({
     BTS_DUT: 'BTS/DUT',
     LICENCE: this.lang.t('Licence', 'Bachelor’s degree'),
@@ -263,6 +282,7 @@ export class ProgramForm implements OnInit {
         description: program.description ?? '',
         availableSeats: program.availableSeats != null ? String(program.availableSeats) : '',
         annualFee: program.annualFee != null ? String(program.annualFee) : '',
+        annualFeeCurrency: program.annualFeeCurrency ?? 'XOF',
         level: program.level ?? '',
       });
     }
@@ -284,7 +304,7 @@ export class ProgramForm implements OnInit {
       return this.lang.t(`${max} caractères maximum.`, `Up to ${max} characters.`);
     }
     if (errors['count']) return this.lang.t('Indiquez un nombre entier (0 ou plus).', 'Enter a whole number of 0 or more.');
-    if (errors['amount']) return this.lang.t('Indiquez un montant en euros (0 ou plus, 2 décimales max.).', 'Enter an amount in euros of 0 or more, with up to two decimal places.');
+    if (errors['amount']) return this.lang.t('Indiquez un montant (0 ou plus, 2 décimales max.).', 'Enter an amount of 0 or more, with up to two decimal places.');
     if (errors['years']) return this.lang.t("Indiquez un nombre entier d'années (1 ou plus).", 'Enter a whole number of years, at least 1.');
     return this.lang.t('Valeur invalide.', 'Invalid value.');
   }
@@ -340,6 +360,7 @@ export class ProgramForm implements OnInit {
       ...(description || this.program() ? { description } : {}),
       ...(seats ? { availableSeats: Number(seats) } : {}),
       ...(fee ? { annualFee: Number(fee) } : {}),
+      ...(fee || this.form.controls.annualFeeCurrency.dirty ? { annualFeeCurrency: v.annualFeeCurrency } : {}),
       ...(v.level ? { level: v.level as ProgramLevel } : {}),
       ...(v.schoolId ? { schoolId: Number(v.schoolId) } : {}),
       ...(photoId !== null ? { photoMediaId: photoId } : {}),

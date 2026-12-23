@@ -2,13 +2,14 @@ import { ChangeDetectionStrategy, Component, OnInit, RESPONSE_INIT, computed, in
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { TranslocoDirective } from '@jsverse/transloco';
-import { ArrowLeft, Clock, Euro, GraduationCap, LucideAngularModule, Users } from 'lucide-angular';
+import { ArrowLeft, Banknote, Clock, GraduationCap, LucideAngularModule, Users } from 'lucide-angular';
 import { EMPTY, Subject, catchError, combineLatest, map, of, startWith, switchMap, tap } from 'rxjs';
 import { pluralKey } from '@i18n/plural';
 import { Program, programLevelKey } from '@models/entities';
 import { LocaleService } from '@services/locale.service';
 import { ProgramService } from '@services/program.service';
 import { WishlistService } from '@services/wishlist.service';
+import { formatAnnualFee } from '@shared/format-annual-fee';
 import { PageTitleService } from '@shared/page-title';
 import { CatalogueCoverComponent } from '@shared/components/catalogue-cover/catalogue-cover.component';
 import { CourseScheduleComponent } from '@shared/components/course-schedule/course-schedule.component';
@@ -37,7 +38,7 @@ export class ProgramDetailPageComponent implements OnInit {
 
   protected readonly ArrowLeft = ArrowLeft;
   protected readonly Clock = Clock;
-  protected readonly Euro = Euro;
+  protected readonly Banknote = Banknote;
   protected readonly GraduationCap = GraduationCap;
   protected readonly Users = Users;
 
@@ -108,14 +109,7 @@ export class ProgramDetailPageComponent implements OnInit {
 
   protected readonly levelKey = programLevelKey;
 
-  /** Euro amount in the format of the language being read. */
-  protected fee(amount: number): string {
-    return new Intl.NumberFormat(this.locale.active(), {
-      style: 'currency',
-      currency: 'EUR',
-      minimumFractionDigits: Number.isInteger(amount) ? 0 : 2,
-    }).format(amount);
-  }
+  protected readonly formatAnnualFee = formatAnnualFee;
 
   protected plural(base: string, count: number): string {
     return pluralKey(base, count, this.locale.active());

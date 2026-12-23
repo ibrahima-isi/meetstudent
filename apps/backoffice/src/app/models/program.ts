@@ -9,6 +9,13 @@ export type ProgramMediaCategory = Extract<MediaCategory, 'PROGRAM_PHOTO' | 'COU
 export const PROGRAM_LEVELS = ['BTS_DUT', 'LICENCE', 'MASTER', 'DOCTORAT', 'AUTRE'] as const;
 export type ProgramLevel = (typeof PROGRAM_LEVELS)[number];
 
+export const FEE_CURRENCIES = [
+  { code: 'XOF', label: 'FCFA' },
+  { code: 'USD', label: 'USD' },
+  { code: 'EUR', label: 'EUR' },
+] as const;
+export type FeeCurrency = (typeof FEE_CURRENCIES)[number]['code'];
+
 /** Mirrors the API `ProgramDTO`. `courses` is embedded; `photoMediaId` only is set on those. */
 export interface Program {
   id: number;
@@ -18,8 +25,8 @@ export interface Program {
   duration?: number | null;
   description?: string | null;
   availableSeats?: number | null;
-  /** In euros. */
   annualFee?: number | null;
+  annualFeeCurrency?: FeeCurrency | null;
   level?: ProgramLevel | null;
   schoolId?: number | null;
   schoolName?: string | null;
@@ -31,7 +38,7 @@ export interface Program {
 
 /**
  * Body of POST / PUT `/programs`. The API patches on PUT: an omitted `code`,
- * `duration`, `description`, `availableSeats`, `annualFee`, `level`, `schoolId` or
+ * `duration`, `description`, `availableSeats`, `annualFee`, `annualFeeCurrency`, `level`, `schoolId` or
  * `photoMediaId` keeps the stored value. Only `description` can be cleared, by sending an empty or blank string; the other fields can be replaced but never cleared.
  */
 export interface ProgramInput {
@@ -41,6 +48,7 @@ export interface ProgramInput {
   description?: string;
   availableSeats?: number;
   annualFee?: number;
+  annualFeeCurrency?: FeeCurrency;
   level?: ProgramLevel;
   schoolId?: number;
   photoMediaId?: number;

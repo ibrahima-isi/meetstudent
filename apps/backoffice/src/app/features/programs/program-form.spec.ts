@@ -311,6 +311,74 @@ describe('ProgramForm', () => {
       select.dispatchEvent(new Event('change'));
     };
 
+    it('defaults to FCFA and submits the chosen currency without converting the amount', () => {
+      setup();
+      const currency = q<HTMLSelectElement>('#annualFeeCurrency')!;
+      expect(Array.from(currency.options, o => [o.value, o.text.trim()])).toEqual([
+        ['XOF', 'FCFA'], ['USD', 'USD'], ['EUR', 'EUR'],
+      ]);
+      expect(currency.value).toBe('XOF');
+      type('#name', 'Master');
+      type('#annualFee', '1250,50');
+      choosePlain('#annualFeeCurrency', 'USD');
+      submit();
+      const req = backend.expectOne(`${api}/programs`);
+      expect(req.request.body).toEqual({ name: 'Master', annualFee: 1250.5, annualFeeCurrency: 'USD' });
+      req.flush({ id: 1, name: 'Master' });
+    });
+
+    it('saves an explicit currency on creation even when the fee is unknown', () => {
+      setup();
+      type('#name', 'Master');
+      choosePlain('#annualFeeCurrency', 'USD');
+      submit();
+      const req = backend.expectOne(`${api}/programs`);
+      expect(req.request.body).toEqual({ name: 'Master', annualFeeCurrency: 'USD' });
+      req.flush({ id: 1, name: 'Master', annualFeeCurrency: 'USD' });
+    });
+
+    it('saves a change back to FCFA without replacing an omitted fee on edit', () => {
+      setup({ ...detailed, annualFeeCurrency: 'EUR' });
+      type('#annualFee', '');
+      choosePlain('#annualFeeCurrency', 'XOF');
+      submit();
+      const req = backend.expectOne(`${api}/programs/7`);
+      expect(req.request.body.annualFee).toBeUndefined();
+      expect(req.request.body.annualFeeCurrency).toBe('XOF');
+      req.flush({ ...detailed, annualFeeCurrency: 'XOF' });
+    });
+
+    it('keeps the selected currency across language changes and saves it on edit', () => {
+      setup({ ...detailed, annualFeeCurrency: 'USD' });
+      expect(q('label[for="annualFeeCurrency"]')?.textContent).toContain('Devise');
+      choosePlain('#annualFeeCurrency', 'EUR');
+      const lang = TestBed.inject(LanguageService);
+      try {
+        lang.setLocale('en');
+        fixture.detectChanges();
+        expect(q('label[for="annualFeeCurrency"]')?.textContent).toContain('Currency');
+        expect(q<HTMLSelectElement>('#annualFeeCurrency')!.value).toBe('EUR');
+        submit();
+        const req = backend.expectOne(`${api}/programs/7`);
+        expect(req.request.body.annualFee).toBe(1250.5);
+        expect(req.request.body.annualFeeCurrency).toBe('EUR');
+        req.flush({ ...detailed, annualFeeCurrency: 'EUR' });
+      } finally {
+        lang.setLocale('fr');
+      }
+    });
+
+    it('prefills the currency on edit and keeps both stored values when the fee is blank', () => {
+      setup({ ...detailed, annualFeeCurrency: 'EUR' });
+      expect(q<HTMLSelectElement>('#annualFeeCurrency')!.value).toBe('EUR');
+      type('#annualFee', '');
+      submit();
+      const req = backend.expectOne(`${api}/programs/7`);
+      expect(req.request.body.annualFee).toBeUndefined();
+      expect(req.request.body.annualFeeCurrency).toBeUndefined();
+      req.flush(detailed);
+    });
+
     it('prefills description, seats (even 0), fee and level on edit', () => {
       setup(detailed);
       expect(q<HTMLTextAreaElement>('#description')!.value).toBe('Texte');
@@ -340,6 +408,7 @@ describe('ProgramForm', () => {
         description: 'Un programme',
         availableSeats: 30,
         annualFee: 1250.5,
+        annualFeeCurrency: 'XOF',
         level: 'LICENCE',
       });
       req.flush({ id: 1, name: 'Master' });
@@ -352,7 +421,7 @@ describe('ProgramForm', () => {
       type('#annualFee', '0');
       submit();
       const req = backend.expectOne(`${api}/programs`);
-      expect(req.request.body).toEqual({ name: 'Master', availableSeats: 0, annualFee: 0 });
+      expect(req.request.body).toEqual({ name: 'Master', availableSeats: 0, annualFee: 0, annualFeeCurrency: 'XOF' });
       req.flush({ id: 1, name: 'Master' });
     });
 
@@ -380,7 +449,7 @@ describe('ProgramForm', () => {
       type('#annualFee', '1250,50');
       submit();
       const req = backend.expectOne(`${api}/programs`);
-      expect(req.request.body).toEqual({ name: 'Master', annualFee: 1250.5 });
+      expect(req.request.body).toEqual({ name: 'Master', annualFee: 1250.5, annualFeeCurrency: 'XOF' });
       req.flush({ id: 1, name: 'Master' });
     });
 

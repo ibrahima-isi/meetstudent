@@ -56,12 +56,14 @@
             <span>{{ t(plural('programDetail.years', p.duration), { count: p.duration }) }}</span>
           </div>
         }
-        @if (p.annualFee != null) {
-          <div data-testid="program-fee" class="flex items-center gap-2">
-            <lucide-icon [img]="Euro" class="w-4 h-4 text-indigo-500 dark:text-indigo-400" aria-hidden="true"></lucide-icon>
-            <span>{{ t('programDetail.feePerYear', { amount: fee(p.annualFee) }) }}</span>
-          </div>
-        }
+        <div data-testid="program-fee" class="flex items-center gap-2">
+          <lucide-icon [img]="Banknote" class="w-4 h-4 shrink-0 text-indigo-500 dark:text-indigo-400" aria-hidden="true"></lucide-icon>
+          <span>{{ t('programs.annualFee') }}
+            <span class="ms-1 whitespace-nowrap font-semibold tabular-nums text-foreground">
+              {{ p.annualFee == null ? t('programs.notProvided') : formatAnnualFee(p.annualFee, p.annualFeeCurrency, lang()) }}
+            </span>
+          </span>
+        </div>
         @if (p.availableSeats != null) {
           <div data-testid="program-seats" class="flex items-center gap-2">
             <lucide-icon [img]="Users" class="w-4 h-4 text-indigo-500 dark:text-indigo-400" aria-hidden="true"></lucide-icon>

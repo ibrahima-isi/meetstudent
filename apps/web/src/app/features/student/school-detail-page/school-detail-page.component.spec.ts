@@ -830,8 +830,20 @@ describe('SchoolDetailPageComponent', () => {
 
       const fee = harness.routeNativeElement!.querySelector('[data-testid="programme-fee"]');
       expect(fee?.textContent?.trim()).toContain('1,500');
+      expect(fee?.textContent).toContain('FCFA');
       expect(fee?.textContent?.trim()).toContain('per year');
       expect(fee?.querySelector('lucide-icon')).not.toBeNull();
+    });
+
+    it('uses each programme currency on the same school page', async () => {
+      await renderWith(mockSchool, [
+        { id: 1, name: 'A', annualFee: 99, annualFeeCurrency: 'USD' },
+        { id: 2, name: 'B', annualFee: 110, annualFeeCurrency: 'EUR' },
+      ]);
+      const fees = Array.from(harness.routeNativeElement!.querySelectorAll('[data-testid="programme-fee"]'),
+        fee => fee.textContent?.replace(/\s+/g, ' '));
+      expect(fees.some(text => text?.includes('USD 99'))).toBeTrue();
+      expect(fees.some(text => text?.includes('€110'))).toBeTrue();
     });
 
     it('shows a course description in the courses modal when present and omits it otherwise', async () => {

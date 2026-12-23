@@ -136,8 +136,9 @@ export interface Program extends BaseEntity {
   description?: string | null;
   /** Seats the administrator declares open; absent when unknown (0 means full). */
   availableSeats?: number | null;
-  /** Yearly fee in euros; absent when unknown. */
+  /** Yearly fee; absent when unknown. */
   annualFee?: number | null;
+  annualFeeCurrency?: 'XOF' | 'USD' | 'EUR' | null;
   level?: ProgramLevel | null;
   duration?: number | null; // In years
   /** Write: media id. Read: resolved `photo`. */
